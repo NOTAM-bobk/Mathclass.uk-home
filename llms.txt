@@ -59,7 +59,7 @@ Canonical site: https://mathclass.uk/
 - Do I need to download or install anything? No. Games open in the page, and there is no installer, no extension and no app store step. A few heavier 3D titles take longer to load the first time, so give them a moment on a slow school connection.
 - Do the games work on a Chromebook or a phone? Most do. HTML5 and touch-friendly games work on Chromebooks, Windows laptops, iPads and phones. Games that need a keyboard or mouse are marked in their description, so you can pick something that fits the device you are on.
 - Are the games free? Yes. Every game on mathclass.uk is free to play and the site is supported by ads. There are no accounts, no purchases and no paywalls.
-- How do I find a specific game? Use the search box in the header for a game name, or browse a genre page such as action, puzzle, driving or multiplayer. Favourites and recently played games stay on your own device, so you can jump back into the same game next time.
+- How do I find a specific game? Use the search box in the header for a game name, or browse by genre such as action, puzzle, driving or multiplayer. Favourites and recently played games stay on your own device, so you can jump back into the same game next time.
 
 ## Notes
 
