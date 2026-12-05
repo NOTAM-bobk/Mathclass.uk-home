@@ -3,7 +3,7 @@ import * as React from "react";
 import seoContent from "@/data/seoContent.json";
 import type { GameItem } from "@/data/gameItem";
 import { gamePath, plainText } from "@/lib/seo";
-import { GENRES, genrePath, pickPopular } from "../../seo/render.mjs";
+import { GENRES, POPULAR_LIMIT, genrePath, pickPopular } from "../../seo/render.mjs";
 
 // The readable bottom of the catalog: what this hub is, how to browse it, and
 // the questions people actually ask about unblocked games at school.
@@ -16,8 +16,6 @@ interface SeoContentProps {
   games: GameItem[];
   onOpenGame: (game: GameItem) => void;
 }
-
-const POPULAR_LIMIT = 18;
 
 export function SeoContent({ games, onOpenGame }: SeoContentProps) {
   // Same selection the build uses for the prerendered list, so the crawlable

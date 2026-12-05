@@ -34,6 +34,7 @@ export const OG_IMAGE_WIDTH: number;
 export const OG_IMAGE_HEIGHT: number;
 export const TITLE_MAX: number;
 export const DESCRIPTION_MAX: number;
+export const POPULAR_LIMIT: number;
 export const ROBOTS_INDEX: string;
 export const HOME_TITLE: string;
 export const HOME_DESCRIPTION: string;

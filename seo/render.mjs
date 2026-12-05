@@ -26,6 +26,11 @@ export const OG_IMAGE_HEIGHT = 630;
 export const TITLE_MAX = 60;
 export const DESCRIPTION_MAX = 155;
 
+/** How many games the crawlable "popular" list links to. The build, the
+ * Worker and the client all read this one value, so the HTML and the hydrated
+ * DOM never disagree about the list. */
+export const POPULAR_LIMIT = 24;
+
 export const ROBOTS_INDEX =
   "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";
 
@@ -374,6 +379,8 @@ export function genreCount(games, slug) {
 /** A page count such as "1,500+" from the number of indexable games. */
 export function gameCountLabel(total) {
   if (!Number.isFinite(total) || total <= 0) return "1,500+";
+  // A catalog under 100 games would otherwise round down to "0+".
+  if (total < 100) return String(total);
   return `${(Math.floor(total / 100) * 100).toLocaleString("en-US")}+`;
 }
 
@@ -385,14 +392,15 @@ export function indexableGames(catalog) {
     if (game.disabled) return false;
     if (typeof game.url !== "string" || !game.url) return false;
     const tags = Array.isArray(game.tags) ? game.tags : [];
-    // The network's own chat, video and AI tools are not games.
+    // The network's own chat, video, AI and streaming links are not games.
     if (tags.includes("Tools")) return false;
+    if (tags.includes("Movies") || tags.includes("Streaming")) return false;
     return true;
   });
 }
 
 /** Picks the games the site links to from its crawlable "popular" block. */
-export function pickPopular(games, ids = [], limit = 24) {
+export function pickPopular(games, ids = [], limit = POPULAR_LIMIT) {
   const byId = new Map((games || []).map((game) => [game.id, game]));
   const picks = [];
   const seen = new Set();
@@ -685,7 +693,9 @@ export function renderGameJsonLd(game) {
       name,
       url: gameUrl(game.id),
       description: gameDescription(game, 300),
-      image: { "@type": "ImageObject", url: image, width: 512, height: 512 },
+      // Covers are whatever size the publisher supplied, so the dimensions
+      // are omitted and left to the consumer to read from the image.
+      image: { "@type": "ImageObject", url: image },
       applicationCategory: "GameApplication",
       applicationSubCategory: Array.isArray(game.tags) ? game.tags.slice(0, 3).join(", ") : undefined,
       operatingSystem: "Any modern browser",
@@ -1078,13 +1088,16 @@ export { linkTag, metaTag };
 /** XML sitemap from prepared entries. */
 export function renderSitemap(entries, lastmod) {
   const rows = entries
-    .map(
-      (entry) => `  <url>
+    .map((entry) => {
+      // An entry can carry its own date because the home page, the genre hubs
+      // and the game pages change from different inputs.
+      const stamp = entry.lastmod || lastmod;
+      return `  <url>
     <loc>${escapeXml(entry.loc)}</loc>
-${lastmod ? `    <lastmod>${escapeXml(lastmod)}</lastmod>\n` : ""}    <changefreq>${entry.changefreq || "weekly"}</changefreq>
+${stamp ? `    <lastmod>${escapeXml(stamp)}</lastmod>\n` : ""}    <changefreq>${entry.changefreq || "weekly"}</changefreq>
     <priority>${entry.priority || "0.6"}</priority>
-  </url>`,
-    )
+  </url>`;
+    })
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

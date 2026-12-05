@@ -10,6 +10,7 @@
 // It is idempotent: every block it writes sits between marker comments, so
 // running it twice produces the same files.
 
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,7 +42,41 @@ const catalog = JSON.parse(read("catalog.json"));
 const content = JSON.parse(read("src/data/seoContent.json"));
 const games = indexableGames(catalog);
 const popular = pickPopular(games, content.popularIds);
-const lastmod = new Date().toISOString().slice(0, 10);
+const today = new Date().toISOString().slice(0, 10);
+
+// A lastmod is only useful when it changes with the page. Stamping the build
+// clock on every URL made each deploy claim the whole site had changed, which
+// search engines learn to ignore. The date of the last commit that touched a
+// page's inputs is truthful; uncommitted edits count as today.
+function lastmodFor(paths) {
+  try {
+    const dirty = execFileSync("git", ["status", "--porcelain", "--", ...paths], {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    if (dirty) return today;
+    const committed = execFileSync("git", ["log", "-1", "--format=%cs", "--", ...paths], {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(committed) ? committed : today;
+  } catch {
+    // A source archive without git history still builds; it just cannot know
+    // when the content changed.
+    return today;
+  }
+}
+
+const homeLastmod = lastmodFor([
+  "index.html",
+  "catalog.json",
+  "src/data/seoContent.json",
+  "seo/render.mjs",
+]);
+const genreLastmod = lastmodFor(["src/data/seoContent.json", "seo/render.mjs"]);
+const gameLastmod = lastmodFor(["catalog.json", "seo/render.mjs"]);
 
 if (games.length === 0) {
   console.error("build-seo: catalog.json has no indexable games");
@@ -51,18 +86,20 @@ if (games.length === 0) {
 // ---------------------------------------------------------------- sitemap.xml
 
 const entries = [
-  { loc: `${SITE_URL}/`, changefreq: "daily", priority: "1.0" },
+  { loc: `${SITE_URL}/`, changefreq: "daily", priority: "1.0", lastmod: homeLastmod },
   // The genre hubs are served by the Worker like /game/<id>, not as files, but
   // each one is a real indexable page and belongs in the sitemap.
   ...GENRES.map((genre) => ({
     loc: genreUrl(genre.slug),
     changefreq: "weekly",
     priority: "0.8",
+    lastmod: genreLastmod,
   })),
   ...games.map((game) => ({
     loc: gameUrl(game.id),
     changefreq: "weekly",
     priority: "0.6",
+    lastmod: gameLastmod,
   })),
 ];
 
@@ -70,7 +107,7 @@ const entries = [
 // landing pages: each one canonicalises to its /game/<id> page, so the sitemap
 // lists one URL per game instead of two competing ones.
 
-write("sitemap.xml", renderSitemap(entries, lastmod));
+write("sitemap.xml", renderSitemap(entries));
 console.log(`build-seo: sitemap.xml with ${entries.length} URLs`);
 
 // ------------------------------------------------------------------ llms.txt

@@ -32,6 +32,8 @@ import {
   genrePath as renderGenrePath,
   genreTitle as renderGenreTitle,
   genreUrl as renderGenreUrl,
+  parseGameId,
+  parseGenreSlug,
   pickPopular,
   renderGameJsonLd,
   renderGenreJsonLd,
@@ -54,17 +56,15 @@ export const gameUrl = renderGameUrl;
 /** Catalog names carry entities such as &times;; screen text needs the character. */
 export const plainText = cleanText;
 
-/** The game id a /game/<id> address points at, if any. */
+/** The game id a /game/<id> address points at, if any.
+ *
+ * The URL pattern lives in the shared renderer, so the Worker and the client
+ * always agree on which addresses are game landing pages.
+ */
 export function gameIdFromPath(pathname?: string): string | null {
   const path =
     pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
-  const match = /^\/game\/([A-Za-z0-9._~-]+)\/?$/.exec(path);
-  if (!match) return null;
-  try {
-    return decodeURIComponent(match[1]);
-  } catch {
-    return null;
-  }
+  return parseGameId(path);
 }
 
 function ensureMeta(attribute: "name" | "property", key: string): HTMLMetaElement | null {
@@ -151,7 +151,6 @@ export function applyHomeSeo(games?: GameItem[]) {
         popular: pickPopular(
           games.filter((game) => !game.disabled),
           seoContent.popularIds,
-          24,
         ),
         faq: seoContent.faq,
       }),
@@ -163,9 +162,7 @@ export function applyHomeSeo(games?: GameItem[]) {
 export function genreSlugFromPath(pathname?: string): string | null {
   const path =
     pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
-  const match = /^\/genre\/([a-z0-9-]+)\/?$/.exec(path);
-  if (!match) return null;
-  return findGenre(match[1])?.slug ?? null;
+  return parseGenreSlug(path);
 }
 
 export const genrePath = renderGenrePath;

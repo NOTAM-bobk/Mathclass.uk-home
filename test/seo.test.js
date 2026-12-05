@@ -7,6 +7,7 @@ import {
   GENRES,
   HOME_DESCRIPTION,
   HOME_TITLE,
+  POPULAR_LIMIT,
   PRERENDER_END,
   PRERENDER_START,
   SITE_NAME,
@@ -26,7 +27,9 @@ import {
   matchesGenre,
   parseGameId,
   parseGenreSlug,
+  pickPopular,
   renderGameDocument,
+  renderGameJsonLd,
   renderGamePrerender,
   renderGenreDocument,
   renderHomeDocument,
@@ -397,6 +400,50 @@ test("every genre has its own indexable hub page", () => {
         `${slug} does not link the ${sibling.slug} hub`,
       );
     }
+  }
+});
+
+test("game structured data does not invent cover dimensions", () => {
+  const schema = renderGameJsonLd(games[0]);
+  const videoGame = schema["@graph"].find((node) => node["@type"] === "VideoGame");
+  assert.ok(videoGame.image.url.endsWith(".webp"));
+  assert.equal(videoGame.image.width, undefined);
+  assert.equal(videoGame.image.height, undefined);
+});
+
+test("the prerendered popular list matches the rendered one", () => {
+  const popular = pickPopular(games, seoContent.popularIds);
+  assert.equal(popular.length, POPULAR_LIMIT);
+  const output = renderHomeDocument(FIXTURE, {
+    content: seoContent,
+    popular,
+    total: games.length,
+  });
+  const linked = output.match(/<li><a href="\/game\//g) || [];
+  assert.equal(linked.length, POPULAR_LIMIT, "the initial HTML links the same games");
+  const component = read("src/components/SeoContent.tsx");
+  assert.match(component, /import \{ GENRES, POPULAR_LIMIT, genrePath, pickPopular \}/);
+  assert.doesNotMatch(component, /const POPULAR_LIMIT =/, "the app must not redefine the limit");
+});
+
+test("sitemap lastmod is a real content date", () => {
+  const sitemap = read("sitemap.xml");
+  const stamps = [...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((match) => match[1]);
+  assert.ok(stamps.length >= 100, `expected a lastmod on every URL, got ${stamps.length}`);
+  const today = new Date().toISOString().slice(0, 10);
+  for (const stamp of stamps) {
+    assert.match(stamp, /^\d{4}-\d{2}-\d{2}$/, `${stamp} is not an ISO date`);
+    assert.ok(stamp <= today, `${stamp} is in the future`);
+  }
+});
+
+test("only playable games get an indexable landing page", () => {
+  for (const game of games) {
+    const tags = Array.isArray(game.tags) ? game.tags : [];
+    assert.ok(
+      !tags.includes("Streaming") && !tags.includes("Movies"),
+      `${game.id} is a streaming link, not a game`,
+    );
   }
 });
 
