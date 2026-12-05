@@ -12,8 +12,35 @@
   status = 200
   force = true
 
-# SPA routes (/games, /game/*, /bug, /settings) all render index.html.
+# SPA routes (/games, /game/*, /bug, /settings) all render index.html. The
+# catch-all is deliberately gone: an unknown path now gets the real 404 page
+# instead of a 200 copy of the homepage (a soft 404 for search engines).
 [[redirects]]
-  from = "/*"
+  from = "/games"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/games/"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/game/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/bug"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/settings"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/settings/"
   to = "/index.html"
   status = 200

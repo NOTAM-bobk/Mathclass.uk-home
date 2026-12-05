@@ -23,9 +23,22 @@ export function loadTabCloakSettings(): TabCloakSettings {
   }
 }
 
+// The disguise owns the tab title only while it is switched on. The page's own
+// title belongs to the SEO layer, which gives every route a real title; a
+// hardcoded default here would overwrite it on every load.
+let cloakTitle: string | null = null;
+let pageTitle: string | null = null;
+
 export function applyTabCloak(settings: TabCloakSettings) {
   const title = settings.title.trim();
-  document.title = settings.enabled && title ? title : DEFAULT_PAGE_TITLE;
+  if (settings.enabled && title) {
+    if (document.title !== cloakTitle) pageTitle = document.title;
+    document.title = title;
+    cloakTitle = title;
+  } else if (cloakTitle !== null && document.title === cloakTitle) {
+    document.title = pageTitle || DEFAULT_PAGE_TITLE;
+    cloakTitle = null;
+  }
 
   let customIcon = document.getElementById(CUSTOM_FAVICON_ID) as HTMLLinkElement | null;
   const iconUrl = settings.enabled && settings.customIcon ? settings.iconUrl.trim() : "";

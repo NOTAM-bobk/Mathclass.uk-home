@@ -7,6 +7,7 @@ node_modules/
 # The Worker serves the built static output, not development sources/tooling.
 src/
 scripts/
+seo/
 package.json
 package-lock.json
 wrangler.jsonc

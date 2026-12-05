@@ -21,6 +21,8 @@ import { loadGameOfTheDayId, onGameOfTheDayChange } from "@/lib/gameOfTheDay";
 import { GameCoverArt } from "./GameCoverArt";
 import { AdRow, BidvertiserAd } from "./BidvertiserAd";
 import { GameLaunchAd } from "./GameLaunchAd";
+import { SeoContent } from "./SeoContent";
+import { applyGameSeo, applyHomeSeo, gameIdFromPath, gamePath, plainText } from "@/lib/seo";
 import { PanicButton } from "./PanicButton";
 import { RANDOM_GAME_EVENT } from "./RandomGameButton";
 import { CONTINUE_GAME_EVENT } from "./NotificationsButton";
@@ -272,7 +274,7 @@ function TopTenChart({
         {games.map((game, index) => (
           <a
             key={game.id}
-            href={game.url}
+            href={gamePath(game.id)}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(event) => onLaunch(game, event)}
@@ -1202,7 +1204,7 @@ function GameCard({
 
       {!game.disabled && (
         <a
-          href={game.url}
+          href={gamePath(game.id)}
           target="_blank"
           rel="noopener noreferrer"
           onClick={(event) => onPlay(game, event)}
@@ -1833,6 +1835,49 @@ export function GameCatalog({
     setPendingLaunch(game);
     return true;
   };
+
+  // A shared /game/<id> address opens that game once the catalog has arrived,
+  // and the launcher keeps the address in step while it runs. The address is a
+  // real, indexable landing page, not a private app state.
+  const deepLinkGameIdRef = React.useRef<string | null>(gameIdFromPath());
+  React.useEffect(() => {
+    const id = deepLinkGameIdRef.current;
+    if (!id || launcherGame || games.length === 0) return;
+    deepLinkGameIdRef.current = null;
+    const game = games.find(
+      (entry) => entry.id === id && !entry.disabled && !hiddenGames[entry.id]
+    );
+    if (!game) {
+      if (gameIdFromPath()) window.history.replaceState(null, "", "/");
+      applyHomeSeo(games);
+      return;
+    }
+    handleGameClick(game);
+    openLauncher(game);
+  }, [games, hiddenGames, launcherGame, openLauncher]);
+
+  const launcherWasOpenRef = React.useRef(false);
+  React.useEffect(() => {
+    if (launcherGame) {
+      launcherWasOpenRef.current = true;
+      applyGameSeo(launcherGame);
+      const path = gamePath(launcherGame.id);
+      if (window.location.pathname !== path) {
+        window.history.replaceState({ game: launcherGame.id }, "", path);
+      }
+      return;
+    }
+    // A direct /game/<id> load is still resolving while the catalog arrives.
+    // Keep the game's server-rendered head until it either opens or fails.
+    if (deepLinkGameIdRef.current) return;
+    applyHomeSeo(games);
+    // Only rewrite the address when the launcher was actually open. A direct
+    // /game/<id> load keeps its URL while the catalog is still arriving, so a
+    // reload during that moment does not drop the visitor on the catalog.
+    if (launcherWasOpenRef.current && gameIdFromPath()) {
+      window.history.replaceState(null, "", "/");
+    }
+  }, [launcherGame, games]);
 
   // The shuffle button in the header asks for a random game; the catalog owns
   // the list, so it picks one and launches it the same way a card does.
@@ -2490,7 +2535,7 @@ export function GameCatalog({
                   return (
                     <a
                       key={game.id}
-                      href={game.url}
+                      href={gamePath(game.id)}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(event) => {
@@ -2619,7 +2664,7 @@ export function GameCatalog({
               <div className="relative">
               <div className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:thin]">
                 {recentGameItems.map((game) => (
-                  <a key={game.id} href={game.url} target="_blank" rel="noopener noreferrer" onClick={(event) => launchGame(game, event)} className="group flex w-44 shrink-0 items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.035] p-2.5 text-left transition hover:border-white/[0.16] hover:bg-white/[0.07]">
+                  <a key={game.id} href={gamePath(game.id)} target="_blank" rel="noopener noreferrer" onClick={(event) => launchGame(game, event)} className="group flex w-44 shrink-0 items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.035] p-2.5 text-left transition hover:border-white/[0.16] hover:bg-white/[0.07]">
                     <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-inset ring-white/[0.08]">
                       <GameCoverArt game={game} accent={gameAccent(game)} compact />
                     </span>
@@ -2859,6 +2904,8 @@ export function GameCatalog({
               </button>
             </div>
           )}
+
+          {!isFiltered && <SeoContent games={games} onOpenGame={(game) => launchGame(game)} />}
         </div>
       </div>
 
@@ -2889,11 +2936,16 @@ export function GameCatalog({
                   <span>Back to class</span>
                 </button>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-xs font-semibold text-zinc-100 sm:text-sm">
+                  {/* The open game is its own page, so the rendered page must
+                      name it in a heading and say what it is, like the served
+                      HTML does, or every /game/<id> renders the same catalog. */}
+                  <h1 className="m-0 truncate text-xs font-semibold text-zinc-100 sm:text-sm">
                     {launcherGame.name}
-                  </div>
-                  <div className="hidden truncate text-[11px] text-zinc-500 sm:block">
-                    Playing inside the hub
+                  </h1>
+                  <div className="hidden truncate text-[11px] leading-snug text-zinc-500 sm:block">
+                    {launcherGame.description
+                      ? plainText(launcherGame.description)
+                      : "Playing inside the hub"}
                   </div>
                 </div>
                 <button

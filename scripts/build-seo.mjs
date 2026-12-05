@@ -1,0 +1,159 @@
+// Builds the crawlable parts of the site:
+//
+//   1. sitemap.xml           every indexable game page and self-hosted build
+//   2. llms.txt              a short map of the site for AI answer engines
+//   3. index.html            the home head block, JSON-LD and the crawlable
+//                            body that is served before React mounts
+//   4. games/*.html          title, description and canonical for the
+//                            self-hosted game builds
+//
+// It is idempotent: every block it writes sits between marker comments, so
+// running it twice produces the same files.
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import {
+  GAME_META_END,
+  GAME_META_START,
+  SITE_URL,
+  cleanText,
+  escapeHtml,
+  gameUrl,
+  indexableGames,
+  pickPopular,
+  renderHomeDocument,
+  renderLlmsTxt,
+  renderSitemap,
+  renderStaticGameMeta,
+  replaceMarked,
+  trimText,
+} from "../seo/render.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
+const write = (relative, contents) => fs.writeFileSync(path.join(root, relative), contents);
+
+const catalog = JSON.parse(read("catalog.json"));
+const content = JSON.parse(read("src/data/seoContent.json"));
+const games = indexableGames(catalog);
+const popular = pickPopular(games, content.popularIds);
+const lastmod = new Date().toISOString().slice(0, 10);
+
+if (games.length === 0) {
+  console.error("build-seo: catalog.json has no indexable games");
+  process.exit(1);
+}
+
+// ---------------------------------------------------------------- sitemap.xml
+
+const entries = [
+  { loc: `${SITE_URL}/`, changefreq: "daily", priority: "1.0" },
+  ...games.map((game) => ({
+    loc: gameUrl(game.id),
+    changefreq: "weekly",
+    priority: "0.6",
+  })),
+];
+
+// The self-hosted game builds under /games/*.html are the playable shells, not
+// landing pages: each one canonicalises to its /game/<id> page, so the sitemap
+// lists one URL per game instead of two competing ones.
+
+write("sitemap.xml", renderSitemap(entries, lastmod));
+console.log(`build-seo: sitemap.xml with ${entries.length} URLs`);
+
+// ------------------------------------------------------------------ llms.txt
+
+write("llms.txt", renderLlmsTxt({ content, popular, total: games.length }));
+console.log("build-seo: llms.txt");
+
+// ------------------------------------------------------------------ index.html
+
+const indexPath = path.join(root, "index.html");
+let html = read("index.html");
+
+if (!html.includes("<!-- seo:head:start -->") || !html.includes("<!-- seo:prerender:start -->")) {
+  console.error("build-seo: index.html is missing its seo:head / seo:prerender markers");
+  process.exit(1);
+}
+
+// The head block contains the home JSON-LD, so it is regenerated with the
+// current popular games on every build.
+html = renderHomeDocument(html, { content, popular, total: games.length });
+write("index.html", html);
+console.log("build-seo: index.html head, JSON-LD and prerendered body");
+
+// -------------------------------------------------- self-hosted game pages
+
+let patched = 0;
+for (const game of catalog) {
+  if (!game || typeof game.url !== "string" || !game.url.startsWith("/") || !/\.html?$/i.test(game.url)) {
+    continue;
+  }
+  const relative = game.url.replace(/^\//, "");
+  const file = path.join(root, relative);
+  if (!fs.existsSync(file)) continue;
+
+  let page = fs.readFileSync(file, "utf8");
+
+  // Some imported game builds ship their own "do not index" meta tag. This
+  // page is now a first-class game page, so the tag is removed; the block
+  // below writes the one robots tag the page should have.
+  page = page.replace(/<meta\b[^>]*\bname\s*=\s*["']?(?:robots|googlebot|bingbot)["']?[^>]*>/gi, (tag) =>
+    /noindex/i.test(tag) ? "" : tag,
+  );
+
+  // A "coming soon" game is reachable but not playable, so it is kept out of
+  // the index instead of competing with the real game pages.
+  const meta = game.disabled
+    ? '<meta name="robots" content="noindex, follow">'
+    : renderStaticGameMeta(game);
+
+  if (!game.disabled) {
+    const name = cleanText(game.name);
+    const title = `${name} – Play Unblocked Online | math_games`;
+    if (/<title[^>]*>[\s\S]*?<\/title>/i.test(page)) {
+      page = page.replace(/<title[^>]*>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`);
+    } else {
+      page = page.replace(/<head([^>]*)>/i, (match) => `${match}\n  <title>${escapeHtml(title)}</title>`);
+    }
+  }
+
+  const block = replaceMarked(page, GAME_META_START, GAME_META_END, meta);
+  if (block !== null) {
+    page = block;
+  } else if (/<\/title>/i.test(page)) {
+    page = page.replace(
+      /<\/title>/i,
+      (match) => `${match}\n    ${GAME_META_START}\n    ${meta}\n    ${GAME_META_END}`,
+    );
+  } else {
+    page = page.replace(
+      /<head([^>]*)>/i,
+      (match) => `${match}\n  ${GAME_META_START}\n  ${meta}\n  ${GAME_META_END}`,
+    );
+  }
+
+  // A game page whose shell lost its language is still English.
+  if (/<html(?![^>]*\blang=)/i.test(page)) {
+    page = page.replace(/<html([^>]*)>/i, '<html lang="en"$1>');
+  }
+
+  fs.writeFileSync(file, page);
+  patched += 1;
+}
+console.log(`build-seo: ${patched} self-hosted game pages`);
+
+// A readable summary in the build log for the person reading CI output.
+console.log(
+  `build-seo: ${games.length} indexable games, ${popular.length} linked from the home page, description ${trimText(content.intro[0], 60)}…`,
+);
+
+// The app's copy and the build's copy must not drift; fail loudly if the JSON
+// was edited into an unusable shape.
+if (!Array.isArray(content.faq) || content.faq.length < 3) {
+  console.error("build-seo: seoContent.json needs at least three FAQ entries");
+  process.exit(1);
+}

@@ -2,7 +2,7 @@
   "name": "polytrack-hub",
   "version": "1.0.0",
   "scripts": {
-    "build": "npm run build:css && node scripts/export-catalog.mjs && node scripts/export-offline-packs.mjs && node scripts/build-client.mjs",
+    "build": "npm run build:css && node scripts/export-catalog.mjs && node scripts/export-offline-packs.mjs && node scripts/build-client.mjs && node scripts/build-seo.mjs",
     "build:css": "tailwindcss -i ./src/styles/tailwind.css -o ./dist/styles.css --minify",
     "build:catalog": "node scripts/export-catalog.mjs",
     "check:games": "node scripts/check-games.mjs",
@@ -10,6 +10,7 @@
     "build:cover-art": "node scripts/fetch-cover-art.mjs",
     "build:cover-meta": "node scripts/build-cover-derivatives.mjs",
     "build:packs": "node scripts/export-offline-packs.mjs",
+    "build:seo": "node scripts/build-seo.mjs",
     "test": "node scripts/run-tests.mjs"
   },
   "dependencies": {

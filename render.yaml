@@ -8,6 +8,23 @@ services:
       - type: rewrite
         source: /api/*
         destination: https://games.mathclass.uk/api/:splat
+      # Only the app's own routes render the SPA; anything else gets 404.html
+      # instead of a 200 copy of the homepage.
       - type: rewrite
-        source: /*
+        source: /games
+        destination: /index.html
+      - type: rewrite
+        source: /games/
+        destination: /index.html
+      - type: rewrite
+        source: /game/*
+        destination: /index.html
+      - type: rewrite
+        source: /bug
+        destination: /index.html
+      - type: rewrite
+        source: /settings
+        destination: /index.html
+      - type: rewrite
+        source: /settings/
         destination: /index.html

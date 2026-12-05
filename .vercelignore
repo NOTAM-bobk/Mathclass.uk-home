@@ -8,6 +8,7 @@ games
 
 # Tooling and local output the site never requests.
 test
+seo
 .test-build
 *.map
 *.log

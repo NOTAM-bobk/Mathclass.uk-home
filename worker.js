@@ -1,4 +1,5 @@
 import { handleSiteApi } from "./worker-api.js";
+import { parseGameId, renderGameDocument, selectRelated } from "./seo/render.mjs";
 
 const HUB_ORIGIN = "https://polytrack-hub-api.sawyerbobk563.workers.dev";
 const THUM_BASE = "https://image.thum.io/get/width/800/crop/800/";
@@ -65,6 +66,40 @@ function withVerificationComment(html, hostname) {
   return stripped.replace(/<head[^>]*>/i, (tag) => `${tag}\n    ${comment}`);
 }
 
+// The routes the app itself answers. Any other path that comes back as the
+// SPA shell is a made-up URL: it must answer 404, not a 200 copy of the
+// homepage, or every guess a crawler makes looks like a duplicate page.
+const APP_ROUTES = new Set([
+  "/",
+  "/index.html",
+  "/games",
+  "/games/",
+  "/bug",
+  "/bug/",
+  "/settings",
+  "/settings/",
+  "/0.5.0/",
+]);
+
+let indexShellCache = { at: 0, html: "" };
+
+async function indexShell(request, env) {
+  if (indexShellCache.html && Date.now() - indexShellCache.at < 60_000) return indexShellCache.html;
+  const response = await env.ASSETS.fetch(new Request(new URL("/index.html", request.url)));
+  if (!response.ok) return "";
+  indexShellCache = { at: Date.now(), html: await response.text() };
+  return indexShellCache.html;
+}
+
+async function notFoundResponse(request, env) {
+  const response = await env.ASSETS.fetch(new Request(new URL("/404.html", request.url)));
+  const headers = new Headers(response.headers);
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.set("Cache-Control", "no-store");
+  headers.set("X-Robots-Tag", "noindex");
+  return new Response(await response.text(), { status: 404, headers });
+}
+
 // Every SPA route is the same index.html, so the verification code is chosen
 // here rather than in the static file.
 async function htmlAsset(request, env) {
@@ -73,7 +108,15 @@ async function htmlAsset(request, env) {
   if (request.method !== "GET" || response.status !== 200 || !/text\/html/i.test(type)) {
     return response;
   }
-  const html = withVerificationComment(await response.text(), new URL(request.url).hostname);
+  const raw = await response.text();
+  const { pathname, hostname } = new URL(request.url);
+  const appRoute =
+    APP_ROUTES.has(pathname) || pathname === "/game" || pathname.startsWith("/game/");
+  if (!appRoute) {
+    const shell = await indexShell(request, env);
+    if (shell && raw === shell) return notFoundResponse(request, env);
+  }
+  const html = withVerificationComment(raw, hostname);
   const headers = new Headers(response.headers);
   headers.delete("content-length");
   headers.delete("content-encoding");
@@ -222,11 +265,81 @@ async function coverResponse(request) {
   }
 }
 
+const CATALOG_TTL_MS = 5 * 60 * 1000;
+let catalogCache = { at: 0, byId: null, list: [] };
+
+// The catalog is the source of truth for game pages: the same catalog.json the
+// browser loads. It is parsed once per isolate and reused for a few minutes.
+async function catalogIndex(request, env) {
+  if (catalogCache.byId && Date.now() - catalogCache.at < CATALOG_TTL_MS) return catalogCache;
+  try {
+    const response = await env.ASSETS.fetch(new Request(new URL("/catalog.json", request.url)));
+    if (!response.ok) return catalogCache;
+    const list = await response.json();
+    if (!Array.isArray(list)) return catalogCache;
+    const byId = new Map();
+    for (const game of list) {
+      if (game && typeof game.id === "string") byId.set(game.id, game);
+    }
+    catalogCache = { at: Date.now(), byId, list };
+  } catch {
+    // A broken catalog must not break HTML: the plain homepage is still served.
+  }
+  return catalogCache;
+}
+
+// /game/<id> is the indexable page for one game: the same app shell, with that
+// game's title, description, canonical URL and structured data already in the
+// HTML. The app opens the launcher on load, so the page is playable too.
+async function gameHtml(request, env) {
+  const base = await htmlAsset(request, env);
+  const type = base.headers.get("content-type") || "";
+  if (request.method !== "GET" || base.status !== 200 || !/text\/html/i.test(type)) return base;
+
+  const { pathname } = new URL(request.url);
+  const id = parseGameId(pathname);
+  const html = await base.text();
+  const headers = new Headers(base.headers);
+  if (!id) return new Response(html, { status: base.status, headers });
+
+  const index = await catalogIndex(request, env);
+  const game = index.byId?.get(id);
+  if (!game || game.disabled) {
+    // A real 404 keeps a made-up or not-yet-playable /game/ URL out of search
+    // results instead of answering with the catalog.
+    return notFoundResponse(request, env);
+  }
+  return new Response(renderGameDocument(html, game, selectRelated(index.list, game)), {
+    status: 200,
+    headers,
+  });
+}
+
+// /settings and /bug open a dialog over the catalog rather than describing a
+// page of their own, so they stay out of the index.
+const NOINDEX_PATHS = new Set(["/settings", "/settings/", "/bug", "/bug/"]);
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const response = await routeRequest(request, env, url);
+    // API routes return data and proxied third-party game builds; the dialog
+    // routes are not content pages. None of it should be indexed here.
+    const noindex = url.pathname.startsWith("/api/") || NOINDEX_PATHS.has(url.pathname);
+    if (noindex && response instanceof Response) {
+      const headers = new Headers(response.headers);
+      if (!headers.has("X-Robots-Tag")) headers.set("X-Robots-Tag", "noindex");
+      return new Response(response.body, { status: response.status, headers });
+    }
+    return response;
+  },
+};
+
+async function routeRequest(request, env, url) {
     const { pathname } = url;
 
+    if (pathname === "/game" || pathname === "/game/") return notFoundResponse(request, env);
+    if (pathname.startsWith("/game/")) return gameHtml(request, env);
     if (pathname === "/api/cover") return coverResponse(request);
     if (pathname === "/api/version" || pathname === "/api/version/") {
       return env.ASSETS.fetch(new Request(new URL("/version.json", request.url), request));
@@ -259,5 +372,4 @@ export default {
     }
 
     return htmlAsset(request, env);
-  },
-};
+}

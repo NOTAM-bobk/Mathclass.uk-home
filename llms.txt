@@ -1,0 +1,69 @@
+# math_games — Unblocked Games at School
+
+> math_games is a free browser game hub with 1,500+ unblocked-style games for school breaks: arcade, puzzle, driving, multiplayer and classroom favourites such as Slope, BitLife and Retro Bowl. Every game opens in the browser with no downloads, no accounts and no installs.
+
+Canonical site: https://games.mathclass.uk/
+
+## Main pages
+
+- [Unblocked games at school](https://games.mathclass.uk/): the full catalog, searchable and filterable by genre.
+- [Sitemap](https://games.mathclass.uk/sitemap.xml): every indexable game page.
+- [Catalog JSON](https://games.mathclass.uk/catalog.json): machine-readable list of every game (id, name, description, tags, url).
+
+## Browse by genre
+
+- [Action games](https://games.mathclass.uk/?c=action): fast rounds of shooting, fighting and dodging
+- [Puzzle games](https://games.mathclass.uk/?c=puzzle): logic, brain teasers and block puzzlers
+- [Arcade games](https://games.mathclass.uk/?c=arcade): one-more-go classics and endless runners
+- [Driving games](https://games.mathclass.uk/?c=driving): racing, drifting and parking challenges
+- [Multiplayer games](https://games.mathclass.uk/?c=multiplayer): two-player and online matches
+- [Shooting games](https://games.mathclass.uk/?c=shooting): first-person and arena shooters
+- [Sports games](https://games.mathclass.uk/?c=sports): football, basketball, soccer and more
+- [Platformer games](https://games.mathclass.uk/?c=platformer): jumping, running and precision levels
+- [Adventure games](https://games.mathclass.uk/?c=adventure): story-driven quests and exploration
+- [Casual games](https://games.mathclass.uk/?c=casual): relaxed pick-up-and-play titles
+- [Strategy games](https://games.mathclass.uk/?c=strategy): tower defence, tactics and planning
+- [Idle games](https://games.mathclass.uk/?c=idle): clickers and games that play themselves
+
+## Popular games
+
+- [Slope](https://games.mathclass.uk/game/game-slope): Guide a ball down a fast, winding 3D slope and dodge obstacles for as long as you can.
+- [BitLife Simulator](https://games.mathclass.uk/game/game-bitlife): A branching text-based life simulator with hundreds of career, relationship, and crime paths.
+- [Retro Bowl](https://games.mathclass.uk/game/game-retro-bowl): Manage your NFL team, draft players, call the plays on offense, and win the championship in this retro football sim.
+- [Basket Random](https://games.mathclass.uk/game/game-basket-random): Hilarious one-button ragdoll 2-player basketball with bouncy balls, changing courts, and wild physics.
+- [Crossy Road](https://games.mathclass.uk/game/game-crossy-road): Hop across busy highways, train tracks, and roaring rivers without getting squashed.
+- [2048 Puzzle](https://games.mathclass.uk/game/game-2048): Slide and combine matching numbered tiles on a 4x4 grid to reach the 2048 tile.
+- [Tunnel Rush](https://games.mathclass.uk/game/game-tunnel-rush): Blaze down spinning 3D neon tunnels dodging high-speed barriers in this intense reflex test.
+- [Moto X3M](https://games.mathclass.uk/game/game-moto-x3m): Race your motorbike through hazardous stunt tracks, loops, saw blades, and explosive obstacles.
+- [Doodle Jump](https://games.mathclass.uk/game/game-doodle-jump): Jump up floating platforms, dodge monsters, and aim for high scores in the legendary classic.
+- [Flappy Bird](https://games.mathclass.uk/game/game-flappy-bird): Tap to flap and guide your bird through green pipes in the notoriously challenging arcade hit.
+- [Run 3](https://games.mathclass.uk/game/game-run3): Jump around space tunnels, rotate gravity, and unlock alien runners across cosmic pathways.
+- [Drift Hunters](https://games.mathclass.uk/game/cdn-drift-hunters): Build a drift car, chain corners on the track and spend your points on upgrades and new rides.
+- [PolyTrack v0.5.0](https://games.mathclass.uk/game/polytrack-050): Latest release with new tracks, realistic physics, and custom liveries.
+- [Shell Shockers](https://games.mathclass.uk/game/cdn-shell-shockers): Egg-on-egg online FPS matches: pick a class, grab a weapon and crack the other team's shells.
+- [Among Us](https://games.mathclass.uk/game/cdn-among-us): Crewmates finish chores while an impostor sabotages the ship. Vote out the liar or get ejected.
+- [Minecraft](https://games.mathclass.uk/game/cdn-minecraft): Mine blocks, craft tools and build shelter before nightfall in this browser take on the sandbox classic.
+- [Slitherio](https://games.mathclass.uk/game/cdn-slitherio): Chase glowing pellets, grow the longest snake in the arena and cut off rivals before they cut you.
+- [Roblox](https://games.mathclass.uk/game/cdn-roblox): Jump into a huge collection of player-made worlds, from obby courses to hangout maps.
+- [Papa's Pizzeria](https://games.mathclass.uk/game/game-papas-pizzeria): Run Papa Louie's pizzeria: take orders, top pizzas, bake to perfection, and cut slices.
+- [Bloons Tower Defense 4](https://games.mathclass.uk/game/game-bloons-td4): Place dart monkeys, tack shooters, and super monkeys to pop incoming bloon waves.
+- [Fancy Pants Adventures](https://games.mathclass.uk/game/game-fancy-pants-adventures): Sprint, slide, and flip through hand-drawn world stages with smooth parkour momentum.
+- [Super Mario 63](https://games.mathclass.uk/game/game-super-mario-63): Masterpiece Flash adventure inspired by Super Mario 64 and Sunshine with the FLUDD water pack.
+- [Real Pool 3D](https://games.mathclass.uk/game/game-real-pool-3d): Line up your cue, read the angles, and sink every ball on the table in this 3D pool sim.
+- [Drive Mad](https://games.mathclass.uk/game/game-drive-mad): Navigate wild 3D obstacle courses balancing throttle, stunts, jumps, and vehicle physics.
+
+## Questions people ask
+
+- What are unblocked games? Unblocked games are browser games you can open in a normal tab without installing anything. math_games keeps more than 1,500 HTML5 games on one page, so a quick round fits inside a school break and nothing has to be added to the computer.
+- Can I play these games at school? Every game here runs in the browser, so there is nothing for a school laptop or Chromebook to install. Whether a particular title loads depends on your school's network filter — if one game is blocked, open another from the catalog or search for a different title.
+- Do I need to download or install anything? No. Games open in the page, and there is no installer, no extension and no app store step. A few heavier 3D titles take longer to load the first time, so give them a moment on a slow school connection.
+- Do the games work on a Chromebook or a phone? Most do. HTML5 and touch-friendly games work on Chromebooks, Windows laptops, iPads and phones. Games that need a keyboard or mouse are marked in their description, so you can pick something that fits the device you are on.
+- Are the games free? Yes. Every game on math_games is free to play and the site is supported by ads. There are no accounts, no purchases and no paywalls.
+- How do I find a specific game? Use the search box in the header for a game name, or browse by genre such as action, puzzle, driving or multiplayer. Favourites and recently played games stay on your own device, so you can jump back into the same game next time.
+
+## Notes
+
+- Game pages are at /game/<game-id> and embed the game in the browser.
+- Self-hosted game builds are at /games/<name>.html and /0.5.0/ for PolyTrack.
+- The site is free and ad-supported; there is no sign-in and no app install.
+- Games from third-party publishers are loaded through this site's own proxy routes.

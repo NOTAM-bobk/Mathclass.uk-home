@@ -4,13 +4,16 @@ import path from "node:path";
 
 const INDEX_FILE = "index.html";
 const ENTRY_BUNDLE_NAME = /^home\.bundle(?:-[A-Z0-9]+)?\.js$/;
-const ENTRY_BUNDLE_REFERENCE = /\.\/dist\/home\.bundle(?:-[A-Z0-9]+)?\.js/g;
+// Absolute asset paths: a deep link such as /game/<id> or /settings serves the
+// same index.html, and a relative ./dist/... would resolve inside that route
+// and 404 the app. The optional "./" keeps an older index.html buildable.
+const ENTRY_BUNDLE_REFERENCE = /(?:\.\/|\/)dist\/home\.bundle(?:-[A-Z0-9]+)?\.js/g;
 const CHUNK_DIR = "dist/chunks";
 
 const html = fs.readFileSync(INDEX_FILE, "utf8");
 // The bundle the current index.html points at is the one the last deploy
 // served; it is kept for one release (see the cleanup below).
-const previousBundle = html.match(/\.\/dist\/(home\.bundle(?:-[A-Z0-9]+)?\.js)/)?.[1];
+const previousBundle = html.match(/\/dist\/(home\.bundle(?:-[A-Z0-9]+)?\.js)/)?.[1];
 
 // Chunks are content-hashed, so a new deploy never reuses an old file name:
 // clearing the directory keeps stale chunks from piling up. The previous
@@ -88,8 +91,8 @@ function rewriteIndexEntryBundle(metafile) {
   // index.html is the only file that names the bundle, so it has to name the
   // hashed version. This covers both the modulepreload hint and the module
   // script, and leaves the file untouched when the bundle did not change.
-  const rewritten = html.replace(ENTRY_BUNDLE_REFERENCE, `./dist/${writtenBundle}`);
-  if (!rewritten.includes(`./dist/${writtenBundle}`)) {
+  const rewritten = html.replace(ENTRY_BUNDLE_REFERENCE, `/dist/${writtenBundle}`);
+  if (!rewritten.includes(`/dist/${writtenBundle}`)) {
     throw new Error("build-client: index.html does not reference the entry bundle");
   }
   if (rewritten !== html) fs.writeFileSync(INDEX_FILE, rewritten);

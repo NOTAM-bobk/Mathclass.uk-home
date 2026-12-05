@@ -1119,7 +1119,7 @@ export function App() {
           tabIndex={-1}
           className="flex-1 flex flex-col md:flex-row min-h-0 p-2 gap-2 overflow-hidden focus:outline-none sm:p-3 sm:gap-3 md:p-4 md:pb-3"
         >
-                    <h1 className="sr-only">math_games — browser games for a study break</h1>
+                    <h1 className="sr-only">Unblocked games at school — free browser games on math_games</h1>
 
           {hasFinePointer && !sideNavHidden && (
             <SideNav
