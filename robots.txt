@@ -4,7 +4,7 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://games.mathclass.uk/sitemap.xml
+Sitemap: https://mathclass.uk/sitemap.xml
 
 # AI crawlers and answer engines, listed so their access is unambiguous.
 User-agent: GPTBot

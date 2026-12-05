@@ -26,8 +26,15 @@ import {
   gamePath as renderGamePath,
   gameTitle as renderGameTitle,
   gameUrl as renderGameUrl,
+  genreBySlug as findGenre,
+  genreDescription as renderGenreDescription,
+  genreGames,
+  genrePath as renderGenrePath,
+  genreTitle as renderGenreTitle,
+  genreUrl as renderGenreUrl,
   pickPopular,
   renderGameJsonLd,
+  renderGenreJsonLd,
   renderHomeJsonLd,
 } from "../../seo/render.mjs";
 
@@ -150,6 +157,35 @@ export function applyHomeSeo(games?: GameItem[]) {
       }),
     );
   }
+}
+
+/** The genre a /genre/<slug> address points at, if it is a real one. */
+export function genreSlugFromPath(pathname?: string): string | null {
+  const path =
+    pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
+  const match = /^\/genre\/([a-z0-9-]+)\/?$/.exec(path);
+  if (!match) return null;
+  return findGenre(match[1])?.slug ?? null;
+}
+
+export const genrePath = renderGenrePath;
+
+/** Restores a genre hub's title, canonical, social tags and schema. */
+export function applyGenreSeo(slug: string, games?: GameItem[]) {
+  const genre = findGenre(slug);
+  if (!genre) return;
+  applyPageSeo({
+    title: renderGenreTitle(genre),
+    description: renderGenreDescription(genre),
+    canonical: renderGenreUrl(genre.slug),
+    keywords: [
+      `${genre.label} games`,
+      `unblocked ${genre.label.toLowerCase()} games`,
+      `${genre.label.toLowerCase()} games at school`,
+      "unblocked games",
+    ].join(", "),
+  });
+  setPageJsonLd(renderGenreJsonLd(genre, genreGames(games || [], genre.slug)));
 }
 
 /** Applies a game's title, canonical URL and structured data to the document. */

@@ -17,10 +17,12 @@ import { fileURLToPath } from "node:url";
 import {
   GAME_META_END,
   GAME_META_START,
+  GENRES,
   SITE_URL,
-  cleanText,
   escapeHtml,
+  gameTitle,
   gameUrl,
+  genreUrl,
   indexableGames,
   pickPopular,
   renderHomeDocument,
@@ -50,6 +52,13 @@ if (games.length === 0) {
 
 const entries = [
   { loc: `${SITE_URL}/`, changefreq: "daily", priority: "1.0" },
+  // The genre hubs are served by the Worker like /game/<id>, not as files, but
+  // each one is a real indexable page and belongs in the sitemap.
+  ...GENRES.map((genre) => ({
+    loc: genreUrl(genre.slug),
+    changefreq: "weekly",
+    priority: "0.8",
+  })),
   ...games.map((game) => ({
     loc: gameUrl(game.id),
     changefreq: "weekly",
@@ -112,8 +121,7 @@ for (const game of catalog) {
     : renderStaticGameMeta(game);
 
   if (!game.disabled) {
-    const name = cleanText(game.name);
-    const title = `${name} – Play Unblocked Online | math_games`;
+    const title = gameTitle(game);
     if (/<title[^>]*>[\s\S]*?<\/title>/i.test(page)) {
       page = page.replace(/<title[^>]*>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`);
     } else {

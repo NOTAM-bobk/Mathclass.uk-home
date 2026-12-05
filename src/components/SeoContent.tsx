@@ -3,7 +3,7 @@ import * as React from "react";
 import seoContent from "@/data/seoContent.json";
 import type { GameItem } from "@/data/gameItem";
 import { gamePath, plainText } from "@/lib/seo";
-import { pickPopular } from "../../seo/render.mjs";
+import { GENRES, genrePath, pickPopular } from "../../seo/render.mjs";
 
 // The readable bottom of the catalog: what this hub is, how to browse it, and
 // the questions people actually ask about unblocked games at school.
@@ -55,14 +55,14 @@ export function SeoContent({ games, onOpenGame }: SeoContentProps) {
       <nav aria-label="Browse unblocked games by genre" className="flex flex-col gap-2">
         <h3 className="m-0 text-xs font-semibold text-zinc-200">Browse unblocked games by genre</h3>
         <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-          {seoContent.categories.map((category) => (
-            <li key={category.slug}>
+          {GENRES.map((genre) => (
+            <li key={genre.slug}>
               <a
-                href={`/?c=${category.slug}`}
-                title={category.note}
+                href={genrePath(genre.slug)}
+                title={genre.note}
                 className="inline-flex rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[12px] font-medium text-zinc-300 transition-colors hover:border-white/[0.16] hover:bg-white/[0.07] hover:text-white"
               >
-                {category.label}
+                {genre.label} games
               </a>
             </li>
           ))}

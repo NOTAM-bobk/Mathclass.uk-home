@@ -22,7 +22,16 @@ import { GameCoverArt } from "./GameCoverArt";
 import { AdRow, BidvertiserAd } from "./BidvertiserAd";
 import { GameLaunchAd } from "./GameLaunchAd";
 import { SeoContent } from "./SeoContent";
-import { applyGameSeo, applyHomeSeo, gameIdFromPath, gamePath, plainText } from "@/lib/seo";
+import {
+  applyGameSeo,
+  applyGenreSeo,
+  applyHomeSeo,
+  gameIdFromPath,
+  gamePath,
+  genrePath,
+  genreSlugFromPath,
+  plainText,
+} from "@/lib/seo";
 import { PanicButton } from "./PanicButton";
 import { RANDOM_GAME_EVENT } from "./RandomGameButton";
 import { CONTINUE_GAME_EVENT } from "./NotificationsButton";
@@ -566,6 +575,9 @@ export function initialSearchQuery() {
 }
 
 export function initialCategory(): CategoryId {
+  // A /genre/<slug> page opens on that genre, the same shelf ?c=<slug> shows.
+  const genre = genreSlugFromPath();
+  if (genre) return genre as CategoryId;
   try {
     const param = new URLSearchParams(window.location.search).get(CATEGORY_PARAM);
     if (param && (CATEGORY_FILTERS.some((c) => c.id === param) || param === "buggy" || param === "blocked" || param === "mobile")) {
@@ -1857,9 +1869,13 @@ export function GameCatalog({
   }, [games, hiddenGames, launcherGame, openLauncher]);
 
   const launcherWasOpenRef = React.useRef(false);
+  // A game opened from a genre hub goes back to that hub when it closes.
+  const genreReturnRef = React.useRef<string | null>(genreSlugFromPath());
   React.useEffect(() => {
     if (launcherGame) {
       launcherWasOpenRef.current = true;
+      const openedFrom = genreSlugFromPath();
+      if (openedFrom) genreReturnRef.current = openedFrom;
       applyGameSeo(launcherGame);
       const path = gamePath(launcherGame.id);
       if (window.location.pathname !== path) {
@@ -1870,13 +1886,27 @@ export function GameCatalog({
     // A direct /game/<id> load is still resolving while the catalog arrives.
     // Keep the game's server-rendered head until it either opens or fails.
     if (deepLinkGameIdRef.current) return;
-    applyHomeSeo(games);
+    // A /genre/<slug> page keeps its own title and canonical while the
+    // catalog sits behind it.
+    const genre = genreSlugFromPath();
+    if (genre) {
+      genreReturnRef.current = genre;
+      applyGenreSeo(genre, games);
+      return;
+    }
     // Only rewrite the address when the launcher was actually open. A direct
     // /game/<id> load keeps its URL while the catalog is still arriving, so a
     // reload during that moment does not drop the visitor on the catalog.
     if (launcherWasOpenRef.current && gameIdFromPath()) {
+      // Closing a game opened from a genre hub returns to that hub.
+      if (genreReturnRef.current) {
+        applyGenreSeo(genreReturnRef.current, games);
+        window.history.replaceState(null, "", genrePath(genreReturnRef.current));
+        return;
+      }
       window.history.replaceState(null, "", "/");
     }
+    applyHomeSeo(games);
   }, [launcherGame, games]);
 
   // The shuffle button in the header asks for a random game; the catalog owns

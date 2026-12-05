@@ -4,18 +4,36 @@ import fs from "node:fs";
 import path from "node:path";
 
 import {
+  GENRES,
   HOME_DESCRIPTION,
   HOME_TITLE,
   PRERENDER_END,
   PRERENDER_START,
+  SITE_NAME,
   SITE_URL,
+  escapeHtml,
+  gameDescription,
+  gameGenre,
+  gameTitle,
   gameUrl,
+  genreCount,
+  genreDescription,
+  genreGames,
+  genrePath,
+  genreTitle,
+  genreUrl,
   indexableGames,
+  matchesGenre,
   parseGameId,
+  parseGenreSlug,
   renderGameDocument,
+  renderGamePrerender,
+  renderGenreDocument,
   renderHomeDocument,
   renderLlmsTxt,
   renderSitemap,
+  selectRelated,
+  visibleWords,
 } from "../seo/render.mjs";
 
 // scripts/run-tests.mjs always runs the built test from the repository root.
@@ -24,6 +42,15 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const catalog = JSON.parse(read("catalog.json"));
 const seoContent = JSON.parse(read("src/data/seoContent.json"));
 const games = indexableGames(catalog);
+
+// The self-hosted game builds (and /0.5.0/index.html) that build:seo patches.
+const selfHostedGames = catalog.filter(
+  (game) =>
+    typeof game.url === "string" &&
+    game.url.startsWith("/") &&
+    /\.html?$/i.test(game.url) &&
+    fs.existsSync(path.join(root, game.url.slice(1))),
+);
 
 const FIXTURE = `<!doctype html>
 <html lang="en"><head>
@@ -37,6 +64,49 @@ const FIXTURE = `<!doctype html>
     </div>
 </body></html>`;
 
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const canonicalOf = (html) => (html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1];
+const intros = (genre) => genre.intro.join(" ").split(/\s+/).filter(Boolean).length;
+
+test("the canonical origin and brand are mathclass.uk", () => {
+  assert.equal(SITE_URL, "https://mathclass.uk");
+  assert.equal(SITE_NAME, "mathclass.uk");
+  assert.ok(HOME_TITLE.length <= 60, `home title is ${HOME_TITLE.length} characters`);
+  assert.ok(
+    HOME_DESCRIPTION.length <= 155,
+    `home description is ${HOME_DESCRIPTION.length} characters`,
+  );
+});
+
+test("no generated SEO file points at the old games host", () => {
+  const files = [
+    "sitemap.xml",
+    "llms.txt",
+    ...selfHostedGames.map((game) => game.url.slice(1)),
+  ];
+  assert.ok(files.length > 20, `expected the generated files, found ${files.length}`);
+  for (const file of files) {
+    assert.doesNotMatch(
+      read(file),
+      /games\.mathclass\.uk/,
+      `${file} still names the old host — run npm run build:seo`,
+    );
+  }
+  // index.html keeps one mention in the body on purpose: the BidVertiser push
+  // loader chooses its subscriber id per domain, and that ad code is left
+  // untouched. The head and the crawlable body must be clean.
+  const html = read("index.html");
+  const head = html.slice(0, html.indexOf("</head>"));
+  assert.ok(head.length > 1000, "index.html should have a head");
+  assert.doesNotMatch(head, /games\.mathclass\.uk/, "the index.html head names the old host");
+  const prerender = html.slice(
+    html.indexOf("<!-- seo:prerender:start -->"),
+    html.indexOf("<!-- seo:prerender:end -->"),
+  );
+  assert.ok(prerender.length > 1000, "index.html should have a prerendered body");
+  assert.doesNotMatch(prerender, /games\.mathclass\.uk/, "the prerendered body names the old host");
+});
+
 test("index.html is open to crawlers", () => {
   const html = read("index.html");
   assert.doesNotMatch(html, /noindex/i, "index.html still has a noindex tag");
@@ -48,6 +118,8 @@ test("index.html is open to crawlers", () => {
   assert.match(html, /application\/ld\+json/, "structured data");
   assert.match(html, /<h1>Unblocked Games at School<\/h1>/, "prerendered h1");
   assert.match(html, /id="seo-prerender"/, "prerendered body");
+  assert.equal((html.match(/<h1[ >]/g) || []).length, 1, "index.html should have one h1");
+  assert.match(html, /<!-- Bidvertiser\d+ -->/, "the ad verification comment stays");
 });
 
 test("vercel.json does not de-index the site", () => {
@@ -70,7 +142,7 @@ test("robots.txt welcomes search and AI crawlers", () => {
   const robots = read("robots.txt");
   assert.match(robots, /^User-agent: \*\nAllow: \/$/m, "wildcard allow");
   assert.doesNotMatch(robots, /^Disallow: \/$/m, "no blanket disallow");
-  assert.match(robots, /^Sitemap: https:\/\/games\.mathclass\.uk\/sitemap\.xml$/m, "sitemap line");
+  assert.ok(robots.includes(`Sitemap: ${SITE_URL}/sitemap.xml`), "sitemap line");
   for (const bot of ["GPTBot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot", "Google-Extended"]) {
     assert.match(
       robots,
@@ -84,20 +156,39 @@ test("the 404 page stays out of the index", () => {
   assert.match(read("404.html"), /<meta name="robots" content="noindex, follow">/);
 });
 
-test("sitemap.xml lists every indexable game", () => {
+test("sitemap.xml lists the home page, every genre and every indexable game", () => {
   const sitemap = read("sitemap.xml");
   assert.match(sitemap, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
-  assert.match(sitemap, /<loc>https:\/\/games\.mathclass\.uk\/<\/loc>/);
   const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-  assert.ok(locations.length >= 100, `expected a full sitemap, got ${locations.length} URLs`);
+  const listed = new Set(locations);
+  assert.equal(locations.length, listed.size, "the sitemap lists a URL twice");
+  assert.equal(
+    locations.length,
+    1 + GENRES.length + games.length,
+    `expected the home page, ${GENRES.length} genre pages and ${games.length} game pages`,
+  );
+  assert.ok(listed.has(`${SITE_URL}/`), "the sitemap is missing the home page");
   for (const location of locations) {
-    assert.ok(location.startsWith(SITE_URL), `${location} is not on the canonical origin`);
+    assert.match(
+      location,
+      /^https:\/\/mathclass\.uk\//,
+      `${location} is not absolute on the canonical origin`,
+    );
     assert.ok(
       !location.startsWith(`${SITE_URL}/games/`),
-      `${location} is a raw game build; it canonicalises to /game/<id> and must not be in the sitemap`,
+      `${location} is a raw game build; it canonicalises to /game/<id>`,
+    );
+    assert.ok(
+      !location.startsWith(`${SITE_URL}/?`),
+      `${location} is a query-param filter, not its own page`,
     );
   }
-  const listed = new Set(locations);
+  for (const genre of GENRES) {
+    assert.ok(
+      listed.has(genreUrl(genre.slug)),
+      `the sitemap is missing ${genreUrl(genre.slug)} — run npm run build:seo`,
+    );
+  }
   for (const game of games) {
     assert.ok(
       listed.has(gameUrl(game.id)),
@@ -108,22 +199,20 @@ test("sitemap.xml lists every indexable game", () => {
 
 test("llms.txt gives AI crawlers a usable map", () => {
   const llms = read("llms.txt");
-  assert.match(llms, /^# math_games — Unblocked Games at School/);
+  assert.match(llms, /^# mathclass\.uk — Unblocked Games at School/);
   assert.match(llms, /^> /m, "summary blockquote");
   assert.match(llms, /unblocked games at school/i);
-  assert.match(llms, new RegExp(`${SITE_URL}/sitemap\\.xml`));
+  assert.ok(llms.includes(`${SITE_URL}/sitemap.xml`), "sitemap link");
   assert.ok((llms.match(/\/game\//g) || []).length >= 10, "popular game links");
+  for (const genre of GENRES) {
+    assert.ok(llms.includes(genreUrl(genre.slug)), `llms.txt is missing ${genre.slug}`);
+  }
 });
 
 test("self-hosted game pages carry their own canonical and description", () => {
   let checked = 0;
-  for (const game of catalog) {
-    if (typeof game.url !== "string" || !game.url.startsWith("/") || !/\.html?$/i.test(game.url)) {
-      continue;
-    }
-    const file = path.join(root, game.url.slice(1));
-    if (!fs.existsSync(file)) continue;
-    const page = fs.readFileSync(file, "utf8");
+  for (const game of selfHostedGames) {
+    const page = read(game.url.slice(1));
     assert.match(page, /<!-- seo:game-meta:start -->/, `${game.url} is missing its SEO block`);
     assert.doesNotMatch(
       page,
@@ -141,10 +230,17 @@ test("self-hosted game pages carry their own canonical and description", () => {
     checked += 1;
     assert.match(
       page,
-      new RegExp(`<link rel="canonical" href="${gameUrl(game.id).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}">`),
+      new RegExp(`<link rel="canonical" href="${escapeRegExp(gameUrl(game.id))}">`),
       `${game.url} canonical should point at its landing page`,
     );
-    assert.match(page, /<meta name="description" content="[^"]{40,}">/, `${game.url} description`);
+    assert.ok(
+      page.includes(`<title>${escapeHtml(gameTitle(game))}</title>`),
+      `${game.url} title should be the shared game title`,
+    );
+    assert.ok(
+      page.includes(`<meta name="description" content="${escapeHtml(gameDescription(game))}">`),
+      `${game.url} description should come from the shared renderer`,
+    );
     assert.doesNotMatch(
       page,
       /<meta[^>]+name="robots"[^>]*noindex/i,
@@ -158,6 +254,7 @@ test("parseGameId only accepts game landing pages", () => {
   assert.equal(parseGameId("/game/game-slope"), "game-slope");
   assert.equal(parseGameId("/game/game-slope/"), "game-slope");
   assert.equal(parseGameId("/game"), null);
+  assert.equal(parseGameId("/genre/action"), null);
   assert.equal(parseGameId("/games/stick-rpg.html"), null);
   assert.equal(parseGameId("/game/bad%zz"), null);
 });
@@ -168,35 +265,143 @@ test("the home document carries the catalog's SEO and structured data", () => {
     popular: games.slice(0, 6),
     total: games.length,
   });
-  assert.match(output, new RegExp(`<title>${HOME_TITLE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</title>`));
+  assert.match(output, new RegExp(`<title>${escapeRegExp(HOME_TITLE)}</title>`));
   assert.ok(output.includes(HOME_DESCRIPTION));
+  assert.equal(canonicalOf(output), `${SITE_URL}/`);
   assert.match(output, /"@type":"WebSite"/);
   assert.match(output, /"@type":"FAQPage"/);
   assert.match(output, /"@type":"ItemList"/);
   assert.match(output, /<h1>Unblocked Games at School<\/h1>/);
   assert.ok(output.includes(gameUrl(games[0].id)));
-  assert.match(output, /\"@type\":\"SearchAction\"/);
+  assert.match(output, /"SearchAction"/);
+  assert.doesNotMatch(output, /games\.mathclass\.uk/);
+});
+
+test("the home page links the genre hubs, not query params", () => {
+  const output = renderHomeDocument(FIXTURE, {
+    content: seoContent,
+    popular: games.slice(0, 6),
+    total: games.length,
+  });
+  for (const genre of GENRES) {
+    assert.ok(
+      output.includes(`href="${genrePath(genre.slug)}"`),
+      `the home page does not link the ${genre.slug} hub`,
+    );
+  }
+  assert.ok(!output.includes("?c="), "the prerendered home page still links ?c=");
 });
 
 test("a game document is a real landing page", () => {
   const game = games.find((entry) => entry.id === "game-slope") || games[0];
-  const output = renderGameDocument(FIXTURE, game, games.slice(1, 4));
-  assert.match(output, new RegExp(`<title>[^<]*${game.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[^<]*</title>`));
-  assert.match(output, new RegExp(`<link rel="canonical" href="${gameUrl(game.id)}"`));
+  const related = selectRelated(games, game, 6);
+  const output = renderGameDocument(FIXTURE, game, related);
+  assert.match(
+    output,
+    new RegExp(`<title>[^<]*${escapeRegExp(game.name)}[^<]*</title>`),
+  );
+  assert.equal(canonicalOf(output), gameUrl(game.id));
   assert.match(output, /"@type":"VideoGame"/);
   assert.match(output, /"@type":"BreadcrumbList"/);
-  // The game graph replaces the home graph, so every @id it references has to
-  // be defined in the same page.
   assert.match(output, /"@type":"Organization"/);
   assert.match(output, /"@type":"WebSite"/);
-  assert.ok(!output.includes(PRERENDER_START) === false, "prerender markers stay for the next build");
-  assert.ok(output.includes(PRERENDER_END));
   assert.match(output, /<h1>[^<]+<\/h1>/);
-  assert.match(output, /Play [^<]+<\/a>/);
+  assert.match(output, /class="seo-play" href="/);
+  assert.ok(output.includes(PRERENDER_START), "prerender markers stay for the next build");
+  assert.ok(output.includes(PRERENDER_END));
+  // Home → genre → game.
+  const genre = gameGenre(game);
+  assert.ok(genre, `${game.id} should belong to a genre`);
+  assert.match(output, /"position":3/);
+  assert.ok(output.includes(`href="${genrePath(genre.slug)}"`), "the genre hub is linked");
+});
+
+test("every indexable game page is unique, same-origin and 150–200 words", () => {
+  const titles = new Set();
+  const descriptions = new Set();
+  for (const game of games) {
+    const title = gameTitle(game);
+    assert.ok(title.length <= 60, `${game.id} title is ${title.length} characters`);
+    assert.ok(title.includes(SITE_NAME), `${game.id} title is missing the brand`);
+    assert.ok(!titles.has(title), `${game.id} repeats another page's title`);
+    titles.add(title);
+
+    const description = gameDescription(game);
+    assert.ok(description.length <= 155, `${game.id} description is ${description.length} characters`);
+    assert.ok(!descriptions.has(description), `${game.id} repeats another page's description`);
+    descriptions.add(description);
+
+    const page = renderGamePrerender(game, selectRelated(games, game, 6));
+    const words = visibleWords(page);
+    assert.ok(words >= 150 && words <= 200, `${game.id} page has ${words} visible words`);
+    for (const match of page.matchAll(/href="([^"]+)"/g)) {
+      const href = match[1];
+      assert.ok(
+        href.startsWith("/") || href.startsWith(`${SITE_URL}/`),
+        `${game.id} links out to ${href}`,
+      );
+    }
+  }
+});
+
+test("every genre has its own indexable hub page", () => {
+  const titles = new Set();
+  const descriptions = new Set();
+  const introParagraphs = new Set();
+  for (const genre of GENRES) {
+    const slug = genre.slug;
+    assert.equal(parseGenreSlug(`/genre/${slug}`), slug);
+    assert.equal(parseGenreSlug(`/genre/${slug}/`), slug);
+    assert.equal(parseGenreSlug("/genre/not-a-genre"), null);
+    assert.equal(parseGenreSlug("/genre"), null);
+    assert.equal(parseGenreSlug("/genre/action/extra"), null);
+
+    const title = genreTitle(genre);
+    assert.ok(title.length <= 60, `${slug} title is ${title.length} characters`);
+    assert.ok(title.includes(SITE_NAME), `${slug} title is missing the brand`);
+    assert.ok(!titles.has(title), `${slug} repeats another genre's title`);
+    titles.add(title);
+
+    const description = genreDescription(genre);
+    assert.ok(description.length <= 155, `${slug} description is ${description.length} characters`);
+    assert.ok(!descriptions.has(description), `${slug} repeats another genre's description`);
+    descriptions.add(description);
+
+    const intro = genre.intro.join(" ");
+    const words = intro.split(/\s+/).filter(Boolean).length;
+    assert.ok(words >= 80 && words <= 150, `${slug} intro has ${words} words`);
+    assert.ok(!introParagraphs.has(intro), `${slug} reuses another genre's intro`);
+    introParagraphs.add(intro);
+
+    const listed = genreGames(catalog, slug, 36);
+    assert.ok(listed.length >= 12, `${slug} lists only ${listed.length} games`);
+    assert.ok(listed.length <= 36, `${slug} lists ${listed.length} games`);
+    for (const game of listed) {
+      assert.ok(matchesGenre(game, slug), `${game.id} is not a ${slug} game`);
+    }
+    assert.ok(genreCount(catalog, slug) >= listed.length);
+    assert.equal(intros(genre) > 0, true);
+
+    const doc = renderGenreDocument(FIXTURE, slug, catalog);
+    assert.ok(doc, `${slug} should render`);
+    assert.equal(canonicalOf(doc), genreUrl(slug), `${slug} canonical should be self-referencing`);
+    assert.ok(doc.includes(`<h1>Unblocked ${genre.label} Games</h1>`), `${slug} h1`);
+    assert.equal((doc.match(/<h1[ >]/g) || []).length, 1, `${slug} has more than one h1`);
+    assert.match(doc, /"@type":"CollectionPage"/);
+    assert.match(doc, /"@type":"ItemList"/);
+    assert.ok(!doc.includes("?c="), `${slug} still links ?c= instead of the genre pages`);
+    for (const sibling of GENRES) {
+      if (sibling.slug === slug) continue;
+      assert.ok(
+        doc.includes(`href="${genrePath(sibling.slug)}"`),
+        `${slug} does not link the ${sibling.slug} hub`,
+      );
+    }
+  }
 });
 
 test("the sitemap renderer escapes XML", () => {
-  const xml = renderSitemap([{ loc: "https://games.mathclass.uk/?a=1&b=2" }], "2026-01-01");
+  const xml = renderSitemap([{ loc: `${SITE_URL}/?a=1&b=2` }], "2026-01-01");
   assert.match(xml, /&amp;b=2/);
   assert.doesNotMatch(xml, /<loc>[^<]*&(?!amp;)/);
 });
@@ -210,5 +415,7 @@ test("the app and the build share one SEO source", () => {
   assert.match(client, /from "\.\.\/\.\.\/seo\/render\.mjs"/, "client uses the shared renderer");
   assert.match(client, /export const SEO_SITE_URL = SITE_URL;/, "canonical origin is the shared one");
   assert.match(client, /export const SEO_HOME_TITLE = HOME_TITLE;/, "home title is the shared one");
+  assert.match(client, /export function genreSlugFromPath/, "client knows the genre pages");
   assert.ok(read("index.html").includes(`href="${SITE_URL}/"`), "index.html canonical matches");
+  assert.ok(read("seo/render.d.mts").includes("GENRES"), "the shared types list the genres");
 });

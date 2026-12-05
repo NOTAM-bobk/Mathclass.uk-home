@@ -7,6 +7,8 @@ import path from "node:path";
 // real worker.js and a mock of the Workers ASSETS binding, not a reimplementation.
 
 const root = process.cwd();
+// The one canonical origin, as served.
+const ORIGIN = "https://mathclass.uk";
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -50,33 +52,103 @@ function loadWorker() {
 
 async function fetchPath(pathname, init) {
   const worker = await loadWorker();
-  return worker.fetch(new Request(`https://games.mathclass.uk${pathname}`, init), mockEnv());
+  return worker.fetch(new Request(`${ORIGIN}${pathname}`, init), mockEnv());
 }
+
+const canonicalOf = (body) => (body.match(/<link rel="canonical" href="([^"]+)"/) || [])[1];
+// The head and the crawlable body carry the SEO. The rest of the shell also
+// holds the BidVertiser push loader, whose per-domain subscriber id still names
+// the old host by design; that ad code is not part of the SEO output.
+const PRERENDER_START = "<!-- seo:prerender:start -->";
+const PRERENDER_END = "<!-- seo:prerender:end -->";
+const servedSeo = (body) => {
+  const head = body.slice(0, body.indexOf("</head>"));
+  const start = body.indexOf(PRERENDER_START);
+  const end = body.indexOf(PRERENDER_END);
+  return `${head}${start >= 0 && end > start ? body.slice(start, end) : ""}`;
+};
+const prerenderOf = (body) => {
+  const start = body.indexOf(PRERENDER_START);
+  const end = body.indexOf(PRERENDER_END);
+  return start >= 0 && end > start ? body.slice(start + PRERENDER_START.length, end) : "";
+};
+const visibleWords = (body) =>
+  body
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&[a-z][a-z0-9]*;|&#\d+;/gi, " ")
+    .split(/\s+/)
+    .filter(Boolean).length;
 
 test("the home page is indexable and carries both schema graphs", async () => {
   const response = await fetchPath("/");
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("x-robots-tag"), null);
   const body = await response.text();
-  assert.match(body, /<title>Unblocked Games at School/);
-  assert.match(body, /<link rel="canonical" href="https:\/\/games\.mathclass\.uk\/">/);
+  assert.match(body, /<title>Unblocked Games at School – Play Free Online \| mathclass\.uk<\/title>/);
+  assert.equal(canonicalOf(body), `${ORIGIN}/`);
+  assert.doesNotMatch(servedSeo(body), /games\.mathclass\.uk/);
   assert.match(body, /id="seo-site-jsonld"/);
   assert.match(body, /id="seo-page-jsonld"/);
   assert.match(body, /"@type":"FAQPage"/);
+  assert.match(body, /<h1>Unblocked Games at School<\/h1>/);
 });
 
 test("a game page is a real landing page", async () => {
   const response = await fetchPath("/game/game-slope");
   assert.equal(response.status, 200);
   const body = await response.text();
-  assert.match(body, /<title>Slope – Play Unblocked Online/);
-  assert.match(body, /<link rel="canonical" href="https:\/\/games\.mathclass\.uk\/game\/game-slope">/);
+  assert.match(body, /<title>Slope – Play Unblocked Games Online \| mathclass\.uk<\/title>/);
+  assert.equal(canonicalOf(body), `${ORIGIN}/game/game-slope`);
   assert.match(body, /<h1>Slope<\/h1>/);
   assert.match(body, /"@type":"VideoGame"/);
   assert.match(body, /"@type":"WebSite"/);
   assert.match(body, /"@type":"Organization"/);
   assert.match(body, /id="seo-site-jsonld"/);
   assert.match(body, /id="seo-page-jsonld"/);
+  // Home → genre → game.
+  assert.match(body, /"@type":"BreadcrumbList"/);
+  assert.match(body, /"position":3/);
+  assert.ok(body.includes('href="/genre/arcade"'), "the genre hub is linked");
+  assert.doesNotMatch(servedSeo(body), /games\.mathclass\.uk/, "the page names the old host");
+  const words = visibleWords(prerenderOf(body));
+  assert.ok(words >= 150 && words <= 200, `the game page has ${words} visible words`);
+});
+
+test("a genre hub is its own indexable page", async () => {
+  const response = await fetchPath("/genre/action");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-robots-tag"), null);
+  const body = await response.text();
+  assert.match(body, /<title>Unblocked Action Games – Play Online \| mathclass\.uk<\/title>/);
+  assert.equal(canonicalOf(body), `${ORIGIN}/genre/action`);
+  assert.match(body, /<h1>Unblocked Action Games<\/h1>/);
+  assert.equal((body.match(/<h1[ >]/g) || []).length, 1, "one h1");
+  assert.match(body, /"@type":"CollectionPage"/);
+  assert.match(body, /"@type":"ItemList"/);
+  assert.ok(body.includes('href="/genre/puzzle"'), "a sibling genre is linked");
+  assert.ok((body.match(/href="\/game\//g) || []).length >= 30, "the top games are linked");
+  assert.ok(!body.includes("?c="), "the genre page links the genre hubs");
+  assert.doesNotMatch(servedSeo(body), /games\.mathclass\.uk/, "the page names the old host");
+  const words = visibleWords(prerenderOf(body));
+  assert.ok(words >= 150, `the genre page has only ${words} visible words`);
+  assert.ok(words <= 400, `the genre page lists too much text: ${words} words`);
+});
+
+test("an unknown genre is a real 404", async () => {
+  for (const pathname of ["/genre/not-a-genre", "/genre", "/genre/"]) {
+    const response = await fetchPath(pathname);
+    assert.equal(response.status, 404, `${pathname} should be a 404`);
+    assert.equal(response.headers.get("x-robots-tag"), "noindex", `${pathname} crawler signal`);
+    assert.match(await response.text(), /Page Not Found/);
+  }
+});
+
+test("?c= filtering still serves the app on the catalog", async () => {
+  const response = await fetchPath("/?c=action");
+  assert.equal(response.status, 200);
+  const body = await response.text();
+  assert.equal(canonicalOf(body), `${ORIGIN}/`);
 });
 
 test("an unknown game is a real 404 that keeps its crawler signal", async () => {
@@ -119,8 +191,10 @@ test("dialog and API routes stay out of the index", async () => {
 test("sitemap and llms.txt are served from the repository", async () => {
   const sitemap = await fetchPath("/sitemap.xml");
   assert.equal(sitemap.status, 200);
-  assert.match(await sitemap.text(), /<urlset/);
+  const sitemapBody = await sitemap.text();
+  assert.match(sitemapBody, /<urlset/);
+  assert.ok(sitemapBody.includes(`${ORIGIN}/genre/action`), "the genre hubs are listed");
   const llms = await fetchPath("/llms.txt");
   assert.equal(llms.status, 200);
-  assert.match(await llms.text(), /^# math_games/);
+  assert.match(await llms.text(), /^# mathclass\.uk/);
 });

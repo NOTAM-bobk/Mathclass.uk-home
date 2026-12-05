@@ -8,7 +8,20 @@ export interface SeoGame {
   tags?: string[];
   url?: string;
   disabled?: boolean;
+  featured?: boolean;
+  mobile?: boolean;
   [key: string]: unknown;
+}
+
+export interface SeoGenre {
+  slug: string;
+  label: string;
+  note: string;
+  description: string;
+  tags: string[];
+  names: string[];
+  play: string;
+  intro: string[];
 }
 
 export const SITE_URL: string;
@@ -19,15 +32,19 @@ export const OG_IMAGE_PATH: string;
 export const OG_IMAGE: string;
 export const OG_IMAGE_WIDTH: number;
 export const OG_IMAGE_HEIGHT: number;
+export const TITLE_MAX: number;
+export const DESCRIPTION_MAX: number;
 export const ROBOTS_INDEX: string;
 export const HOME_TITLE: string;
 export const HOME_DESCRIPTION: string;
 export const HOME_KEYWORDS: string;
+export const GENRES: SeoGenre[];
 
 export function cleanText(value: unknown): string;
 export function escapeHtml(value: unknown): string;
 export function escapeXml(value: unknown): string;
 export function trimText(value: unknown, max?: number): string;
+export function visibleWords(html: unknown): number;
 export function gamePath(id: string): string;
 export function gameUrl(id: string): string;
 export function gameDescription(game: SeoGame, max?: number): string;
@@ -41,3 +58,16 @@ export function renderGameJsonLd(game: SeoGame): Record<string, unknown>;
 export function renderSiteJsonLd(): Record<string, unknown>;
 export function renderHomeJsonLd(input: { popular?: SeoGame[]; faq?: { q: string; a: string }[] }): Record<string, unknown>;
 export function renderStaticGameMeta(game: SeoGame): string;
+
+export function genreBySlug(slug: string): SeoGenre | null;
+export function genrePath(slug: string): string;
+export function genreUrl(slug: string): string;
+export function parseGenreSlug(pathname: string): string | null;
+export function matchesGenre(game: SeoGame, slug: string): boolean;
+export function gameGenre(game: SeoGame): SeoGenre | null;
+export function genreGames<Game extends SeoGame>(games: Game[], slug: string, limit?: number): Game[];
+export function genreCount(games: SeoGame[], slug: string): number;
+export function genreTitle(genre: string | SeoGenre): string;
+export function genreDescription(genre: string | SeoGenre): string;
+export function renderGenreJsonLd(genre: string | SeoGenre, games?: SeoGame[]): Record<string, unknown> | null;
+export function renderGenreDocument(html: string, genre: string | SeoGenre, games?: SeoGame[]): string | null;

@@ -1,5 +1,11 @@
 import { handleSiteApi } from "./worker-api.js";
-import { parseGameId, renderGameDocument, selectRelated } from "./seo/render.mjs";
+import {
+  parseGameId,
+  parseGenreSlug,
+  renderGameDocument,
+  renderGenreDocument,
+  selectRelated,
+} from "./seo/render.mjs";
 
 const HUB_ORIGIN = "https://polytrack-hub-api.sawyerbobk563.workers.dev";
 const THUM_BASE = "https://image.thum.io/get/width/800/crop/800/";
@@ -111,7 +117,10 @@ async function htmlAsset(request, env) {
   const raw = await response.text();
   const { pathname, hostname } = new URL(request.url);
   const appRoute =
-    APP_ROUTES.has(pathname) || pathname === "/game" || pathname.startsWith("/game/");
+    APP_ROUTES.has(pathname) ||
+    pathname === "/game" ||
+    pathname.startsWith("/game/") ||
+    pathname.startsWith("/genre/");
   if (!appRoute) {
     const shell = await indexShell(request, env);
     if (shell && raw === shell) return notFoundResponse(request, env);
@@ -315,6 +324,28 @@ async function gameHtml(request, env) {
   });
 }
 
+// /genre/<slug> is the indexable page for one genre: the same app shell with
+// that genre's title, description, canonical URL, structured data and its top
+// games already in the HTML. The app mounts over it and keeps the address.
+async function genreHtml(request, env) {
+  const base = await htmlAsset(request, env);
+  const type = base.headers.get("content-type") || "";
+  if (request.method !== "GET" || base.status !== 200 || !/text\/html/i.test(type)) return base;
+
+  const { pathname } = new URL(request.url);
+  const slug = parseGenreSlug(pathname);
+  const html = await base.text();
+  const headers = new Headers(base.headers);
+  // A made-up genre is a 404, not another copy of the catalog.
+  if (!slug) return notFoundResponse(request, env);
+
+  const index = await catalogIndex(request, env);
+  return new Response(renderGenreDocument(html, slug, index.list), {
+    status: 200,
+    headers,
+  });
+}
+
 // /settings and /bug open a dialog over the catalog rather than describing a
 // page of their own, so they stay out of the index.
 const NOINDEX_PATHS = new Set(["/settings", "/settings/", "/bug", "/bug/"]);
@@ -340,6 +371,8 @@ async function routeRequest(request, env, url) {
 
     if (pathname === "/game" || pathname === "/game/") return notFoundResponse(request, env);
     if (pathname.startsWith("/game/")) return gameHtml(request, env);
+    if (pathname === "/genre" || pathname === "/genre/") return notFoundResponse(request, env);
+    if (pathname.startsWith("/genre/")) return genreHtml(request, env);
     if (pathname === "/api/cover") return coverResponse(request);
     if (pathname === "/api/version" || pathname === "/api/version/") {
       return env.ASSETS.fetch(new Request(new URL("/version.json", request.url), request));

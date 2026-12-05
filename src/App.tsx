@@ -896,7 +896,7 @@ export function App() {
                 >
                   {[
                     { id: "movies", label: "Unblocked movies", icon: Film, href: "https://watch.benlaunches.icu" },
-                    { id: "games", label: "Unblocked games", icon: Gamepad2, href: "https://games.mathclass.uk" },
+                    { id: "games", label: "Unblocked games", icon: Gamepad2, href: "https://mathclass.uk" },
                     { id: "chat", label: "Chat", icon: MessageCircle, href: "https://chat.mathclass.uk" },
                   ].map(({ id, label, icon: Icon, href }) => (
                     <a

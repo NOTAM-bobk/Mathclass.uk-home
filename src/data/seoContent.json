@@ -2,27 +2,13 @@
   "eyebrow": "Unblocked games · free in your browser",
   "heading": "Unblocked Games at School",
   "intro": [
-    "math_games is a free browser game hub built for short breaks at school. Every game opens right here in the page you are already on: nothing to download, no account to make, and nothing to install on a Chromebook or a shared classroom laptop.",
+    "mathclass.uk is a free browser game hub built for short breaks at school. Every game opens right here in the page you are already on: nothing to download, no account to make, and nothing to install on a Chromebook or a shared classroom laptop.",
     "There are more than 1,500 games to pick from — quick arcade rounds, puzzles, driving and racing, two-player and multiplayer titles, plus classroom classics like Slope, BitLife, Retro Bowl and 2048. Search for a name, browse a genre, or hit shuffle and see what comes up."
-  ],
-  "categories": [
-    { "slug": "action", "label": "Action games", "note": "fast rounds of shooting, fighting and dodging" },
-    { "slug": "puzzle", "label": "Puzzle games", "note": "logic, brain teasers and block puzzlers" },
-    { "slug": "arcade", "label": "Arcade games", "note": "one-more-go classics and endless runners" },
-    { "slug": "driving", "label": "Driving games", "note": "racing, drifting and parking challenges" },
-    { "slug": "multiplayer", "label": "Multiplayer games", "note": "two-player and online matches" },
-    { "slug": "shooting", "label": "Shooting games", "note": "first-person and arena shooters" },
-    { "slug": "sports", "label": "Sports games", "note": "football, basketball, soccer and more" },
-    { "slug": "platformer", "label": "Platformer games", "note": "jumping, running and precision levels" },
-    { "slug": "adventure", "label": "Adventure games", "note": "story-driven quests and exploration" },
-    { "slug": "casual", "label": "Casual games", "note": "relaxed pick-up-and-play titles" },
-    { "slug": "strategy", "label": "Strategy games", "note": "tower defence, tactics and planning" },
-    { "slug": "idle", "label": "Idle games", "note": "clickers and games that play themselves" }
   ],
   "faq": [
     {
       "q": "What are unblocked games?",
-      "a": "Unblocked games are browser games you can open in a normal tab without installing anything. math_games keeps more than 1,500 HTML5 games on one page, so a quick round fits inside a school break and nothing has to be added to the computer."
+      "a": "Unblocked games are browser games you can open in a normal tab without installing anything. mathclass.uk keeps more than 1,500 HTML5 games on one page, so a quick round fits inside a school break and nothing has to be added to the computer."
     },
     {
       "q": "Can I play these games at school?",
@@ -38,11 +24,11 @@
     },
     {
       "q": "Are the games free?",
-      "a": "Yes. Every game on math_games is free to play and the site is supported by ads. There are no accounts, no purchases and no paywalls."
+      "a": "Yes. Every game on mathclass.uk is free to play and the site is supported by ads. There are no accounts, no purchases and no paywalls."
     },
     {
       "q": "How do I find a specific game?",
-      "a": "Use the search box in the header for a game name, or browse by genre such as action, puzzle, driving or multiplayer. Favourites and recently played games stay on your own device, so you can jump back into the same game next time."
+      "a": "Use the search box in the header for a game name, or browse a genre page such as action, puzzle, driving or multiplayer. Favourites and recently played games stay on your own device, so you can jump back into the same game next time."
     }
   ],
   "popularIds": [
