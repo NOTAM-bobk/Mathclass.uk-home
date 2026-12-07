@@ -23,3 +23,38 @@ export function consumeSponsorOfferClick(): boolean {
   memoryClicks = clicks;
   return clicks % SPONSOR_OFFER_EVERY === 0;
 }
+
+/**
+ * Opens the sponsor offer in a background tab, leaving the visitor where they
+ * were. The window is requested straight from the click so popup blockers
+ * accept it, then focus is handed back to this tab so the game that is already
+ * playing on screen is not replaced by the offer.
+ */
+export function openSponsorOfferInBackground(): void {
+  const opened = window.open(SPONSOR_OFFER_URL, "_blank");
+  if (opened) {
+    // noopener in the features string would hide the handle, so drop the
+    // reference to this page by hand instead.
+    try {
+      opened.opener = null;
+    } catch {
+      // Some browsers refuse the assignment on a cross-origin handle.
+    }
+    try {
+      opened.blur();
+    } catch {
+      // Focus control is best effort.
+    }
+    window.focus();
+    return;
+  }
+  // A popup blocker refused the window; a plain link click still opens a tab.
+  const link = document.createElement("a");
+  link.href = SPONSOR_OFFER_URL;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}

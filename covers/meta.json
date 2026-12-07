@@ -113,12 +113,6 @@
 "height": 100,
 "srcset": "/covers/cdn-hoops.webp 100w"
 },
-"cdn-infinite-craft": {
-"src": "/covers/cdn-infinite-craft.webp",
-"width": 512,
-"height": 512,
-"srcset": "/covers/cdn-infinite-craft-128.webp 128w, /covers/cdn-infinite-craft-256.webp 256w, /covers/cdn-infinite-craft.webp 512w"
-},
 "cdn-legacyflashgames": {
 "src": "/covers/cdn-legacyflashgames.webp",
 "width": 512,
@@ -539,6 +533,12 @@
 "height": 300,
 "srcset": "/covers/game-2048-128.webp 128w, /covers/game-2048-256.webp 256w, /covers/game-2048.webp 300w"
 },
+"game-agar-io-lite": {
+"src": "/covers/game-agar-io-lite.webp",
+"width": 256,
+"height": 256,
+"srcset": "/covers/game-agar-io-lite-128.webp 128w, /covers/game-agar-io-lite.webp 256w"
+},
 "game-age-of-war": {
 "src": "/covers/game-age-of-war.webp",
 "width": 512,
@@ -616,6 +616,12 @@
 "width": 512,
 "height": 341,
 "srcset": "/covers/game-brawl-sim-3d-128.webp 128w, /covers/game-brawl-sim-3d-256.webp 256w, /covers/game-brawl-sim-3d.webp 512w"
+},
+"game-chess": {
+"src": "/covers/game-chess.webp",
+"width": 512,
+"height": 512,
+"srcset": "/covers/game-chess-128.webp 128w, /covers/game-chess-256.webp 256w, /covers/game-chess.webp 512w"
 },
 "game-cookie-clicker": {
 "src": "/covers/game-cookie-clicker.webp",
@@ -761,17 +767,35 @@
 "height": 512,
 "srcset": "/covers/game-impossible-quiz-128.webp 128w, /covers/game-impossible-quiz-256.webp 256w, /covers/game-impossible-quiz.webp 512w"
 },
+"game-infinite-craft": {
+"src": "/covers/game-infinite-craft.webp",
+"width": 256,
+"height": 256,
+"srcset": "/covers/game-infinite-craft-128.webp 128w, /covers/game-infinite-craft.webp 256w"
+},
 "game-iron-snout": {
 "src": "/covers/game-iron-snout.webp",
 "width": 512,
 "height": 341,
 "srcset": "/covers/game-iron-snout-128.webp 128w, /covers/game-iron-snout-256.webp 256w, /covers/game-iron-snout.webp 512w"
 },
+"game-krillion": {
+"src": "/covers/game-krillion.webp",
+"width": 256,
+"height": 256,
+"srcset": "/covers/game-krillion-128.webp 128w, /covers/game-krillion.webp 256w"
+},
 "game-learn-to-fly": {
 "src": "/covers/game-learn-to-fly.webp",
 "width": 512,
 "height": 384,
 "srcset": "/covers/game-learn-to-fly-128.webp 128w, /covers/game-learn-to-fly-256.webp 256w, /covers/game-learn-to-fly.webp 512w"
+},
+"game-minecraft-beta": {
+"src": "/covers/game-minecraft-beta.webp",
+"width": 512,
+"height": 512,
+"srcset": "/covers/game-minecraft-beta-128.webp 128w, /covers/game-minecraft-beta-256.webp 256w, /covers/game-minecraft-beta.webp 512w"
 },
 "game-monster-track": {
 "src": "/covers/game-monster-track.webp",

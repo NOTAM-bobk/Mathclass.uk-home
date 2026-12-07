@@ -4,11 +4,14 @@ module.exports = {
   darkMode: "class",
   theme: {
     extend: {
+      // Allo is the only typeface in the interface. It is self-hosted from
+      // /fonts and registered in src/styles/tailwind.css, so every stack below
+      // resolves to the same family, including mono: Allo carries tabular
+      // figures and arrows, and the hub sets tabular-nums globally.
       fontFamily: {
-        sans: ["Geist", "Inter", "-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"],
-        mono: ['"Geist Mono"', "ui-monospace", "monospace"],
-        // Pit-board headings on the checkout page.
-        display: ['"Barlow Condensed"', "Geist", "sans-serif"],
+        sans: ["Allo", "-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"],
+        mono: ["Allo", "ui-monospace", "monospace"],
+        display: ["Allo", "sans-serif"],
       },
       colors: {
         background: "#09090b",

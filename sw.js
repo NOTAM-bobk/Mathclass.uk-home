@@ -55,7 +55,7 @@ async function refresh(cache, request) {
 
 async function offlinePage() {
 	return new Response(
-		`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090b;color:#fafafa;font-family:system-ui,sans-serif;text-align:center"><div><h1 style="font-size:1.1rem;margin:0 0 .4rem">You are offline</h1><p style="margin:0;color:#a1a1aa;font-size:.85rem">Open Settings &rsaquo; Offline games to save a game for offline play.</p></div></body></html>`,
+		`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090b;color:#fafafa;font-family:'Allo',system-ui,sans-serif;text-align:center"><div><h1 style="font-size:1.1rem;margin:0 0 .4rem">You are offline</h1><p style="margin:0;color:#a1a1aa;font-size:.85rem">Open Settings &rsaquo; Offline games to save a game for offline play.</p></div></body></html>`,
 		{
 			status: 200,
 			headers: { "Content-Type": "text/html; charset=utf-8" },

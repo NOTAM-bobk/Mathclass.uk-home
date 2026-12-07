@@ -1,7 +1,7 @@
 import * as React from "react";
 import { ArrowLeft, Play, X } from "lucide-react";
 import { useDialogFocus } from "@/lib/dialogFocus";
-import { SPONSOR_OFFER_URL, consumeSponsorOfferClick } from "@/lib/sponsorAd";
+import { consumeSponsorOfferClick, openSponsorOfferInBackground } from "@/lib/sponsorAd";
 import { BidvertiserAd } from "./BidvertiserAd";
 
 // The ad popup in front of a game launch. Its Continue button is the way into
@@ -42,7 +42,7 @@ export function GameLaunchAd({
   const continueToGame = () => {
     if (finishedRef.current || goneRef.current) return;
     if (consumeSponsorOfferClick()) {
-      window.open(SPONSOR_OFFER_URL, "_blank", "noopener,noreferrer");
+      openSponsorOfferInBackground();
     }
     openGame();
   };

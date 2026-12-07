@@ -710,6 +710,56 @@
     </image:image>
   </url>
   <url>
+    <loc>https://mathclass.uk/game/game-infinite-craft</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-infinite-craft.webp</image:loc>
+      <image:title>Infinite Craft</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/game-agar-io-lite</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-agar-io-lite.webp</image:loc>
+      <image:title>Agar.io Lite</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/game-krillion</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-krillion.webp</image:loc>
+      <image:title>Krillion</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/game-chess</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-chess.webp</image:loc>
+      <image:title>Chess!</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/game-minecraft-beta</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-minecraft-beta.webp</image:loc>
+      <image:title>Minecraft Beta</image:title>
+    </image:image>
+  </url>
+  <url>
     <loc>https://mathclass.uk/game/og-geometry-dart-3d</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>weekly</changefreq>
@@ -6657,16 +6707,6 @@
     <image:image>
       <image:loc>https://mathclass.uk/covers/cdn-hoops.webp</image:loc>
       <image:title>Hoops</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://mathclass.uk/game/cdn-infinite-craft</loc>
-    <lastmod>2026-12-07</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-    <image:image>
-      <image:loc>https://mathclass.uk/covers/cdn-infinite-craft.webp</image:loc>
-      <image:title>Infinite Craft</image:title>
     </image:image>
   </url>
   <url>

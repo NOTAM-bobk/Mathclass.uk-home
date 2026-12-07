@@ -139,13 +139,6 @@ export const CDN_GAMES: GameItem[] = [
     tags: ["Sports", "Basketball"],
   },
   {
-    id: "cdn-infinite-craft",
-    name: "Infinite Craft",
-    url: "https://hfmanor.com/infinite-craft",
-    description: "Combine water, fire, earth and air, then keep merging to discover thousands of new things.",
-    tags: ["Casual", "Crafting", "Sandbox"],
-  },
-  {
     id: "cdn-legacyflashgames",
     name: "Legacyflashgames",
     url: "https://hfmanor.com/legacyflashgames",

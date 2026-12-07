@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <link rel="icon" href="./zazub.png" />
+    <title>Agar.io Lite – Play Unblocked Games Online | mathclass.uk</title>
+    <!-- seo:game-meta:start -->
+    <meta name="description" content="Play Agar.io Lite unblocked in your browser. A free multiplayer game. Eat smaller cells, dodge bigger ones, and grow into the biggest blob in this fast…">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <link rel="canonical" href="https://mathclass.uk/game/game-agar-io-lite">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="mathclass.uk">
+    <meta property="og:title" content="Agar.io Lite – Play Unblocked Games Online | mathclass.uk">
+    <meta property="og:description" content="Play Agar.io Lite unblocked in your browser. A free multiplayer game. Eat smaller cells, dodge bigger ones, and grow into the biggest blob in this fast…">
+    <meta property="og:url" content="https://mathclass.uk/game/game-agar-io-lite">
+    <meta property="og:image" content="https://mathclass.uk/covers/game-agar-io-lite.webp">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Agar.io Lite – Play Unblocked Games Online | mathclass.uk">
+    <meta name="twitter:description" content="Play Agar.io Lite unblocked in your browser. A free multiplayer game. Eat smaller cells, dodge bigger ones, and grow into the biggest blob in this fast…">
+    <meta name="twitter:image" content="https://mathclass.uk/covers/game-agar-io-lite.webp">
+    <!-- seo:game-meta:end -->
+    <style>
+      html, body { margin: 0; padding: 0; height: 100%; background: #000; overflow: hidden; }
+      canvas { display: block; background: #000; }
+    </style>
+  </head>
+  <body>
+    <canvas></canvas>
+    <script src="./jquery-latest.min.js"></script>
+    <script src="./etc.js"></script>
+    <script src="./circle-game.js"></script>
+    <script>
+      $(document).ready(function () {
+        if (isCanvasSupported()) {
+          cg.init();
+        } else {
+          document.body.innerHTML = "<p style='color:#fff;font-family:sans-serif;padding:20px'>This browser does not support HTML5 canvas.</p>";
+        }
+      });
+    </script>
+  </body>
+</html>

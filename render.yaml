@@ -4,6 +4,10 @@ services:
     runtime: static
     buildCommand: npm ci --include=dev && npm run build && rm -rf node_modules
     staticPublishPath: .
+    headers:
+      - path: /fonts/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
     routes:
       - type: rewrite
         source: /api/*

@@ -137,6 +137,17 @@ async function htmlAsset(request, env) {
   return new Response(html, { status: 200, headers });
 }
 
+async function staticAsset(request, env, pathname) {
+  const response = await htmlAsset(request, env);
+  // Allo's font files are large and never change in place, so let the browser
+  // keep them for a year. Workers only applies a _headers file to responses it
+  // serves itself, not to ones this Worker returns, so the rule lives here.
+  if (!pathname.startsWith("/fonts/") || response.status !== 200) return response;
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "public, max-age=31536000, immutable");
+  return new Response(response.body, { status: 200, headers });
+}
+
 function withCors(response, cacheControl = "no-store") {
   const headers = new Headers(response.headers);
   headers.set("Access-Control-Allow-Origin", "*");
@@ -404,5 +415,5 @@ async function routeRequest(request, env, url) {
       });
     }
 
-    return htmlAsset(request, env);
+    return staticAsset(request, env, pathname);
 }

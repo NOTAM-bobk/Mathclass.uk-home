@@ -483,6 +483,27 @@ export const DEFAULT_GAMES: GameItem[] = [
     tags: ["Sports", "Basketball", "2 Player", "Physics", "Arcade"]
   },
   {
+    id: "game-infinite-craft",
+    name: "Infinite Craft",
+    url: "/games/infinite-craft/index.html",
+    description: "Combine water, fire, earth and air, then keep merging the results to discover thousands of new things.",
+    tags: ["Casual", "Crafting", "Sandbox", "Word"]
+  },
+  {
+    id: "game-agar-io-lite",
+    name: "Agar.io Lite",
+    url: "/games/agar-io-lite/index.html",
+    description: "Eat smaller cells, dodge bigger ones, and grow into the biggest blob in this fast agar.io-style arena.",
+    tags: ["IO", "Arena", "Casual", "Arcade"]
+  },
+  {
+    id: "game-krillion",
+    name: "Krillion",
+    url: "/games/krillion.html",
+    description: "Seven prompts, 25 seconds each: answer with the rarest thing you can think of and sink deeper than everyone else in this daily word game.",
+    tags: ["Word", "Daily", "Quiz", "Trivia", "Casual"]
+  },
+  {
     id: "game-ducklings",
 
     name: "Ducklings.io",
@@ -514,5 +535,19 @@ export const DEFAULT_GAMES: GameItem[] = [
     description: "Browser-based Minecraft with survival and multiplayer.",
     tags: ["Casual", "Sandbox", "Minecraft", "Multiplayer"],
     disabled: true
+  },
+  {
+    id: "game-chess",
+    name: "Chess!",
+    url: "/games/chess.html",
+    description: "Play white against a random-move opponent, or tick both Auto boxes and watch the whole game play itself at up to 20 moves a second.",
+    tags: ["Board", "Chess", "Strategy", "Classic", "Quick Play"]
+  },
+  {
+    id: "game-minecraft-beta",
+    name: "Minecraft Beta",
+    url: "/games/minecraft.html",
+    description: "Mine, craft and build in this browser port of Minecraft Beta 1.3, with offline singleplayer worlds and multiplayer servers.",
+    tags: ["Sandbox", "Building", "Survival", "Minecraft", "Classic"]
   },
 ];

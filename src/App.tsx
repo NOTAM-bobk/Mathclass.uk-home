@@ -18,14 +18,11 @@ import {
   Bug,
   Car,
   CheckCircle2,
-  ChevronDown,
   Crosshair,
   Download,
-  Film,
   Flame,
   Gamepad2,
   Ghost,
-  Globe,
   Heart,
   History,
   Footprints,
@@ -39,6 +36,7 @@ import {
   Menu,
   MessageCircle,
   Puzzle,
+  Rocket,
   ScrollText,
   Search,
   Settings,
@@ -99,6 +97,15 @@ const ICON_BUTTON_STYLE: React.CSSProperties = {
   background: "transparent",
   border: HAIRLINE,
 };
+
+// The network's other sites. Each button wears the logo its site serves, so the
+// top left is a row of separate circles instead of a menu behind one chip.
+const NETWORK_SITES = [
+  { id: "games", label: "Unblocked games", href: "https://mathclass.uk", logo: "/images/app-icon.svg" },
+  { id: "movies", label: "Unblocked movies", href: "https://watch.benlaunches.icu", logo: "/images/network/movies.png" },
+  { id: "chat", label: "Chat", href: "https://chat.mathclass.uk", logo: "/images/network/chat.svg" },
+  { id: "proxy", label: "Web proxy", href: "https://browse.benlaunches.icu", logo: "/images/network/proxy.svg" },
+] as const;
 
 const INSTALL_NOTICE_SEEN_KEY = "polytrack_install_notice_seen";
 const SITE_VISITS_KEY = "polytrack_site_visits";
@@ -200,9 +207,6 @@ export function App() {
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   // Phones show a search button; this panel holds the field until it is opened.
   const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
-  // The brand chip opens the partner links (movies and a second game hub).
-  const [brandMenuOpen, setBrandMenuOpen] = React.useState(false);
-  const brandMenuRef = React.useRef<HTMLDivElement>(null);
   // Chat opened from the side navigation takes over the middle of the screen,
   // instead of living in its usual narrow column.
   const [chatFocusOpen, setChatFocusOpen] = React.useState(false);
@@ -609,26 +613,6 @@ export function App() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // The brand menu closes on a click elsewhere or Escape.
-  React.useEffect(() => {
-    if (!brandMenuOpen) return;
-    const closeOnOutside = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (brandMenuRef.current && !brandMenuRef.current.contains(target)) {
-        setBrandMenuOpen(false);
-      }
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setBrandMenuOpen(false);
-    };
-    document.addEventListener("pointerdown", closeOnOutside);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutside);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [brandMenuOpen]);
-
   const toggleSideNav = React.useCallback(() => {
     setSideNavExpanded((expanded) => {
       const next = !expanded;
@@ -681,6 +665,7 @@ export function App() {
       categoryCommand("recent", "Recently played", History),
       categoryCommand("favorites", "Favorites", Heart),
       categoryCommand("trending", "Trending", Flame),
+      categoryCommand("fresh", "Freshly released", Rocket),
       categoryCommand("action", "Action", Zap),
       categoryCommand("driving", "Driving", Car),
       categoryCommand("sports", "Sports", Trophy),
@@ -756,6 +741,7 @@ export function App() {
           category("recent", "Recently played", History),
           category("favorites", "Favorites", Heart),
           category("trending", "Trending", Flame),
+          category("fresh", "Freshly released", Rocket),
         ],
       },
       {
@@ -857,82 +843,31 @@ export function App() {
               <Menu aria-hidden="true" className="h-4 w-4" />
             </button>
 
-            {/* The network tag sits at the top left, beside the phone menu button. */}
-            <div
-              ref={brandMenuRef}
-              className="relative order-1 col-start-2 row-start-1 min-w-0 shrink-0 justify-self-start sm:col-auto sm:row-auto"
+            {/* The network's sites sit at the top left, each its own round logo button. */}
+            <nav
+              aria-label="math_class:network"
+              className="order-1 col-start-2 row-start-1 flex min-w-0 shrink-0 items-center gap-1 justify-self-start sm:col-auto sm:row-auto sm:gap-1.5"
             >
-              <button
-                type="button"
-                onClick={() => setBrandMenuOpen((open) => !open)}
-                aria-label="math_class:network menu"
-                aria-haspopup="menu"
-                aria-expanded={brandMenuOpen}
-                title="Open the math_class:network menu"
-                className="group flex cursor-pointer items-center"
-              >
-                <span
-                  style={{
-                    borderRadius: 999,
-                    background: "rgba(255, 255, 255, 0.06)",
-                    boxShadow: "inset 0 0 0 1px rgba(255, 255, 255, 0.04), inset 0 1px 0 0 rgba(255, 255, 255, 0.08)",
-                  }}
-                  className="flex items-center gap-1 whitespace-nowrap px-2 py-1 font-mono text-[11px] font-semibold tracking-tight text-zinc-100 transition-colors group-hover:text-white sm:px-3 sm:text-xs"
+              {NETWORK_SITES.map(({ id, label, href, logo }) => (
+                <a
+                  key={id}
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={label}
+                  title={label}
+                  className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#18181b] ring-1 ring-white/10 transition duration-150 hover:brightness-110 hover:ring-white/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 sm:h-8 sm:w-8"
                 >
-                  math_class<span className="hidden sm:inline">:network</span>
-                  <ChevronDown
+                  <img
+                    src={logo}
+                    alt=""
                     aria-hidden="true"
-                    className={`h-3 w-3 shrink-0 text-zinc-400 transition-transform group-hover:text-zinc-200 ${
-                      brandMenuOpen ? "rotate-180" : ""
-                    }`}
+                    draggable={false}
+                    className="h-full w-full object-cover"
                   />
-                </span>
-              </button>
-              {brandMenuOpen && (
-                <div
-                  role="menu"
-                  aria-label="math_class:network"
-                  className="absolute left-0 top-[calc(100%+0.5rem)] z-40 w-56 overflow-hidden rounded-xl border border-white/[0.07] bg-[#1d1d1d] p-1 text-left"
-                >
-                  {[
-                    { id: "movies", label: "Unblocked movies", icon: Film, href: "https://watch.benlaunches.icu" },
-                    { id: "games", label: "Unblocked games", icon: Gamepad2, href: "https://mathclass.uk" },
-                    { id: "chat", label: "Chat", icon: MessageCircle, href: "https://chat.mathclass.uk" },
-                  ].map(({ id, label, icon: Icon, href }) => (
-                    <a
-                      key={id}
-                      role="menuitem"
-                      href={href}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => setBrandMenuOpen(false)}
-                      className="flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-xs text-zinc-200 transition-colors hover:bg-white/[0.06] hover:text-white"
-                    >
-                      <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
-                      {label}
-                    </a>
-                  ))}
-                  <div role="separator" className="my-1 h-px bg-white/[0.06]" />
-                  {[
-                    { id: "proxy", label: "Web proxy", icon: Globe },
-                  ].map(({ id, label, icon: Icon }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      role="menuitem"
-                      disabled
-                      aria-disabled="true"
-                      title={`${label} is not built yet`}
-                      className="flex h-8 w-full cursor-not-allowed items-center gap-2 rounded-lg px-2.5 text-xs text-zinc-400"
-                    >
-                      <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-500" />
-                      {label}
-                      <span className="ml-auto font-mono text-[10px] text-zinc-500">Soon</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+                </a>
+              ))}
+            </nav>
 
             {/* Dead centre from lg up; on phones it takes its own row. */}
             <div

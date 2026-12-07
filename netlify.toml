@@ -5,6 +5,13 @@
 [build.environment]
   NODE_VERSION = "20"
 
+# The Allo files never change under a given path, so the browser keeps them for
+# a year instead of revalidating them on every visit.
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
 # Static hosting with the primary Cloudflare deployment as the API backend.
 [[redirects]]
   from = "/api/*"

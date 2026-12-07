@@ -1,6 +1,6 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Play, Gamepad2, CheckCircle2, Clock3, RotateCcw, X, Flame, Sparkles, SlidersHorizontal, Check, Heart, Bug, BadgeCheck, Ban, Star, Smartphone, ArrowLeft, ExternalLink, EyeOff, ShieldCheck, WifiOff, ChevronLeft, ChevronRight, Film, MessageCircle, LayoutGrid, Zap, Car, Trophy, Puzzle, Coffee, Users, Crosshair, Swords, Hourglass, Wrench, Layers, Compass, Boxes, Footprints, Ghost } from "lucide-react";
+import { Play, Gamepad2, CheckCircle2, Clock3, RotateCcw, X, Flame, Sparkles, Rocket, SlidersHorizontal, Check, Heart, Bug, BadgeCheck, Ban, Star, Smartphone, ArrowLeft, ExternalLink, EyeOff, ShieldCheck, WifiOff, ChevronLeft, ChevronRight, Film, MessageCircle, LayoutGrid, Zap, Car, Trophy, Puzzle, Coffee, Users, Crosshair, Swords, Hourglass, Wrench, Layers, Compass, Boxes, Footprints, Ghost } from "lucide-react";
 import { loadBuggyGameIds, onBuggyGamesChange } from "@/lib/buggyGames";
 import { loadVerifiedGameIds, onVerifiedGamesChange } from "@/lib/verifiedGames";
 import { loadNotMobileGameIds, onNotMobileGamesChange } from "@/lib/notMobileGames";
@@ -32,6 +32,7 @@ import {
   genreSlugFromPath,
   plainText,
 } from "@/lib/seo";
+import { openSponsorOfferInBackground } from "@/lib/sponsorAd";
 import { PanicButton } from "./PanicButton";
 import { RANDOM_GAME_EVENT } from "./RandomGameButton";
 import { CONTINUE_GAME_EVENT } from "./NotificationsButton";
@@ -87,7 +88,8 @@ export const CATEGORY_FILTERS = [
   { id: "verified", label: "Verified" },
   { id: "hidden", label: "Hidden" },
   { id: "trending", label: "Trending" },
-  { id: "quality", label: "Some Quality Games" },
+  { id: "fresh", label: "Freshly released" },
+  { id: "quality", label: "Some Popular Games" },
   { id: "offline", label: "Offline" },
   { id: "flash", label: "Flash" },
   { id: "action", label: "Action" },
@@ -144,10 +146,11 @@ const GENRE_SHELVES = [
   "tools",
 ] as const;
 
-// The hand-picked shelf under Top 10 today. This list decides which games make
-// it; on the page they are ordered by plays, most played first, and games with
-// the same plays keep the order they have here.
+// The hand-picked popular shelf under Top 10 today. This list decides which
+// games make it; on the page they are ordered by plays, most played first, and
+// games with the same plays keep the order they have here.
 const QUALITY_GAME_IDS = [
+  "game-minecraft-beta",
   "game-paper-io-2",
   "game-dune-dash",
   "game-real-pool-3d",
@@ -159,6 +162,7 @@ const QUALITY_GAME_IDS = [
   "game-awsome-tanks",
   "game-drift-boss",
   "game-drive-mad",
+  "game-krillion",
   "game-moto-x3m",
   "game-monster-track",
   "game-duck-life-5",
@@ -179,6 +183,35 @@ const QUALITY_GAME_IDS = [
   "game-geometry-dash",
 ] as const;
 const QUALITY_GAME_ID_SET: ReadonlySet<string> = new Set(QUALITY_GAME_IDS);
+
+// The Freshly released shelf, newest first. Only games added to the hub in the
+// last few releases belong here, and the shelf keeps this order instead of
+// sorting by plays so a brand-new game is never buried at the end.
+const FRESH_GAME_IDS = [
+  "game-minecraft-beta",
+  "game-chess",
+  "game-infinite-craft",
+  "game-agar-io-lite",
+  "game-krillion",
+  "game-fireboy-and-watergirl",
+  "game-basketball-legends",
+  "game-paper-io-2",
+  "game-dune-dash",
+  "game-real-pool-3d",
+  "game-snow-rider-3d",
+  "game-only-up",
+] as const;
+const FRESH_GAME_ID_SET: ReadonlySet<string> = new Set(FRESH_GAME_IDS);
+
+// The hero carousel leads with these five games, in this order. If none of them
+// is playable, it falls back to today's pick and the editor's picks.
+const HERO_GAME_IDS = [
+  "game-drive-mad",
+  "game-retro-bowl",
+  "game-krillion",
+  "game-cookie-clicker",
+  "game-tiny-fishing",
+] as const;
 
 // Each genre gets its own accent colour so cards and chips read as distinct categories.
 const CATEGORY_ACCENTS: Record<string, string> = {
@@ -216,6 +249,7 @@ const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>
   idle: Hourglass,
   tools: Wrench,
   quality: Sparkles,
+  fresh: Rocket,
   platformer: Footprints,
   adventure: Compass,
   sandbox: Boxes,
@@ -483,7 +517,8 @@ const CATEGORY_NAMES: Record<CategoryId, string> = {
   verified: "Verified",
   hidden: "Hidden games",
   trending: "Trending",
-  quality: "Some Quality Games",
+  fresh: "Freshly released",
+  quality: "Some Popular Games",
   offline: "Offline",
   flash: "Flash",
   action: "Action",
@@ -698,6 +733,8 @@ function matchesCategory(game: GameItem, categoryId: CategoryId): boolean {
   switch (categoryId) {
     case "quality":
       return QUALITY_GAME_ID_SET.has(game.id);
+    case "fresh":
+      return FRESH_GAME_ID_SET.has(game.id);
     case "flash":
       return (
         tagsLower.includes("flash") ||
@@ -1307,9 +1344,13 @@ export function GameCatalog({
   // The launcher fades out before it unmounts, so leaving a game does not snap.
   const [launcherClosing, setLauncherClosing] = React.useState(false);
   const launcherCloseTimerRef = React.useRef<number | null>(null);
+  // In-game "resume to game" popup: shows every 5-10 minutes while a game runs.
+  const [resumePopupOpen, setResumePopupOpen] = React.useState(false);
+  const resumeTimerRef = React.useRef<number | null>(null);
   React.useEffect(() => {
     return () => {
       if (launcherCloseTimerRef.current) window.clearTimeout(launcherCloseTimerRef.current);
+      if (resumeTimerRef.current) window.clearTimeout(resumeTimerRef.current);
     };
   }, []);
   // A game click is parked here while the ad popup is up; the game opens when
@@ -1331,6 +1372,19 @@ export function GameCatalog({
     if (adSpotTimerRef.current) window.clearTimeout(adSpotTimerRef.current);
     adSpotTimerRef.current = window.setTimeout(() => setAdSpotHidden(false), 30_000);
   }, []);
+
+  const clearResumeTimer = React.useCallback(() => {
+    if (resumeTimerRef.current) {
+      window.clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleResumePopup = React.useCallback(() => {
+    clearResumeTimer();
+    const delay = (5 + Math.random() * 5) * 60 * 1000;
+    resumeTimerRef.current = window.setTimeout(() => setResumePopupOpen(true), delay);
+  }, [clearResumeTimer]);
   const launcherPanelRef = React.useRef<HTMLDivElement>(null);
   const launcherBackRef = React.useRef<HTMLButtonElement>(null);
   const [popularGameIds, setPopularGameIds] = React.useState<Set<string>>(() => new Set());
@@ -1744,6 +1798,8 @@ export function GameCatalog({
 
   const dismissLauncher = React.useCallback(() => {
     setFeedbackPrompt(false);
+    setResumePopupOpen(false);
+    clearResumeTimer();
     setLauncherClosing(true);
     if (launcherCloseTimerRef.current) window.clearTimeout(launcherCloseTimerRef.current);
     launcherCloseTimerRef.current = window.setTimeout(() => {
@@ -1763,6 +1819,15 @@ export function GameCatalog({
     return () => window.clearTimeout(timer);
   }, [launcherGame, launcherLoaded, launcherIssue]);
 
+  // Schedule the in-game "resume to game" popup on a 5-10 minute cadence.
+  React.useEffect(() => {
+    setResumePopupOpen(false);
+    clearResumeTimer();
+    if (!launcherGame || !launcherLoaded) return;
+    scheduleResumePopup();
+    return () => clearResumeTimer();
+  }, [launcherGame, launcherLoaded, launcherNonce, clearResumeTimer, scheduleResumePopup]);
+
   const answerFeedback = React.useCallback(
     (answer: "worked" | "broken" | "dismissed") => {
       if (!launcherGame) return;
@@ -1774,6 +1839,17 @@ export function GameCatalog({
     },
     [launcherGame, onReportBug],
   );
+
+  const dismissResumePopup = React.useCallback(() => {
+    setResumePopupOpen(false);
+    if (launcherGame && launcherLoaded) scheduleResumePopup();
+  }, [launcherGame, launcherLoaded, scheduleResumePopup]);
+
+  const resumeToGame = React.useCallback(() => {
+    openSponsorOfferInBackground();
+    setResumePopupOpen(false);
+    if (launcherGame && launcherLoaded) scheduleResumePopup();
+  }, [launcherGame, launcherLoaded, scheduleResumePopup]);
 
   const closeLauncher = React.useCallback(() => {
     finalizePlaySession();
@@ -2162,10 +2238,15 @@ export function GameCatalog({
     );
   }, [gameOfTheDay, games, hiddenGames]);
 
-  // The hero rotates through the editor's picks, starting with today's pick
-  // (or the most played game when no pick has been set). The dots below the
-  // card report and switch the active game.
+  // The hero leads with the curated popular games, then falls back to today's
+  // pick and the editor's picks when none of them is playable. The dots below
+  // the card report and switch the active game.
   const heroGames = React.useMemo(() => {
+    const byId = new Map(games.map((game) => [game.id, game]));
+    const featured = HERO_GAME_IDS.map((id) => byId.get(id)).filter(
+      (game): game is GameItem => !!game && !game.disabled && !hiddenGames[game.id]
+    );
+    if (featured.length > 0) return featured;
     const picks = games.filter(
       (game) => isEditorPick(game) && !game.disabled && !hiddenGames[game.id]
     );
@@ -2324,6 +2405,13 @@ export function GameCatalog({
       .map((game, index) => ({ game, index, plays: totalPlays(game) }))
       .sort((a, b) => b.plays - a.plays || a.index - b.index)
       .map(({ game }) => game);
+  }, [playableGames]);
+
+  const freshGames = React.useMemo(() => {
+    const byId = new Map(playableGames.map((game) => [game.id, game]));
+    return FRESH_GAME_IDS.map((id) => byId.get(id)).filter(
+      (game): game is GameItem => !!game
+    );
   }, [playableGames]);
 
   const genreShelves = React.useMemo(() => {
@@ -2587,7 +2675,7 @@ export function GameCatalog({
                         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 p-4 sm:p-5">
                           <span className="inline-flex w-fit items-center gap-1.5 text-[11px] font-medium text-amber-300">
                             <Flame aria-hidden="true" className="h-3 w-3" />
-                            {isEditorPick(game) ? "Editor's pick" : "#1 game today"}
+                            {isEditorPick(game) ? "Editor's pick" : "Popular game"}
                           </span>
                           <h2
                             id={active ? "top-game-heading" : undefined}
@@ -2746,6 +2834,18 @@ export function GameCatalog({
 
           {selectedCategory === "trending" && !searching && trendingGames.length > 0 && (
             <TopTenChart games={trendingGames} onLaunch={launchGame} />
+          )}
+
+          {!isFiltered && freshGames.length > 0 && (
+            <GameRail
+              id="fresh"
+              title={CATEGORY_NAMES.fresh}
+              icon={CATEGORY_ICONS.fresh}
+              total={freshGames.length}
+              games={freshGames}
+              onSeeAll={() => seeAllCategory("fresh")}
+              renderGame={(game) => renderGameCard(game, "rail")}
+            />
           )}
 
           {!isFiltered && qualityGames.length > 0 && (
@@ -3090,6 +3190,35 @@ export function GameCatalog({
                   allow="autoplay; fullscreen; gamepad; clipboard-write; encrypted-media; picture-in-picture"
                   allowFullScreen
                 />
+                {resumePopupOpen && (
+                  <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Resume to game"
+                    className="absolute inset-0 z-30 flex items-center justify-center bg-black/70 p-4"
+                  >
+                    <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#171717] p-5 text-center shadow-[0_24px_60px_rgba(0,0,0,0.6)]">
+                      <p className="text-base font-semibold text-zinc-100">Resume to game</p>
+                      <p className="mt-1 text-xs text-zinc-400">
+                        Continue playing {launcherGame?.name}.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={resumeToGame}
+                        className="mt-4 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-zinc-100 active:scale-[0.98]"
+                      >
+                        Resume to game
+                      </button>
+                      <button
+                        type="button"
+                        onClick={dismissResumePopup}
+                        className="mt-2 inline-flex w-full cursor-pointer items-center justify-center rounded-full px-4 py-2 text-xs font-medium text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white"
+                      >
+                        Stay here
+                      </button>
+                    </div>
+                  </div>
+                )}
                 {feedbackPrompt && launcherLoaded && !launcherIssue && (
                   <div
                     role="status"
