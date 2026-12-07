@@ -723,7 +723,7 @@ export function renderGameJsonLd(game) {
 
 function prerenderStyle() {
   return `<style>
-      #seo-prerender{position:fixed;inset:0;z-index:998;overflow-y:auto;background:#111112;color:#f4f4f5;font-family:Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.6}
+      #seo-prerender{position:fixed;inset:0;z-index:998;overflow-y:auto;background:#111112;color:#f4f4f5;font-family:'Allo',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.6}
       #seo-prerender .seo-page{max-width:52rem;margin:0 auto;padding:2rem 1.25rem 4rem}
       #seo-prerender h1{font-size:clamp(1.6rem,4vw,2.2rem);line-height:1.15;margin:.35rem 0 1rem;letter-spacing:-.02em}
       #seo-prerender h2{font-size:1.05rem;margin:2rem 0 .55rem}
