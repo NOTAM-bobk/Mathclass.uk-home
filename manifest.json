@@ -1,9 +1,9 @@
 {
   "id": "/",
-  "name": "math_games",
+  "name": "Unblocked Games at School — mathclass.uk",
   "short_name": "math_games",
   "lang": "en",
-  "description": "math_games is a free browser game hub: quick games for a study break, no sign-in and no downloads.",
+  "description": "Play 1,500+ free unblocked games at school in your browser — action, puzzles, driving and classics, with no download and no sign-in.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

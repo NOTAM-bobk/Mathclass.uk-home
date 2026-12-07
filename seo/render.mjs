@@ -130,6 +130,11 @@ export function gameUrl(id) {
   return `${SITE_URL}${gamePath(id)}`;
 }
 
+/** Absolute URL of the cover image the build writes for a game. */
+export function coverUrl(id) {
+  return `${SITE_URL}/covers/${encodeURIComponent(String(id))}.webp`;
+}
+
 // --------------------------------------------------------------------------
 // Genres
 //
@@ -665,7 +670,7 @@ export function renderGenreJsonLd(genre, games = []) {
 /** Structured data for one game landing page, with its genre breadcrumb. */
 export function renderGameJsonLd(game) {
   const name = cleanText(game.name);
-  const image = `${SITE_URL}/covers/${encodeURIComponent(game.id)}.webp`;
+  const image = coverUrl(game.id);
   const genre = gameGenre(game);
   // The site nodes live in their own script on every page (renderSiteJsonLd),
   // so the @id references below always resolve.
@@ -1012,6 +1017,9 @@ export function renderGameHead(game) {
       .join(", ")
       .toLowerCase(),
     canonical: gameUrl(game.id),
+    // The game's own cover is a better share card (and image-search signal)
+    // than the site-wide banner; a game without one keeps the banner.
+    image: game.cover ? coverUrl(game.id) : OG_IMAGE,
     imageAlt: `${name} — play unblocked on ${SITE_NAME}`,
     jsonLdId: "seo-page-jsonld",
     jsonLd: renderGameJsonLd(game),
@@ -1066,6 +1074,7 @@ export function renderStaticGameMeta(game) {
   // canonical is the game's landing page, so the two URLs never compete.
   const canonical = gameUrl(game.id);
   const title = gameTitle(game);
+  const image = game.cover ? coverUrl(game.id) : OG_IMAGE;
   return [
     metaTag("name", "description", description),
     metaTag("name", "robots", ROBOTS_INDEX),
@@ -1075,11 +1084,11 @@ export function renderStaticGameMeta(game) {
     metaTag("property", "og:title", title),
     metaTag("property", "og:description", description),
     metaTag("property", "og:url", canonical),
-    metaTag("property", "og:image", OG_IMAGE),
+    metaTag("property", "og:image", image),
     metaTag("name", "twitter:card", "summary_large_image"),
     metaTag("name", "twitter:title", title),
     metaTag("name", "twitter:description", description),
-    metaTag("name", "twitter:image", OG_IMAGE),
+    metaTag("name", "twitter:image", image),
   ].join("\n    ");
 }
 
@@ -1087,20 +1096,32 @@ export { linkTag, metaTag };
 
 /** XML sitemap from prepared entries. */
 export function renderSitemap(entries, lastmod) {
+  // A cover image is how a game page gets found in image search, so it is
+  // advertised next to the page itself instead of only in its JSON-LD.
+  const hasImages = entries.some((entry) => entry.image);
   const rows = entries
     .map((entry) => {
       // An entry can carry its own date because the home page, the genre hubs
       // and the game pages change from different inputs.
       const stamp = entry.lastmod || lastmod;
+      const image = entry.image
+        ? `\n    <image:image>\n      <image:loc>${escapeXml(entry.image)}</image:loc>${
+            entry.imageTitle
+              ? `\n      <image:title>${escapeXml(entry.imageTitle)}</image:title>`
+              : ""
+          }\n    </image:image>`
+        : "";
       return `  <url>
     <loc>${escapeXml(entry.loc)}</loc>
 ${stamp ? `    <lastmod>${escapeXml(stamp)}</lastmod>\n` : ""}    <changefreq>${entry.changefreq || "weekly"}</changefreq>
-    <priority>${entry.priority || "0.6"}</priority>
+    <priority>${entry.priority || "0.6"}</priority>${image}
   </url>`;
     })
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${
+    hasImages ? '\n        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"' : ""
+  }>
 ${rows}
 </urlset>
 `;

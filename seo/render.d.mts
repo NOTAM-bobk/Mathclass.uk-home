@@ -48,6 +48,7 @@ export function trimText(value: unknown, max?: number): string;
 export function visibleWords(html: unknown): number;
 export function gamePath(id: string): string;
 export function gameUrl(id: string): string;
+export function coverUrl(id: string): string;
 export function gameDescription(game: SeoGame, max?: number): string;
 export function gameTitle(game: SeoGame): string;
 export function gameCountLabel(total: number): string;

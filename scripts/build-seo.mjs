@@ -20,6 +20,8 @@ import {
   GAME_META_START,
   GENRES,
   SITE_URL,
+  cleanText,
+  coverUrl,
   escapeHtml,
   gameTitle,
   gameUrl,
@@ -100,6 +102,11 @@ const entries = [
     changefreq: "weekly",
     priority: "0.6",
     lastmod: gameLastmod,
+    // Only the covers that exist are advertised: a missing file would put a
+    // broken image URL in front of image search.
+    ...(game.cover && fs.existsSync(path.join(root, "covers", `${game.id}.webp`))
+      ? { image: coverUrl(game.id), imageTitle: cleanText(game.name) }
+      : {}),
   })),
 ];
 
@@ -108,7 +115,8 @@ const entries = [
 // lists one URL per game instead of two competing ones.
 
 write("sitemap.xml", renderSitemap(entries));
-console.log(`build-seo: sitemap.xml with ${entries.length} URLs`);
+const withImages = entries.filter((entry) => entry.image).length;
+console.log(`build-seo: sitemap.xml with ${entries.length} URLs and ${withImages} cover images`);
 
 // ------------------------------------------------------------------ llms.txt
 

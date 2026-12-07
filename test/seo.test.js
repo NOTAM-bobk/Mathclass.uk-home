@@ -437,6 +437,65 @@ test("sitemap lastmod is a real content date", () => {
   }
 });
 
+test("the root favicon exists and is linked", () => {
+  const icon = fs.readFileSync(path.join(root, "favicon.ico"));
+  assert.equal(icon.readUInt16LE(0), 0, "ICO reserved field");
+  assert.equal(icon.readUInt16LE(2), 1, "ICO type is icon");
+  const count = icon.readUInt16LE(4);
+  assert.ok(count >= 2, `the ICO should carry several sizes, found ${count}`);
+  const sizes = [];
+  for (let index = 0; index < count; index += 1) sizes.push(icon.readUInt8(6 + index * 16));
+  // Search engines want an icon that is a multiple of 48px.
+  assert.ok(sizes.includes(48), `the favicon needs a 48x48 image, found ${sizes.join(",")}`);
+  assert.match(
+    read("index.html"),
+    /<link rel="icon" href="\/favicon\.ico"/,
+    "index.html should link the root favicon",
+  );
+  assert.match(read("manifest.json"), /"name": "Unblocked Games at School/, "manifest name");
+});
+
+test("a game page shares its own cover image", () => {
+  const game = games.find((entry) => entry.cover) || games[0];
+  const cover = `${SITE_URL}/covers/${game.id}.webp`;
+  const html = renderGameDocument(FIXTURE, game, selectRelated(games, game, 6));
+  assert.match(
+    html,
+    new RegExp(`<meta property="og:image" content="${escapeRegExp(cover)}">`),
+    "og:image should be the game's cover",
+  );
+  assert.match(
+    html,
+    new RegExp(`<meta name="twitter:image" content="${escapeRegExp(cover)}">`),
+    "twitter:image should be the game's cover",
+  );
+  // A game without its own cover keeps the site-wide share image.
+  const plain = renderGameDocument(FIXTURE, { ...game, cover: false }, []);
+  assert.match(
+    plain,
+    new RegExp(`<meta property="og:image" content="${escapeRegExp(`${SITE_URL}/images/og-cover.jpg`)}">`),
+  );
+});
+
+test("the sitemap advertises a cover for every game page", () => {
+  const sitemap = read("sitemap.xml");
+  assert.match(
+    sitemap,
+    /xmlns:image="http:\/\/www\.google\.com\/schemas\/sitemap-image\/1\.1"/,
+    "the image namespace",
+  );
+  const images = [...sitemap.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map(
+    (match) => match[1],
+  );
+  assert.equal(images.length, games.length, "every game page should list its cover");
+  for (const image of images) {
+    assert.match(image, /^https:\/\/mathclass\.uk\/covers\/[^/]+\.webp$/, `${image} is not a cover URL`);
+  }
+  assert.ok(images.includes(`${SITE_URL}/covers/game-slope.webp`), "Slope's cover");
+  // The namespace is only added when an entry actually carries an image.
+  assert.doesNotMatch(renderSitemap([{ loc: `${SITE_URL}/` }], "2026-01-01"), /xmlns:image/);
+});
+
 test("only playable games get an indexable landing page", () => {
   for (const game of games) {
     const tags = Array.isArray(game.tags) ? game.tags : [];
