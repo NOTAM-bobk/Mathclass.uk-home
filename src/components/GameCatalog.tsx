@@ -1,6 +1,6 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Play, Gamepad2, CheckCircle2, Clock3, RotateCcw, X, Flame, Sparkles, Rocket, SlidersHorizontal, Check, Heart, Bug, BadgeCheck, Ban, Star, Smartphone, ArrowLeft, ExternalLink, EyeOff, ShieldCheck, WifiOff, ChevronLeft, ChevronRight, Film, MessageCircle, LayoutGrid, Zap, Car, Trophy, Puzzle, Coffee, Users, Crosshair, Swords, Hourglass, Wrench, Layers, Compass, Boxes, Footprints, Ghost } from "lucide-react";
+import { Play, Gamepad2, CheckCircle2, Clock3, RotateCcw, X, Flame, Sparkles, Rocket, Check, Heart, Bug, BadgeCheck, Ban, Star, Smartphone, ArrowLeft, ExternalLink, EyeOff, ChevronLeft, ChevronRight, LayoutGrid, Zap, Car, Trophy, Puzzle, Coffee, Users, Crosshair, Swords, Hourglass, Wrench, Layers, Compass, Boxes, Footprints, Ghost, Youtube, Server, Music, Images } from "lucide-react";
 import { loadBuggyGameIds, onBuggyGamesChange } from "@/lib/buggyGames";
 import { loadVerifiedGameIds, onVerifiedGamesChange } from "@/lib/verifiedGames";
 import { loadNotMobileGameIds, onNotMobileGamesChange } from "@/lib/notMobileGames";
@@ -19,8 +19,6 @@ import { formatPlays, totalPlays } from "@/lib/playCounts";
 import { loadGameCardLayout, onGameCardLayoutChange, type GameCardLayout } from "@/lib/gameCardLayout";
 import { loadGameOfTheDayId, onGameOfTheDayChange } from "@/lib/gameOfTheDay";
 import { GameCoverArt } from "./GameCoverArt";
-import { AdRow, BidvertiserAd } from "./BidvertiserAd";
-import { GameLaunchAd } from "./GameLaunchAd";
 import { SeoContent } from "./SeoContent";
 import {
   applyGameSeo,
@@ -32,18 +30,18 @@ import {
   genreSlugFromPath,
   plainText,
 } from "@/lib/seo";
-import { openSponsorOfferInBackground } from "@/lib/sponsorAd";
-import { PanicButton } from "./PanicButton";
+import { SponsoredLink } from "./SponsoredLink";
+import { consumeSponsorOfferClick, openSponsorOfferInBackground } from "@/lib/sponsorAd";
+import { isAdFreeActive, useAdFreeActive } from "@/lib/adFree";
 import { RANDOM_GAME_EVENT } from "./RandomGameButton";
-import { CONTINUE_GAME_EVENT } from "./NotificationsButton";
 import { useDialogFocus } from "@/lib/dialogFocus";
-import { testFrameLoad } from "@/lib/frameReachability";
 import { loadCatalog } from "@/lib/catalog";
 import { isProxiedFreetogameUrl, proxiedFreetogameUrl } from "@/lib/freetogame";
 import { markFeedbackPromptSeen, recordGameFeedback, shouldPromptFeedback } from "@/lib/gameFeedback";
 import { detectOffline, loadDownloadedPackIds, onDownloadedPacksChange } from "@/lib/gamePacks";
 import type { GameItem } from "@/data/gameItem";
 import { buildInGameReportUrl } from "@/lib/siteMeta";
+import { NETWORK_SITES } from "@/lib/networkSites";
 
 export type { GameItem } from "@/data/gameItem";
 
@@ -64,11 +62,6 @@ const CHIP_STYLE: React.CSSProperties = {
 
 const FAVORITES_GAMES_KEY = "polytrack_favorite_games";
 
-// The blocked check opens a hidden frame per game, a few at a time. A frame
-// that has not loaded in this long is treated as blocked.
-const BLOCKED_CHECK_TIMEOUT_MS = 5000;
-const BLOCKED_CHECK_CONCURRENCY = 8;
-
 function loadFavorites(): string[] {
   try {
     const raw = localStorage.getItem(FAVORITES_GAMES_KEY);
@@ -85,10 +78,9 @@ export const CATEGORY_FILTERS = [
   { id: "recent", label: "Recently played" },
   { id: "favorites", label: "Favorites" },
   { id: "editors", label: "Editor's picks" },
-  { id: "verified", label: "Verified" },
   { id: "hidden", label: "Hidden" },
   { id: "trending", label: "Trending" },
-  { id: "fresh", label: "Freshly released" },
+  { id: "fresh", label: "Released this week" },
   { id: "quality", label: "Some Popular Games" },
   { id: "offline", label: "Offline" },
   { id: "flash", label: "Flash" },
@@ -109,18 +101,22 @@ export const CATEGORY_FILTERS = [
   { id: "tools", label: "Tools" },
 ] as const;
 
-// The home catalog is a stack of genre shelves. Every category is two rows
-// thick, and both rows scroll sideways together so the shelf stays one
-// horizontal gesture.
+// The home catalog is a stack of genre shelves. Each shelf is two rows thick by
+// default and scrolls sideways as one gesture; Some Popular Games asks for four
+// rows so its hand-picked cards all sit on screen.
 const SHELF_GAME_LIMIT = 24;
+// A shelf reserves room for its rows before it scrolls into view, so the page
+// does not jump when a tall shelf paints.
+const SHELF_INTRINSIC_SIZE = {
+  2: "[contain-intrinsic-size:auto_30rem]",
+  3: "[contain-intrinsic-size:auto_45rem]",
+  4: "[contain-intrinsic-size:auto_60rem]",
+} as const;
+const SHELF_ROWS_CLASS = { 2: "grid-rows-2", 3: "grid-rows-3", 4: "grid-rows-4" } as const;
 // Sideways scrolling into a shelf's edge appends this many cards, and the full
 // grid appends its own page as the reader nears the end of the rendered cards.
 const SHELF_LOAD_MORE_STEP = 24;
 const ALL_GAMES_PAGE_SIZE = 60;
-// Three BidVertiser fills share the one ad line at the top of the catalog.
-// They are laid out as three equal columns so every visit shows three ads in a
-// row instead of a scroller that can clip the later ones.
-const CATALOG_AD_SLOTS = ["catalog-bar-1", "catalog-bar-2", "catalog-bar-3"] as const;
 // A shelf rests a few pixels right of zero because of its own px-1 padding and
 // scroll snapping, so the left arrow waits until the row is really scrolled.
 const SHELF_EDGE_SLACK_PX = 16;
@@ -150,14 +146,22 @@ const GENRE_SHELVES = [
 // games make it; on the page they are ordered by plays, most played first, and
 // games with the same plays keep the order they have here.
 const QUALITY_GAME_IDS = [
+  "game-minecraft-1-8-wasm",
+  "game-minecraft-1-8",
+  "game-minecraft-1-12-2",
   "game-minecraft-beta",
+  "game-openfront",
+  "game-yohoho",
+  "hf-1v1lol",
   "game-paper-io-2",
   "game-dune-dash",
   "game-real-pool-3d",
   "game-snow-rider-3d",
   "game-only-up",
-  "game-fireboy-and-watergirl",
+  "game-gunspin",
   "game-basketball-legends",
+  "game-baseball-bros",
+  "game-football-bros",
   "game-retro-bowl",
   "game-awsome-tanks",
   "game-drift-boss",
@@ -168,9 +172,8 @@ const QUALITY_GAME_IDS = [
   "game-duck-life-5",
   "game-super-liquid-soccer",
   "og-dublix",
-  "game-slope",
   "game-ovo",
-  "hf-vex5",
+  "game-chess",
   "game-run3",
   "game-bitlife",
   "game-cookie-clicker",
@@ -184,28 +187,33 @@ const QUALITY_GAME_IDS = [
 ] as const;
 const QUALITY_GAME_ID_SET: ReadonlySet<string> = new Set(QUALITY_GAME_IDS);
 
-// The Freshly released shelf, newest first. Only games added to the hub in the
-// last few releases belong here, and the shelf keeps this order instead of
-// sorting by plays so a brand-new game is never buried at the end.
-const FRESH_GAME_IDS = [
-  "game-minecraft-beta",
-  "game-chess",
-  "game-infinite-craft",
-  "game-agar-io-lite",
-  "game-krillion",
-  "game-fireboy-and-watergirl",
-  "game-basketball-legends",
-  "game-paper-io-2",
-  "game-dune-dash",
-  "game-real-pool-3d",
-  "game-snow-rider-3d",
-  "game-only-up",
+// The Released this week shelf, newest first. Each game carries the day it went
+// live on the hub, and the shelf keeps this order instead of sorting by plays so
+// a brand-new game is never buried at the end.
+const FRESH_RELEASES = [
+  { id: "game-football-bros", date: "2026-12-10" },
+  { id: "game-baseball-bros", date: "2026-12-10" },
+  { id: "game-minecraft-beta", date: "2026-12-09" },
+  { id: "game-chess", date: "2026-12-08" },
+  { id: "game-infinite-craft", date: "2026-12-07" },
+  { id: "game-agar-io-lite", date: "2026-12-05" },
+  { id: "game-krillion", date: "2026-12-04" },
+  { id: "game-fireboy-and-watergirl", date: "2026-12-02" },
+  { id: "game-basketball-legends", date: "2026-12-01" },
+  { id: "game-paper-io-2", date: "2026-11-30" },
+  { id: "game-dune-dash", date: "2026-11-29" },
+  { id: "game-real-pool-3d", date: "2026-11-28" },
+  { id: "game-snow-rider-3d", date: "2026-11-27" },
+  { id: "game-only-up", date: "2026-11-26" },
 ] as const;
-const FRESH_GAME_ID_SET: ReadonlySet<string> = new Set(FRESH_GAME_IDS);
+const FRESH_GAME_ID_SET: ReadonlySet<string> = new Set(
+  FRESH_RELEASES.map((release) => release.id)
+);
 
 // The hero carousel leads with these five games, in this order. If none of them
 // is playable, it falls back to today's pick and the editor's picks.
 const HERO_GAME_IDS = [
+  "game-minecraft-1-8-wasm",
   "game-drive-mad",
   "game-retro-bowl",
   "game-krillion",
@@ -293,27 +301,48 @@ function ScrollEdgeBlur() {
 function TopTenChart({
   games,
   onLaunch,
+  title = "Top 10 today",
+  badge = "Past 24 hours",
+  allTime = false,
 }: {
   games: GameItem[];
   onLaunch: (game: GameItem, event: React.MouseEvent) => void;
+  title?: string;
+  badge?: string;
+  allTime?: boolean;
 }) {
+  const scrollerRef = React.useRef<HTMLDivElement>(null);
+  useStartAtFront(scrollerRef);
+
   return (
     <section aria-labelledby="top-ten-heading" className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <h3
           id="top-ten-heading"
-          className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200"
+          className="flex items-center gap-1.5 text-sm font-semibold text-zinc-200"
         >
-          <Flame aria-hidden="true" className="h-3.5 w-3.5 text-amber-300" />
-          Top 10 today
+          {allTime ? (
+            <Trophy aria-hidden="true" className="h-3.5 w-3.5 text-amber-300" />
+          ) : (
+            <span aria-hidden="true" className="text-sm leading-none">🔥</span>
+          )}
+          {title}
         </h3>
         <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
-        <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
-          Most played
+        <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
+          {badge}
         </span>
       </div>
+      {games.length === 0 ? (
+        <p className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-4 text-xs text-zinc-500">
+          No games to chart yet. The chart fills as people play.
+        </p>
+      ) : (
       <div className="relative">
-      <div className="-mx-1 flex snap-x gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+      <div
+        ref={scrollerRef}
+        className="-mx-1 flex snap-x gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+      >
         {games.map((game, index) => (
           <a
             key={game.id}
@@ -333,7 +362,7 @@ function TopTenChart({
             <span className="relative block aspect-[3/4] w-24 overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.03] transition-colors group-hover:border-amber-300/40">
               <GameCoverArt game={game} accent={gameAccent(game)} compact />
               <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/75 to-transparent px-1.5 pb-1.5 pt-5">
-                <span className="line-clamp-2 text-[11px] font-semibold leading-tight text-white">
+                <span className="line-clamp-2 text-xs font-semibold leading-tight text-white">
                   {game.name}
                 </span>
               </span>
@@ -343,8 +372,176 @@ function TopTenChart({
       </div>
       <ScrollEdgeBlur />
       </div>
+      )}
     </section>
   );
+}
+
+/**
+ * Week 1 of the hub began on this Monday. The chip beside "Released this week"
+ * counts from here, so it moves on by itself every seven days.
+ */
+const RELEASE_WEEK_ONE_START = Date.UTC(2026, 10, 24);
+const RELEASE_WEEK_NOW = 3;
+
+function releaseWeekNumber(now = Date.now()) {
+  const weeks = Math.floor((now - RELEASE_WEEK_ONE_START) / (7 * 24 * 60 * 60 * 1000));
+  return Math.max(RELEASE_WEEK_NOW, RELEASE_WEEK_NOW + weeks - 2);
+}
+
+const RELEASE_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+/** "2026-12-09" reads as "Dec 9" in every time zone. */
+function releaseDateLabel(iso: string) {
+  const [, month, day] = iso.split("-");
+  const name = RELEASE_MONTHS[Number(month) - 1] ?? "";
+  return `${name} ${Number(day)}`;
+}
+
+/**
+ * Released this week: one sideways row like Top 10, but each card leads with the
+ * day the game went live instead of a rank number.
+ */
+function FreshReleasesRail({
+  releases,
+  onSeeAll,
+  onLaunch,
+}: {
+  releases: { game: GameItem; date: string }[];
+  onSeeAll: () => void;
+  onLaunch: (game: GameItem, event: React.MouseEvent) => void;
+}) {
+  const scrollerRef = React.useRef<HTMLDivElement>(null);
+  useStartAtFront(scrollerRef);
+  const week = releaseWeekNumber();
+
+  return (
+    <section aria-labelledby="fresh-releases-heading" className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <h3
+          id="fresh-releases-heading"
+          className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200"
+        >
+          <Rocket aria-hidden="true" className="h-3.5 w-3.5 text-zinc-400" />
+          Released this week
+        </h3>
+        <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
+          Week {week}
+        </span>
+        <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
+        <button
+          type="button"
+          onClick={onSeeAll}
+          className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+        >
+          See all
+          <ChevronRight aria-hidden="true" className="h-3 w-3" />
+        </button>
+      </div>
+      <div className="relative">
+        <div
+          ref={scrollerRef}
+          className="-mx-1 flex snap-x gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {releases.map(({ game, date }) => (
+            <a
+              key={game.id}
+              href={gamePath(game.id)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(event) => onLaunch(game, event)}
+              aria-label={`${game.name}, released ${releaseDateLabel(date)}`}
+              className="group flex shrink-0 snap-start flex-col gap-1 rounded-xl transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <span className="px-0.5 text-[11px] font-semibold tabular-nums text-amber-300/80">
+                {releaseDateLabel(date)}
+              </span>
+              <span className="relative block aspect-[3/4] w-24 overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.03] transition-colors group-hover:border-amber-300/40">
+                <GameCoverArt game={game} accent={gameAccent(game)} compact />
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/75 to-transparent px-1.5 pb-1.5 pt-5">
+                  <span className="line-clamp-2 text-[11px] font-semibold leading-tight text-white">
+                    {game.name}
+                  </span>
+                </span>
+              </span>
+            </a>
+          ))}
+        </div>
+        <ScrollEdgeBlur />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Browsers restore a panel's sideways offset on a reload, and the cards of a
+ * shelf arrive a moment after its first paint. A shelf therefore opens at its
+ * first card and holds it until the reader moves the shelf.
+ */
+function useStartAtFront(ref: React.RefObject<HTMLDivElement | null>) {
+  const stopRef = React.useRef<() => void>(() => {});
+
+  React.useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    // Scroll anchoring must not pull the shelf sideways while its cards load.
+    element.style.overflowAnchor = "none";
+    let readerMoved = false;
+    const reset = () => {
+      // The shelf rests a few pixels in because of its own padding and snapping.
+      if (readerMoved || element.scrollLeft <= SHELF_EDGE_SLACK_PX) return;
+      element.scrollLeft = 0;
+    };
+    const stop = () => {
+      readerMoved = true;
+    };
+    stopRef.current = stop;
+
+    reset();
+    const frame = window.requestAnimationFrame(reset);
+    const timers = [80, 250, 700].map((delay) => window.setTimeout(reset, delay));
+    // A restore can land after load, so keep holding the start until a reader
+    // gesture on the shelf hands it back.
+    element.addEventListener("scroll", reset, { passive: true });
+    element.addEventListener("wheel", stop, { passive: true });
+    element.addEventListener("touchstart", stop, { passive: true });
+    element.addEventListener("pointerdown", stop, { passive: true });
+    element.addEventListener("keydown", stop);
+    // A Tab into a card that sits off screen is a reader move too.
+    element.addEventListener("focusin", stop);
+    window.addEventListener("load", reset);
+    window.addEventListener("pageshow", reset);
+
+    return () => {
+      stopRef.current = () => {};
+      window.cancelAnimationFrame(frame);
+      timers.forEach((timer) => window.clearTimeout(timer));
+      element.removeEventListener("scroll", reset);
+      element.removeEventListener("wheel", stop);
+      element.removeEventListener("touchstart", stop);
+      element.removeEventListener("pointerdown", stop);
+      element.removeEventListener("keydown", stop);
+      element.removeEventListener("focusin", stop);
+      window.removeEventListener("load", reset);
+      window.removeEventListener("pageshow", reset);
+    };
+  }, [ref]);
+
+  // The shelf's own arrow buttons move it too, and that move must stick.
+  return React.useCallback(() => stopRef.current(), []);
 }
 
 /** One genre shelf: a heading, a See all link, and cards that scroll sideways. */
@@ -356,17 +553,20 @@ function GameRail({
   games,
   onSeeAll,
   renderGame,
+  rows = 2,
 }: {
   id: string;
   title: string;
   icon?: React.ComponentType<{ className?: string }>;
   total: number;
   games: GameItem[];
-  /** Every category is two rows thick and still scrolls sideways. */
+  /** Rows shown before the shelf is scrolled sideways. */
+  rows?: 2 | 3 | 4;
   onSeeAll: () => void;
   renderGame: (game: GameItem) => React.ReactNode;
 }) {
   const scrollerRef = React.useRef<HTMLDivElement>(null);
+  const holdAtFront = useStartAtFront(scrollerRef);
   const [edges, setEdges] = React.useState({ left: false, right: false });
   // A shelf starts with one screenful of cards; reaching its far edge appends
   // another batch to the same row without leaving the home page.
@@ -422,6 +622,7 @@ function GameRail({
   const scrollShelf = (direction: 1 | -1) => {
     const element = scrollerRef.current;
     if (!element) return;
+    holdAtFront();
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     element.scrollBy({
       left: direction * Math.max(element.clientWidth * 0.8, 240),
@@ -433,7 +634,10 @@ function GameRail({
   const Icon = icon;
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3">
+    <section
+      aria-labelledby={headingId}
+      className={`flex flex-col gap-3 [content-visibility:auto] ${SHELF_INTRINSIC_SIZE[rows]}`}
+    >
       <div className="flex items-center gap-2">
         <h3
           id={headingId}
@@ -464,7 +668,7 @@ function GameRail({
           aria-label={`${title} games`}
           tabIndex={0}
           onScroll={handleScroll}
-          className="-mx-1 grid snap-x snap-mandatory grid-flow-col grid-rows-2 gap-3 overflow-x-auto px-1 pb-2 [grid-auto-columns:8.5rem] [scrollbar-width:none] [-ms-overflow-style:none] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:[grid-auto-columns:11.5rem] lg:[grid-auto-columns:13rem] xl:[grid-auto-columns:13.5rem] [&::-webkit-scrollbar]:hidden"
+          className={`-mx-1 grid snap-x snap-mandatory grid-flow-col gap-3 overflow-x-auto px-1 pb-2 [grid-auto-columns:8.5rem] [scrollbar-width:none] [-ms-overflow-style:none] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:[grid-auto-columns:11.5rem] lg:[grid-auto-columns:13rem] xl:[grid-auto-columns:13.5rem] [&::-webkit-scrollbar]:hidden ${SHELF_ROWS_CLASS[rows]}`}
         >
           {visibleGames.map((game) => (
             <div key={game.id} className="w-full min-w-0 snap-start">
@@ -505,7 +709,370 @@ function GameRail({
   );
 }
 
-export type SpecialFilterId = "buggy" | "blocked" | "mobile";
+// Tools that are on the board but not open yet. They show as greyed-out cards
+// with no link, so a visitor knows what is coming without a dead click.
+const UPCOMING_TOOLS: { id: string; label: string; blurb: string; icon: ToolUpcomingIcon }[] = [
+  {
+    id: "youtube",
+    label: "YT unblocked",
+    blurb: "Watch YouTube on a network that blocks it.",
+    icon: Youtube,
+  },
+  {
+    id: "vms",
+    label: "VMs",
+    blurb: "A virtual machine in the browser for classwork.",
+    icon: Server,
+  },
+  {
+    id: "music",
+    label: "Unblocked music",
+    blurb: "Play music on a network that blocks it.",
+    icon: Music,
+  },
+  {
+    id: "images",
+    label: "Unblocked images",
+    blurb: "Browse image sites a school filter blocks.",
+    icon: Images,
+  },
+];
+
+type ToolUpcomingIcon = React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+
+/** The network's other sites (games, movies, chat, proxy, AI) in one shelf. */
+function MathClassToolsSection() {
+  return (
+    <section aria-labelledby="catalog-tools-heading" className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <h3
+          id="catalog-tools-heading"
+          className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-zinc-200"
+        >
+          <Wrench aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+          <span className="truncate">Math class tools</span>
+        </h3>
+        <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
+          {NETWORK_SITES.length + UPCOMING_TOOLS.length}
+        </span>
+        <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
+      </div>
+
+      {/* One row that scrolls sideways: every card sits left and right of the
+          next one, never on a second line. */}
+      <div className="-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-2 sm:gap-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {NETWORK_SITES.map((site) => {
+          // A site with one address shows that address; mirrors keep their names.
+          const links = site.menu ?? [
+            { label: site.href.replace(/^https?:\/\//, "").replace(/\/$/, ""), href: site.href },
+          ];
+          return (
+            <article
+              key={site.id}
+              className="flex w-[15.5rem] shrink-0 snap-start flex-col gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.035] p-3 sm:w-[17rem]"
+            >
+              <div className="flex items-start gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-inset ring-white/10">
+                  <img
+                    src={site.logo}
+                    alt=""
+                    aria-hidden="true"
+                    draggable={false}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                </span>
+                <div className="min-w-0">
+                  <h4 className="text-xs font-semibold leading-snug text-zinc-100">{site.label}</h4>
+                  <p className="mt-0.5 text-[11px] leading-snug text-zinc-500">{site.blurb}</p>
+                </div>
+              </div>
+              <div className="mt-auto flex flex-col gap-1">
+                {links.map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={link.note ? `${link.label} (${link.note})` : link.label}
+                    aria-label={`${site.label}: ${link.label}`}
+                    className="group/link flex w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-white/[0.08] bg-white/[0.04] px-2 py-1.5 text-[11px] text-zinc-300 transition-colors hover:border-white/[0.18] hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                  >
+                    <span className="truncate">{link.label}</span>
+                    <ExternalLink
+                      aria-hidden="true"
+                      className="h-3 w-3 shrink-0 opacity-50 transition-opacity group-hover/link:opacity-100"
+                    />
+                  </a>
+                ))}
+              </div>
+            </article>
+          );
+        })}
+
+        {UPCOMING_TOOLS.map((tool) => (
+          <article
+            key={tool.id}
+            aria-disabled="true"
+            className="flex w-[15.5rem] shrink-0 snap-start flex-col gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 opacity-55 sm:w-[17rem]"
+          >
+            <div className="flex items-start gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.04] text-zinc-400 ring-1 ring-inset ring-white/10">
+                <tool.icon aria-hidden={true} className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <h4 className="text-xs font-semibold leading-snug text-zinc-300">{tool.label}</h4>
+                <p className="mt-0.5 text-[11px] leading-snug text-zinc-500">{tool.blurb}</p>
+              </div>
+            </div>
+            <div className="mt-auto flex items-center justify-between gap-2 rounded-lg border border-dashed border-white/[0.1] px-2 py-1.5 text-[11px] text-zinc-500">
+              <span>Coming soon</span>
+              <Hourglass aria-hidden="true" className="h-3 w-3" />
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// The Bros series from Blue Wizard Digital. Each card opens the copy the hub
+// already hosts, in the same launcher as every other game card.
+const BRO_GAMES = [
+  {
+    id: "hf-basketbros-io",
+    name: "Basket Bros",
+    art: "/images/bros/basket.webp",
+    blurb: "Dunk on your bros in fast arcade basketball.",
+  },
+  {
+    id: "game-football-bros",
+    name: "Football Bros",
+    art: "/images/bros/football.webp",
+    blurb: "Run, pass and score in arcade football.",
+  },
+  {
+    id: "game-soccer-bros",
+    name: "Soccer Bros",
+    art: "/images/bros/soccer.webp",
+    blurb: "Score goals on your bros in online soccer.",
+  },
+  {
+    id: "game-baseball-bros",
+    name: "Baseball Bros",
+    art: "/images/bros/baseball.webp",
+    blurb: "Bat, pitch and slide in wild baseball.",
+  },
+  {
+    id: "game-wrestle-bros",
+    name: "Wrestle Bros",
+    art: "/images/bros/wrestle.webp",
+    blurb: "Body slam your bros in pro wrestling.",
+  },
+] as const;
+
+/** The five Bros games, in one row that scrolls sideways on small screens. */
+function BroGamesSection({
+  games,
+  onLaunch,
+}: {
+  games: GameItem[];
+  onLaunch: (game: GameItem, event: React.MouseEvent) => void;
+}) {
+  const cards = React.useMemo(() => {
+    const byId = new Map(games.map((game) => [game.id, game]));
+    return BRO_GAMES.flatMap((entry) => {
+      const game = byId.get(entry.id);
+      return game ? [{ entry, game }] : [];
+    });
+  }, [games]);
+
+  if (cards.length === 0) return null;
+
+  return (
+    <section aria-labelledby="catalog-bros-heading" className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <h3
+          id="catalog-bros-heading"
+          className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-zinc-200"
+        >
+          <Trophy aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+          <span className="truncate">Bro games series</span>
+        </h3>
+        <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
+          {cards.length}
+        </span>
+        <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
+        <span className="hidden shrink-0 text-[11px] text-zinc-500 sm:inline">Plays in the hub</span>
+      </div>
+
+      <div className="-mx-1 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {cards.map(({ entry, game }) => (
+          <a
+            key={entry.id}
+            href={gamePath(game.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(event) => onLaunch(game, event)}
+            aria-label={`Play ${entry.name} in the hub`}
+            className="group flex w-[15.5rem] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.035] transition-colors hover:border-white/[0.18] hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-[17rem]"
+          >
+            <span className="relative block aspect-[16/10] w-full overflow-hidden bg-black">
+              <img
+                src={entry.art}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                loading="lazy"
+                width={960}
+                height={600}
+                className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent"
+              />
+              <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 px-3 pb-2">
+                <span className="truncate text-xs font-semibold text-white">{entry.name}</span>
+                <Play
+                  aria-hidden="true"
+                  className="h-3 w-3 shrink-0 text-white/60 transition-colors group-hover:text-white"
+                />
+              </span>
+            </span>
+            <span className="flex flex-1 flex-col gap-1 p-3">
+              <span className="text-[11px] leading-snug text-zinc-400">{entry.blurb}</span>
+              <span className="mt-auto text-[11px] font-medium text-amber-300">
+                Play in the hub
+              </span>
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// The Moto X3M series from Code This Lab. The hub hosts all five games, so each
+// card opens the copy it already keeps, in the same launcher as every other card.
+const MOTO_X3M_GAMES = [
+  {
+    id: "game-moto-x3m",
+    name: "Moto X3M",
+    blurb: "The first game: time every jump over saw blades and bombs.",
+  },
+  {
+    id: "hf-moto-x3m-2",
+    name: "Moto X3M 2",
+    blurb: "Season 2 adds new bikes, loops and harder tracks.",
+  },
+  {
+    id: "game-moto-x3m-3",
+    name: "Moto X3M 3",
+    blurb: "Season 3: 22 tracks of saw blades, ramps and timed flips.",
+  },
+  {
+    id: "hf-moto-x3m-winter",
+    name: "Moto X3M Winter",
+    blurb: "Snowy tracks, ice ramps and slippery landings.",
+  },
+  {
+    id: "hf-moto-x3m-pool",
+    name: "Moto X3M Pool Party",
+    blurb: "The summer edition: flips and dives over water.",
+  },
+  {
+    id: "hf-moto-x3m-spooky",
+    name: "Moto X3M Spooky Land",
+    blurb: "The Halloween edition, with pumpkins and haunted ramps.",
+  },
+] as const;
+
+/** Every Moto X3M game on the hub, in one row that scrolls sideways on small screens. */
+function MotoX3MSection({
+  games,
+  onLaunch,
+}: {
+  games: GameItem[];
+  onLaunch: (game: GameItem, event: React.MouseEvent) => void;
+}) {
+  const cards = React.useMemo(() => {
+    const byId = new Map(games.map((game) => [game.id, game]));
+    return MOTO_X3M_GAMES.flatMap((entry) => {
+      const game = byId.get(entry.id);
+      return game ? [{ entry, game }] : [];
+    });
+  }, [games]);
+
+  if (cards.length === 0) return null;
+
+  return (
+    <section aria-labelledby="catalog-moto-x3m-heading" className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <h3
+          id="catalog-moto-x3m-heading"
+          className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-zinc-200"
+        >
+          <Car aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+          <span className="truncate">Moto X3M collection</span>
+        </h3>
+        <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
+          {cards.length}
+        </span>
+        <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
+        <span className="hidden shrink-0 text-[11px] text-zinc-500 sm:inline">
+          Every X3M game on this site
+        </span>
+      </div>
+
+      <div className="-mx-1 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {cards.map(({ entry, game }) => (
+          <a
+            key={entry.id}
+            href={gamePath(game.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(event) => onLaunch(game, event)}
+            aria-label={`Play ${entry.name} in the hub`}
+            className="group flex w-[15.5rem] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.035] transition-colors hover:border-white/[0.18] hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-[17rem]"
+          >
+            <span className="relative block aspect-[16/10] w-full overflow-hidden bg-black">
+              <img
+                src={`/covers/${entry.id}.webp`}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                loading="lazy"
+                width={512}
+                height={512}
+                className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+              />
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent"
+              />
+              <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 px-3 pb-2">
+                <span className="truncate text-xs font-semibold text-white">{entry.name}</span>
+                <Play
+                  aria-hidden="true"
+                  className="h-3 w-3 shrink-0 text-white/60 transition-colors group-hover:text-white"
+                />
+              </span>
+            </span>
+            <span className="flex flex-1 flex-col gap-1 p-3">
+              <span className="text-[11px] leading-snug text-zinc-400">{entry.blurb}</span>
+              <span className="mt-auto text-[11px] font-medium text-amber-300">
+                Play in the hub
+              </span>
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export type SpecialFilterId = "buggy" | "blocked";
 export type CategoryId = (typeof CATEGORY_FILTERS)[number]["id"] | SpecialFilterId;
 
 // Readable names for the catalog heading, e.g. "82 games in Driving".
@@ -514,10 +1081,9 @@ const CATEGORY_NAMES: Record<CategoryId, string> = {
   recent: "Recently played",
   favorites: "Favorites",
   editors: "Editor's picks",
-  verified: "Verified",
   hidden: "Hidden games",
   trending: "Trending",
-  fresh: "Freshly released",
+  fresh: "Released this week",
   quality: "Some Popular Games",
   offline: "Offline",
   flash: "Flash",
@@ -538,27 +1104,11 @@ const CATEGORY_NAMES: Record<CategoryId, string> = {
   horror: "Horror",
   buggy: "Error: bug",
   blocked: "Blocked",
-  mobile: "Mobile games",
 };
 
 type SortOption = "popular" | "featured" | "recent" | "az" | "default";
 
 const DEFAULT_SORT: SortOption = "popular";
-
-const TAG_FILTERS = [
-  { id: "editors", icon: Star, label: "Editor's picks" },
-  { id: "verified", icon: BadgeCheck, label: "Verified" },
-  { id: "mobile", icon: Smartphone, label: "Mobile only" },
-  { id: "hidden", icon: EyeOff, label: "Hidden" },
-  { id: "buggy", icon: Bug, label: "Error: bug" },
-  { id: "blocked", icon: Ban, label: "Blocked" },
-] as const satisfies readonly {
-  id: CategoryId;
-  icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
-  label: string;
-}[];
-
-type TagFilterId = (typeof TAG_FILTERS)[number]["id"];
 
 const SORT_OPTIONS: { id: SortOption; label: string }[] = [
   { id: "popular", label: "Most played" },
@@ -615,7 +1165,7 @@ export function initialCategory(): CategoryId {
   if (genre) return genre as CategoryId;
   try {
     const param = new URLSearchParams(window.location.search).get(CATEGORY_PARAM);
-    if (param && (CATEGORY_FILTERS.some((c) => c.id === param) || param === "buggy" || param === "blocked" || param === "mobile")) {
+    if (param && (CATEGORY_FILTERS.some((c) => c.id === param) || param === "buggy" || param === "blocked")) {
       // A shared ?c=offline link should not hide every chip on an online device.
       if (param === OFFLINE_CATEGORY && navigator.onLine) return "all";
       return param as CategoryId;
@@ -1022,39 +1572,6 @@ function VerifiedBadge() {
   );
 }
 
-/** The larger native unit; it sits inside the game grid on the home view. */
-function CatalogNativeAd({ hidden }: { hidden: boolean }) {
-  return (
-    <div
-      aria-label="Advertisement"
-      style={{
-        borderRadius: 12,
-        background: "rgba(255, 255, 255, 0.015)",
-        boxShadow: "inset 0 0 0 1px rgba(255, 255, 255, 0.03)",
-      }}
-      className={`catalog-native-ad col-span-full mx-auto w-full max-w-sm flex-col gap-1 px-2.5 py-1.5 ${hidden ? "hidden" : "flex"}`}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-medium text-zinc-400">Ad</span>
-        <a
-          href="mailto:hello@base31.org?subject=Ad%20space%20on%20math_games"
-          className="text-[11px] text-zinc-400 underline decoration-white/10 underline-offset-2 transition-colors hover:text-zinc-300"
-        >
-          Advertise
-        </a>
-      </div>
-      <BidvertiserAd
-        slot="catalog-native"
-        showClose={false}
-        rows={2}
-        cols={2}
-        feedMax={4}
-        className="flex flex-wrap items-center justify-center gap-2"
-      />
-    </div>
-  );
-}
-
 // Cover art request sizes per placement: a rail card is a fraction of a grid
 // card, so asking for the same file there wastes most of the download.
 const RAIL_COVER_SIZES =
@@ -1062,7 +1579,7 @@ const RAIL_COVER_SIZES =
 const MOSAIC_COVER_SIZES = "(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw";
 const CLASSIC_COVER_SIZES = "(min-width: 1536px) 33vw, (min-width: 640px) 50vw, 100vw";
 
-function GameCard({
+const GameCard = React.memo(function GameCard({
   game,
   isPopular,
   isFavorite,
@@ -1103,7 +1620,7 @@ function GameCard({
   placement?: "rail" | "grid";
 }) {
   // Every playable game opens in the hub's launcher, whatever host serves it,
-  // so the player always keeps the launcher's header (back, favourites, panic).
+  // so the player always keeps the launcher's header (back, favourites, reload).
   const opensInHub = !game.disabled;
   const category = gameCategory(game);
   const CategoryIcon = CATEGORY_ICONS[category] ?? Gamepad2;
@@ -1216,13 +1733,23 @@ function GameCard({
         )}
       </div>
 
-      <div className="flex min-w-0 items-center gap-2 px-3 pt-2.5">
+      {/* A game with no plays keeps its card quiet: the plays line is left out
+          and the title takes the bottom padding instead. */}
+      <div className={`flex min-w-0 items-center gap-2 px-3 pt-2.5 ${plays > 0 || game.disabled ? "" : "pb-2.5"}`}>
         <h4
           className="min-w-0 flex-1 truncate text-[14px] font-semibold leading-5 text-zinc-100"
           title={game.name}
         >
           <HighlightText text={game.name} query={searchQuery} />
         </h4>
+        {game.mobile && (
+          <span
+            title="Works on phones and tablets"
+            className="shrink-0 rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300"
+          >
+            Mobile
+          </span>
+        )}
         {hiddenInfo && onRestoreHidden && (
           <button
             type="button"
@@ -1239,17 +1766,19 @@ function GameCard({
         )}
       </div>
 
-      <div className="flex min-w-0 items-center gap-1.5 px-3 pb-2.5 pt-1 text-[12px] leading-4 text-zinc-500">
-        <CategoryIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-        <span className="sr-only">{CATEGORY_NAMES[category]}</span>
-        {game.disabled ? (
-          <span className="truncate">Coming soon</span>
-        ) : (
-          <span className="truncate tabular-nums" title={`${plays.toLocaleString()} plays`}>
-            {plays > 0 ? `${formatPlays(plays)} plays` : "No plays yet"}
-          </span>
-        )}
-      </div>
+      {(game.disabled || plays > 0) && (
+        <div className="flex min-w-0 items-center gap-1.5 px-3 pb-2.5 pt-1 text-[12px] leading-4 text-zinc-500">
+          <CategoryIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+          <span className="sr-only">{CATEGORY_NAMES[category]}</span>
+          {game.disabled ? (
+            <span className="truncate">Coming soon</span>
+          ) : (
+            <span className="truncate tabular-nums" title={`${plays.toLocaleString()} plays`}>
+              {formatPlays(plays)} plays
+            </span>
+          )}
+        </div>
+      )}
 
       {!game.disabled && (
         <a
@@ -1264,44 +1793,7 @@ function GameCard({
       )}
     </article>
   );
-}
-
-function BlockedCheckRow({
-  game,
-  status,
-  onPlay,
-}: {
-  game: GameItem;
-  status: "unblocked" | "blocked";
-  onPlay: (game: GameItem, event?: React.MouseEvent) => void;
-}) {
-  return (
-    <a
-      href={game.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={(event) => onPlay(game, event)}
-      className="group flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.035] p-2.5 transition hover:border-white/[0.16] hover:bg-white/[0.07]"
-    >
-      <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-inset ring-white/[0.08]">
-        <GameCoverArt game={game} accent={gameAccent(game)} compact />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-medium text-zinc-100">{game.name}</span>
-        <span className="block truncate text-[11px] text-zinc-500">{game.url}</span>
-      </span>
-      <span
-        className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-          status === "unblocked"
-            ? "bg-amber-400/15 text-amber-300"
-            : "bg-red-500/15 text-red-300"
-        }`}
-      >
-        {status === "unblocked" ? "Unblocked" : "Blocked"}
-      </span>
-    </a>
-  );
-}
+});
 
 export function GameCatalog({
   onReportBug,
@@ -1331,12 +1823,9 @@ export function GameCatalog({
   const [allGamesLimit, setAllGamesLimit] = React.useState(ALL_GAMES_PAGE_SIZE);
   const [cardLayout, setCardLayout] = React.useState<GameCardLayout>(loadGameCardLayout);
   React.useEffect(() => onGameCardLayoutChange(setCardLayout), []);
-  const [filterOpen, setFilterOpen] = React.useState(false);
-  const filterRef = React.useRef<HTMLDivElement>(null);
-  const filterMenuRef = React.useRef<HTMLDivElement>(null);
-  const filterButtonRef = React.useRef<HTMLButtonElement>(null);
   const [launcherGame, setLauncherGame] = React.useState<GameItem | null>(null);
   const [launcherNonce, setLauncherNonce] = React.useState(0);
+  const launcherReloadedRef = React.useRef(false);
   const [launcherLoaded, setLauncherLoaded] = React.useState(false);
   const [launcherSlow, setLauncherSlow] = React.useState(false);
   const launcherIframeRef = React.useRef<HTMLIFrameElement>(null);
@@ -1346,6 +1835,16 @@ export function GameCatalog({
   const launcherCloseTimerRef = React.useRef<number | null>(null);
   // In-game "resume to game" popup: shows every 5-10 minutes while a game runs.
   const [resumePopupOpen, setResumePopupOpen] = React.useState(false);
+  // While a game fills the screen, the catalog behind it (thousands of cards,
+  // ads and the chat) is still laid out and painted on every frame the game
+  // draws. Skipping its rendering frees that work and memory for the game; the
+  // catalog keeps its state and scroll position and comes back on close.
+  React.useEffect(() => {
+    const root = document.documentElement;
+    const covering = !!launcherGame && launcherLoaded && !launcherClosing;
+    root.classList.toggle("game-running", covering);
+    return () => root.classList.remove("game-running");
+  }, [launcherGame, launcherLoaded, launcherClosing]);
   const resumeTimerRef = React.useRef<number | null>(null);
   React.useEffect(() => {
     return () => {
@@ -1353,25 +1852,8 @@ export function GameCatalog({
       if (resumeTimerRef.current) window.clearTimeout(resumeTimerRef.current);
     };
   }, []);
-  // A game click is parked here while the ad popup is up; the game opens when
-  // the visitor continues through (or closes) the popup.
-  const [pendingLaunch, setPendingLaunch] = React.useState<GameItem | null>(null);
-  const pendingLaunchRef = React.useRef<GameItem | null>(null);
   // Occasional one-tap "Did this work?" after a game has actually loaded.
   const [feedbackPrompt, setFeedbackPrompt] = React.useState(false);
-  // Closing the sponsor slot only pauses it; it comes back after 30 seconds.
-  const [adSpotHidden, setAdSpotHidden] = React.useState(false);
-  const adSpotTimerRef = React.useRef<number | null>(null);
-  React.useEffect(() => {
-    return () => {
-      if (adSpotTimerRef.current) window.clearTimeout(adSpotTimerRef.current);
-    };
-  }, []);
-  const dismissAdSpot = React.useCallback(() => {
-    setAdSpotHidden(true);
-    if (adSpotTimerRef.current) window.clearTimeout(adSpotTimerRef.current);
-    adSpotTimerRef.current = window.setTimeout(() => setAdSpotHidden(false), 30_000);
-  }, []);
 
   const clearResumeTimer = React.useCallback(() => {
     if (resumeTimerRef.current) {
@@ -1382,8 +1864,13 @@ export function GameCatalog({
 
   const scheduleResumePopup = React.useCallback(() => {
     clearResumeTimer();
+    // The Go ad free hour turns the in-game resume popup off too.
+    if (isAdFreeActive()) return;
     const delay = (5 + Math.random() * 5) * 60 * 1000;
-    resumeTimerRef.current = window.setTimeout(() => setResumePopupOpen(true), delay);
+    resumeTimerRef.current = window.setTimeout(() => {
+      if (isAdFreeActive()) return;
+      setResumePopupOpen(true);
+    }, delay);
   }, [clearResumeTimer]);
   const launcherPanelRef = React.useRef<HTMLDivElement>(null);
   const launcherBackRef = React.useRef<HTMLButtonElement>(null);
@@ -1404,7 +1891,12 @@ export function GameCatalog({
           byId.get(game.id) ||
           (game.url ? byUrl.get(urlKey(game.url)) : undefined) ||
           byName.get(nameKey(game.name));
-        return stat ? { ...game, clicks: Math.max(game.clicks || 0, stat.clicks) } : game;
+        if (!stat) return game;
+        return {
+          ...game,
+          clicks: Math.max(game.clicks || 0, stat.clicks),
+          recentClicks: stat.recentClicks ?? game.recentClicks,
+        };
       })
     );
     setPopularGameIds(topGameIdsByClicks(stats));
@@ -1466,116 +1958,6 @@ export function GameCatalog({
       window.removeEventListener("offline", goOffline);
     };
   }, [selectedCategory, onSelectCategory]);
-  // "Run Blocked Check" in the filter menu: every game is loaded once in an
-  // invisible frame, and a frame that never loads counts as blocked.
-  const [blockedCheckOpen, setBlockedCheckOpen] = React.useState(false);
-  const [blockedCheck, setBlockedCheck] = React.useState<{
-    running: boolean;
-    checked: number;
-    total: number;
-    unblocked: GameItem[];
-    blocked: GameItem[];
-  }>({ running: false, checked: 0, total: 0, unblocked: [], blocked: [] });
-  const blockedCheckAbortRef = React.useRef<AbortController | null>(null);
-  const blockedCheckPanelRef = React.useRef<HTMLDivElement>(null);
-  const blockedCheckCloseRef = React.useRef<HTMLButtonElement>(null);
-
-  const startBlockedCheck = React.useCallback(() => {
-    blockedCheckAbortRef.current?.abort();
-    const controller = new AbortController();
-    blockedCheckAbortRef.current = controller;
-
-    const targets = games.filter((game) => !!game.url);
-    const unblocked: GameItem[] = [];
-    const blocked: GameItem[] = [];
-    let checked = 0;
-    let finished = false;
-    let timer: number | null = null;
-
-    const flush = (running: boolean) => {
-      if (timer !== null) {
-        window.clearTimeout(timer);
-        timer = null;
-      }
-      setBlockedCheck({
-        running,
-        checked,
-        total: targets.length,
-        unblocked: [...unblocked],
-        blocked: [...blocked],
-      });
-    };
-
-    // Frames settle a few at a time, so paint the list on a short interval
-    // instead of re-rendering it for every result.
-    const queueFlush = () => {
-      if (finished || timer !== null) return;
-      timer = window.setTimeout(() => {
-        timer = null;
-        if (!finished && !controller.signal.aborted) flush(true);
-      }, 160);
-    };
-
-    setBlockedCheckOpen(true);
-    flush(true);
-
-    let next = 0;
-    const worker = async () => {
-      while (!controller.signal.aborted) {
-        const index = next;
-        next += 1;
-        if (index >= targets.length) return;
-        const game = targets[index];
-        const result = await testFrameLoad(game.url, BLOCKED_CHECK_TIMEOUT_MS, controller.signal);
-        if (controller.signal.aborted) return;
-        if (result === "reachable") unblocked.push(game);
-        else blocked.push(game);
-        checked += 1;
-        queueFlush();
-      }
-    };
-
-    void Promise.all(
-      Array.from({ length: Math.min(BLOCKED_CHECK_CONCURRENCY, targets.length) }, () => worker())
-    ).then(() => {
-      // A newer run (or a close) owns the panel now.
-      if (blockedCheckAbortRef.current !== controller) return;
-      finished = true;
-      flush(false);
-      blockedCheckAbortRef.current = null;
-    });
-  }, [games]);
-
-  const stopBlockedCheck = React.useCallback(() => {
-    blockedCheckAbortRef.current?.abort();
-    setBlockedCheck((previous) =>
-      previous.running ? { ...previous, running: false } : previous
-    );
-  }, []);
-
-  const closeBlockedCheck = React.useCallback(() => {
-    stopBlockedCheck();
-    setBlockedCheckOpen(false);
-  }, [stopBlockedCheck]);
-
-  useDialogFocus({
-    active: blockedCheckOpen,
-    onClose: closeBlockedCheck,
-    panelRef: blockedCheckPanelRef,
-    initialFocusRef: blockedCheckCloseRef,
-  });
-
-  // Closing the catalog mid-check should not leave hidden frames behind.
-  React.useEffect(() => () => blockedCheckAbortRef.current?.abort(), []);
-
-  const blockedCheckGroups = React.useMemo(
-    () => ({
-      unblocked: [...blockedCheck.unblocked].sort((a, b) => a.name.localeCompare(b.name)),
-      blocked: [...blockedCheck.blocked].sort((a, b) => a.name.localeCompare(b.name)),
-    }),
-    [blockedCheck.unblocked, blockedCheck.blocked]
-  );
-
   // Broken games are hidden from the main list, but a scan cannot see a game
   // that dies after loading, so the launcher adds its own detections here.
   const [hiddenGames, setHiddenGames] = React.useState<Record<string, HiddenGameEntry>>(loadHiddenGames);
@@ -1634,20 +2016,6 @@ export function GameCatalog({
       timers.forEach((timer) => window.clearTimeout(timer));
     };
   }, []);
-
-  // The lower sponsor unit is mounted only after the reader has scrolled into
-  // the list, so a quick first-screen visit never loads it.
-  const [lowerAdVisible, setLowerAdVisible] = React.useState(false);
-  React.useEffect(() => {
-    const element = catalogScrollRef.current;
-    if (!element || lowerAdVisible) return;
-    const reveal = () => {
-      if (element.scrollTop > 280) setLowerAdVisible(true);
-    };
-    element.addEventListener("scroll", reveal, { passive: true });
-    reveal();
-    return () => element.removeEventListener("scroll", reveal);
-  }, [lowerAdVisible]);
 
   React.useEffect(() => {
     return onBlockedGamesChange((updated) => setBlockedIds(updated));
@@ -1755,6 +2123,7 @@ export function GameCatalog({
     setLauncherClosing(false);
     setLauncherGame(game);
     setLauncherNonce((value) => value + 1);
+    launcherReloadedRef.current = false;
     setLauncherLoaded(false);
     setLauncherSlow(false);
     setLauncherIssue(null);
@@ -1819,14 +2188,16 @@ export function GameCatalog({
     return () => window.clearTimeout(timer);
   }, [launcherGame, launcherLoaded, launcherIssue]);
 
-  // Schedule the in-game "resume to game" popup on a 5-10 minute cadence.
+  // Schedule the in-game "resume to game" popup on a 5-10 minute cadence. The
+  // ad-free flag is a dependency so the popup comes back after the hour ends.
+  const adFree = useAdFreeActive();
   React.useEffect(() => {
     setResumePopupOpen(false);
     clearResumeTimer();
     if (!launcherGame || !launcherLoaded) return;
     scheduleResumePopup();
     return () => clearResumeTimer();
-  }, [launcherGame, launcherLoaded, launcherNonce, clearResumeTimer, scheduleResumePopup]);
+  }, [launcherGame, launcherLoaded, launcherNonce, adFree, clearResumeTimer, scheduleResumePopup]);
 
   const answerFeedback = React.useCallback(
     (answer: "worked" | "broken" | "dismissed") => {
@@ -1885,30 +2256,25 @@ export function GameCatalog({
             item.id === game.id ? { ...item, clicks: updated.clicks } : item
           )
         );
-        loadGameStats()
-          .then((stats) => setPopularGameIds(topGameIdsByClicks(stats)))
-          .catch(() => {});
+        // The click response already holds the new count, so the Top 10 is
+        // rebuilt from this device's list instead of reading the whole table
+        // of counts again.
+        setPopularGameIds(
+          topGameIdsByClicks(
+            games.map((item) => ({
+              id: item.id,
+              clicks: item.id === game.id ? updated.clicks : item.clicks || 0,
+            }))
+          )
+        );
       })
       .catch(() => {});
   };
 
-  const completePendingLaunch = () => {
-    const game = pendingLaunchRef.current;
-    pendingLaunchRef.current = null;
-    setPendingLaunch(null);
-    if (!game) return;
-    handleGameClick(game);
-    openLauncher(game);
-  };
-
-  const cancelPendingLaunch = () => {
-    pendingLaunchRef.current = null;
-    setPendingLaunch(null);
-  };
-
   // Every card click, shuffle and notification launch goes through here. A
-  // playable game waits behind the ad popup, whose Continue button opens it in
-  // the launcher; cancelling the popup leaves the catalog as it was.
+  // playable game opens in the launcher at once. Every second launch also
+  // opens the sponsor's direct link in a background tab; that link is the only
+  // ad form the hub keeps.
   const launchGame = (game: GameItem, event?: React.MouseEvent) => {
     // A playable game always opens in the launcher, so the anchor never gets
     // the chance to open a tab. Disabled cards keep their plain link.
@@ -1919,10 +2285,22 @@ export function GameCatalog({
     }
     event?.preventDefault();
     rememberCatalogScroll();
-    pendingLaunchRef.current = game;
-    setPendingLaunch(game);
+    // The ad-free hour also keeps the sponsor tab closed.
+    if (!isAdFreeActive() && consumeSponsorOfferClick()) openSponsorOfferInBackground();
+    handleGameClick(game);
+    openLauncher(game);
     return true;
   };
+
+  // Cards are memoized, so they get one handler that never changes identity and
+  // always calls the newest launchGame. Without it every catalog render (the
+  // hero carousel ticks every 5 s) re-rendered every card on the page.
+  const launchGameRef = React.useRef(launchGame);
+  launchGameRef.current = launchGame;
+  const playGame = React.useCallback(
+    (game: GameItem, event?: React.MouseEvent) => launchGameRef.current(game, event),
+    []
+  );
 
   // A shared /game/<id> address opens that game once the catalog has arrived,
   // and the launcher keeps the address in step while it runs. The address is a
@@ -2000,25 +2378,6 @@ export function GameCatalog({
     return () => window.removeEventListener(RANDOM_GAME_EVENT, playRandomGame);
   }, []);
 
-  // The notifications bell asks for a specific game to continue, which launches
-  // through the same path as a card so the play session and launch are counted.
-  const launchGameByIdRef = React.useRef<(id: string) => void>(() => {});
-  launchGameByIdRef.current = (id: string) => {
-    const game = games.find(
-      (entry) => entry.id === id && !entry.disabled && !hiddenGames[entry.id]
-    );
-    if (!game) return;
-    launchGame(game);
-  };
-  React.useEffect(() => {
-    const playGameById = (event: Event) => {
-      const id = (event as CustomEvent<{ id?: string }>).detail?.id;
-      if (id) launchGameByIdRef.current(id);
-    };
-    window.addEventListener(CONTINUE_GAME_EVENT, playGameById);
-    return () => window.removeEventListener(CONTINUE_GAME_EVENT, playGameById);
-  }, []);
-
   // The in-page launcher stays open while the game runs; Escape or the return
   // bar closes it, and only then is the play session finalized.
   useDialogFocus({
@@ -2037,6 +2396,24 @@ export function GameCatalog({
       window.clearTimeout(slowTimer);
     };
   }, [launcherGame, launcherNonce]);
+
+  // An ad tab can take the focus away while the game frame is still starting,
+  // and the browser then leaves the frame on a blank page. Coming back to the
+  // tab loads the frame once more, so the game appears without a manual
+  // refresh.
+  React.useEffect(() => {
+    if (!launcherGame || launcherLoaded) return;
+    const reloadOnReturn = () => {
+      if (document.visibilityState !== "visible") return;
+      if (launcherReloadedRef.current) return;
+      launcherReloadedRef.current = true;
+      setLauncherLoaded(false);
+      setLauncherSlow(false);
+      setLauncherNonce((value) => value + 1);
+    };
+    document.addEventListener("visibilitychange", reloadOnReturn);
+    return () => document.removeEventListener("visibilitychange", reloadOnReturn);
+  }, [launcherGame, launcherLoaded]);
 
   // If the frame never reports a load, treat the game as erroring out and hide
   // it. The generous window keeps slow Unity downloads from being flagged.
@@ -2066,51 +2443,6 @@ export function GameCatalog({
     window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
   }, [searchQuery, selectedCategory, sortOption]);
 
-  // A menu opens onto its first item and responds to the arrow keys, Home,
-  // End and Escape, matching the role="menu" semantics it announces.
-  React.useEffect(() => {
-    if (!filterOpen) return;
-    filterMenuRef.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus();
-  }, [filterOpen]);
-
-  const handleFilterMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") {
-      return;
-    }
-    const items = Array.from(
-      filterMenuRef.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? []
-    );
-    if (items.length === 0) return;
-    event.preventDefault();
-    const current = items.indexOf(document.activeElement as HTMLElement);
-    if (event.key === "Home") return items[0].focus();
-    if (event.key === "End") return items[items.length - 1].focus();
-    const step = event.key === "ArrowDown" ? 1 : -1;
-    const next = current === -1 ? 0 : (current + step + items.length) % items.length;
-    items[next].focus();
-  };
-
-  React.useEffect(() => {
-    if (!filterOpen) return;
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      if (filterRef.current && !filterRef.current.contains(event.target as Node)) {
-        setFilterOpen(false);
-      }
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setFilterOpen(false);
-        filterButtonRef.current?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", closeOnOutsideClick);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsideClick);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [filterOpen]);
-
   // The whole catalog is already in memory, so typing filters it locally with
   // no request and no debounce.
 
@@ -2129,6 +2461,38 @@ export function GameCatalog({
     [trendingGames]
   );
 
+  // The home chart is "today" for real: only games the hub counted in the last
+  // 24 hours, ranked by those clicks. The hub only reports that count once its
+  // hourly buckets exist, so until then (and on a day with no plays at all) the
+  // chart falls back instead of showing an empty row: the all-time leaders when
+  // the hub answered, or the curated popular games when it did not.
+  const todayGames = React.useMemo(() => {
+    const available = games.filter(
+      (game) =>
+        !game.disabled &&
+        !hiddenGames[game.id] &&
+        !game.id.startsWith("tool-") &&
+        !matchesCategory(game, "tools")
+    );
+    const recent = available
+      .filter((game) => (game.recentClicks || 0) > 0)
+      .sort((a, b) => (b.recentClicks || 0) - (a.recentClicks || 0))
+      .slice(0, 10);
+    if (recent.length > 0) return recent;
+    const ranked = [...available].sort((a, b) => totalPlays(b) - totalPlays(a));
+    if (ranked.length > 0 && totalPlays(ranked[0]) > 0) return ranked.slice(0, 10);
+    const byId = new Map(available.map((game) => [game.id, game]));
+    const curated = QUALITY_GAME_IDS.map((id) => byId.get(id)).filter(
+      (game): game is GameItem => !!game
+    );
+    return (curated.length > 0 ? curated : ranked).slice(0, 10);
+  }, [games, hiddenGames]);
+  // The heading only promises "today" when the hub really counted today.
+  const todayGamesAreRecent = React.useMemo(
+    () => todayGames.some((game) => (game.recentClicks || 0) > 0),
+    [todayGames]
+  );
+
   const filteredGames = React.useMemo(() => {
     const trimmedQuery = searchQuery.trim();
     let list = games;
@@ -2141,8 +2505,6 @@ export function GameCatalog({
       list = list.filter((game) => recentIds.has(game.id));
     } else if (selectedCategory === "editors") {
       list = list.filter((game) => isEditorPick(game));
-    } else if (selectedCategory === "verified") {
-      list = list.filter((game) => verifiedIds.has(game.id) || !!game.verified);
     } else if (selectedCategory === "hidden") {
       list = list.filter((game) => !!hiddenGames[game.id]);
     } else if (selectedCategory === "trending") {
@@ -2153,9 +2515,6 @@ export function GameCatalog({
       list = list.filter((game) => blockedIds.has(game.id));
     } else if (selectedCategory === OFFLINE_CATEGORY) {
       list = list.filter((game) => offlinePackIds.has(game.id));
-    } else if (selectedCategory === "mobile") {
-      // Only the games whose GameMonetize feed entry is built for phones.
-      list = list.filter((game) => !!game.mobile);
     } else if (selectedCategory !== "all") {
       list = list.filter((game) => matchesCategory(game, selectedCategory));
     }
@@ -2270,13 +2629,14 @@ export function GameCatalog({
   // Advance on its own, but not while the reader is hovering or tabbing through
   // the card, and never when the OS asks for reduced motion.
   React.useEffect(() => {
-    if (heroGames.length < 2 || heroPaused) return;
+    // A running game covers the catalog, so the carousel has nothing to show.
+    if (heroGames.length < 2 || heroPaused || launcherGame) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => {
       setHeroIndex((index) => (index + 1) % heroGames.length);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [heroGames.length, heroPaused, heroCycle]);
+  }, [heroGames.length, heroPaused, heroCycle, launcherGame]);
 
   const selectHeroGame = (index: number) => {
     setHeroIndex(index);
@@ -2348,17 +2708,6 @@ export function GameCatalog({
   }, [games, recentIds, hiddenGames]);
 
   const searching = searchQuery.trim().length > 0;
-  const tagCounts: Record<TagFilterId, number> = React.useMemo(
-    () => ({
-      editors: games.filter((game) => isEditorPick(game)).length,
-      verified: games.filter((game) => verifiedIds.has(game.id) || !!game.verified).length,
-      hidden: Object.keys(hiddenGames).length,
-      buggy: games.filter((game) => buggyIds.has(game.id) || !!game.errorBug).length,
-      blocked: blockedIds.size,
-      mobile: games.filter((game) => !!game.mobile).length,
-    }),
-    [games, verifiedIds, buggyIds, blockedIds, hiddenGames, isEditorPick]
-  );
 
   const isFiltered = searching || selectedCategory !== "all";
 
@@ -2407,11 +2756,12 @@ export function GameCatalog({
       .map(({ game }) => game);
   }, [playableGames]);
 
-  const freshGames = React.useMemo(() => {
+  const freshReleases = React.useMemo(() => {
     const byId = new Map(playableGames.map((game) => [game.id, game]));
-    return FRESH_GAME_IDS.map((id) => byId.get(id)).filter(
-      (game): game is GameItem => !!game
-    );
+    return FRESH_RELEASES.map((release) => {
+      const game = byId.get(release.id);
+      return game ? { game, date: release.date } : null;
+    }).filter((entry): entry is { game: GameItem; date: string } => !!entry);
   }, [playableGames]);
 
   const genreShelves = React.useMemo(() => {
@@ -2451,7 +2801,7 @@ export function GameCatalog({
       blockedEmoji={blockedEmoji}
       plays={totalPlays(game)}
       searchQuery={searchQuery}
-      onPlay={launchGame}
+      onPlay={playGame}
       onToggleFavorite={toggleFavorite}
       onRestoreHidden={restoreGame}
     />
@@ -2461,10 +2811,7 @@ export function GameCatalog({
     <div className="solid-3d-panel flex min-h-0 flex-1 flex-col overflow-hidden">
       {/* Catalog top controls with search and category filters */}
       <div className="flex shrink-0 flex-col gap-2 border-b border-white/[0.06] p-2.5 sm:gap-2.5 sm:p-4">
-        <div
-          data-tour-target="game-categories"
-          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
-        >
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto sm:overflow-visible">
             <h2
               aria-live="polite"
@@ -2487,130 +2834,6 @@ export function GameCatalog({
                 </span>
               )}
             </h2>
-          </div>
-          <div className="flex min-w-0 items-center gap-1.5">
-            <div className="relative shrink-0" ref={filterRef}>
-              <button
-                ref={filterButtonRef}
-                type="button"
-                aria-haspopup="menu"
-                aria-expanded={filterOpen}
-                aria-label={`Sort & filter games: ${
-                  TAG_FILTERS.find((tag) => tag.id === selectedCategory)?.label ??
-                  SORT_OPTIONS.find((option) => option.id === sortOption)?.label ??
-                  "Most played"
-                }`}
-                onClick={() => setFilterOpen((open) => !open)}
-                style={CHIP_STYLE}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium transition-colors ${
-                  sortOption !== DEFAULT_SORT || TAG_FILTERS.some((tag) => tag.id === selectedCategory)
-                    ? "bg-white/[0.12] text-white"
-                    : "text-zinc-300 hover:bg-white/[0.08] hover:text-white"
-                }`}
-              >
-                <SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">
-                  {TAG_FILTERS.find((tag) => tag.id === selectedCategory)?.label ??
-                    SORT_OPTIONS.find((option) => option.id === sortOption)?.label ??
-                    "Most played"}
-                </span>
-              </button>
-              {filterOpen && (
-                <div
-                  ref={filterMenuRef}
-                  role="menu"
-                  aria-label="Sort and filter games"
-                  onKeyDown={handleFilterMenuKeyDown}
-                  className="absolute right-0 top-full z-30 mt-2 min-w-48 overflow-hidden rounded-xl border border-white/[0.08] bg-[#1d1d1d] p-1.5 shadow-2xl"
-                >
-                  <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-                    Sort by
-                  </div>
-                  {SORT_OPTIONS.map((option) => {
-                    const active = sortOption === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={active}
-                        onClick={() => {
-                          setSortOption(option.id);
-                          setFilterOpen(false);
-                          filterButtonRef.current?.focus();
-                        }}
-                        className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 text-left text-xs text-zinc-200 transition-colors hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-                      >
-                        <span>{option.label}</span>
-                        {active && <Check aria-hidden="true" className="h-3.5 w-3.5 text-amber-300" />}
-                      </button>
-                    );
-                  })}
-
-                  <div className="my-1 border-t border-white/[0.08]" />
-
-                  <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-                    Tag filters
-                  </div>
-                  {TAG_FILTERS.map((tag) => {
-                    const active = selectedCategory === tag.id;
-                    const count = tagCounts[tag.id];
-                    return (
-                      <button
-                        key={tag.id}
-                        type="button"
-                        role="menuitemcheckbox"
-                        aria-checked={active}
-                        onClick={() => {
-                          onSelectCategory(selectedCategory === tag.id ? "all" : tag.id);
-                          setFilterOpen(false);
-                          filterButtonRef.current?.focus();
-                        }}
-                        className={`flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${
-                          active ? "text-amber-300 font-medium" : "text-zinc-200"
-                        }`}
-                      >
-                        <span className="flex items-center gap-1.5">
-                          <tag.icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
-                          <span>{tag.label}</span>
-                          {count > 0 && (
-                            <span className="rounded-full bg-white/[0.08] px-1.5 py-0.5 text-[11px] font-mono text-zinc-400">
-                              {count}
-                            </span>
-                          )}
-                        </span>
-                        {active && <Check aria-hidden="true" className="h-3.5 w-3.5 text-amber-300" />}
-                      </button>
-                    );
-                  })}
-
-                  <div className="my-1 border-t border-white/[0.08]" />
-
-                  <div className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-                    Checks
-                  </div>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setFilterOpen(false);
-                      startBlockedCheck();
-                    }}
-                    className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 text-left text-xs text-zinc-200 transition-colors hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5 text-amber-300" />
-                      <span>Run Blocked Check</span>
-                    </span>
-                    <span className="font-mono text-[11px] tabular-nums text-zinc-500">
-                      {blockedCheck.running
-                        ? `${blockedCheck.checked}/${blockedCheck.total}`
-                        : games.length}
-                    </span>
-                  </button>
-                </div>
-              )}
-            </div>
           </div>
         </div>
       </div>
@@ -2796,55 +3019,24 @@ export function GameCatalog({
             </section>
           )}
 
-          <div
-            aria-label="Advertisement"
-            style={{
-              borderRadius: 12,
-              background: "rgba(255, 255, 255, 0.015)",
-              boxShadow: "inset 0 0 0 1px rgba(255, 255, 255, 0.03)",
-            }}
-            className={`flex-col gap-1.5 px-2.5 py-2 ${adSpotHidden ? "hidden" : "flex"}`}
-          >
-            <div className="flex items-center gap-2">
-              <span className="shrink-0 text-[11px] font-medium text-zinc-400">Ad</span>
-              <span aria-hidden="true" className="h-px flex-1 bg-white/[0.06]" />
-              <a
-                href="mailto:hello@base31.org?subject=Ad%20space%20on%20math_games"
-                className="shrink-0 text-[11px] text-zinc-400 underline decoration-white/10 underline-offset-2 transition-colors hover:text-zinc-300"
-              >
-                Advertise
-              </a>
-              <button
-                type="button"
-                onClick={dismissAdSpot}
-                aria-label="Close ad"
-                title="Close ad (comes back in 30s)"
-                className="-mr-1 flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/10 hover:text-zinc-200"
-              >
-                <X aria-hidden="true" className="h-3 w-3" />
-              </button>
-            </div>
-            {/* Three ads, three equal columns, on every screen size. */}
-            <AdRow slots={CATALOG_AD_SLOTS} />
-          </div>
+          <SponsoredLink className="px-1" />
 
-          {!isFiltered && trendingGames.length > 0 && (
-            <TopTenChart games={trendingGames} onLaunch={launchGame} />
+          {!isFiltered && (
+            <TopTenChart
+              games={todayGames}
+              onLaunch={launchGame}
+              title={todayGamesAreRecent ? "Top 10 today" : "Top 10 all time"}
+              badge={todayGamesAreRecent ? "Past 24 hours" : "Most played"}
+            />
           )}
 
           {selectedCategory === "trending" && !searching && trendingGames.length > 0 && (
-            <TopTenChart games={trendingGames} onLaunch={launchGame} />
-          )}
-
-          {!isFiltered && freshGames.length > 0 && (
-            <GameRail
-              id="fresh"
-              title={CATEGORY_NAMES.fresh}
-              icon={CATEGORY_ICONS.fresh}
-              total={freshGames.length}
-              games={freshGames}
-              onSeeAll={() => seeAllCategory("fresh")}
-              renderGame={(game) => renderGameCard(game, "rail")}
+            <TopTenChart
+              games={trendingGames}
+              onLaunch={launchGame}
+              title="Top 10 all time"
+              badge="Most played"
+              allTime
             />
           )}
 
@@ -2855,15 +3047,39 @@ export function GameCatalog({
               icon={CATEGORY_ICONS.quality}
               total={qualityGames.length}
               games={qualityGames}
+              rows={4}
               onSeeAll={() => seeAllCategory("quality")}
               renderGame={(game) => renderGameCard(game, "rail")}
             />
           )}
 
+          {!isFiltered && freshReleases.length > 0 && (
+            <FreshReleasesRail
+              releases={freshReleases}
+              onSeeAll={() => seeAllCategory("fresh")}
+              onLaunch={launchGame}
+            />
+          )}
+
+          {!isFiltered && <MathClassToolsSection />}
+
+          {!isFiltered && <BroGamesSection games={playableGames} onLaunch={launchGame} />}
+
+          {/* The Moto X3M row sits right above Driving. When Driving has too few
+              games for a shelf of its own, the row leads the genre shelves. */}
+          {!isFiltered &&
+            genreShelves.length > 0 &&
+            !genreShelves.some((shelf) => shelf.id === "driving") && (
+              <MotoX3MSection games={playableGames} onLaunch={launchGame} />
+            )}
+
           {!isFiltered && genreShelves.length > 0 && (
             <div className="flex flex-col gap-8">
               {genreShelves.map((shelf, index) => (
                 <React.Fragment key={shelf.id}>
+                  {shelf.id === "driving" && (
+                    <MotoX3MSection games={playableGames} onLaunch={launchGame} />
+                  )}
                   <GameRail
                     id={shelf.id}
                     title={shelf.title}
@@ -2873,10 +3089,6 @@ export function GameCatalog({
                     onSeeAll={() => seeAllCategory(shelf.id)}
                     renderGame={(game) => renderGameCard(game, "rail")}
                   />
-                  {/* The larger ad follows the third shelf on the home view, and
-                      a second one further down so the page carries more ads. */}
-                  {(index === Math.min(2, genreShelves.length - 1) || index === 6) &&
-                    lowerAdVisible && <CatalogNativeAd hidden={adSpotHidden} />}
                 </React.Fragment>
               ))}
             </div>
@@ -2892,31 +3104,10 @@ export function GameCatalog({
                 <LayoutGrid aria-hidden="true" className="h-3.5 w-3.5" />
                 Browse all {playableGames.length} games
               </button>
-              {/* The network's other unblocked sites, right under Browse all. */}
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <a
-                  href="https://watch.benlaunches.icu"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/20 bg-amber-400/[0.08] px-3 py-1.5 text-[11px] font-semibold text-amber-200 transition-colors hover:border-amber-300/35 hover:bg-amber-400/[0.14] hover:text-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
-                >
-                  <Film aria-hidden="true" className="h-3.5 w-3.5" />
-                  Unblocked movies
-                  <ExternalLink aria-hidden="true" className="h-3 w-3 text-amber-300/70" />
-                </a>
-                <a
-                  href="https://chat.mathclass.uk"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-sky-300/20 bg-sky-400/[0.08] px-3 py-1.5 text-[11px] font-semibold text-sky-200 transition-colors hover:border-sky-300/35 hover:bg-sky-400/[0.14] hover:text-sky-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
-                >
-                  <MessageCircle aria-hidden="true" className="h-3.5 w-3.5" />
-                  Unblocked chat
-                  <ExternalLink aria-hidden="true" className="h-3 w-3 text-sky-300/70" />
-                </a>
-              </div>
             </div>
           )}
+
+          {!isFiltered && <SeoContent games={games} onOpenGame={(game) => launchGame(game)} />}
 
           {playableGames.length > 0 && (isFiltered || showAllGames) && (
             <section
@@ -2945,11 +3136,6 @@ export function GameCatalog({
               <div className={cardLayout === "mosaic" ? MOSAIC_GRID_CLASS : CLASSIC_GRID_CLASS}>
               {sortedPlayableGames.slice(0, allGamesLimit).map((game, index) => (
                 <React.Fragment key={game.id}>
-                  {/* The larger ad waits until a few rows of games have gone by,
-                      and only exists on the unfiltered home view. */}
-                  {index === 12 && lowerAdVisible && !isFiltered && (
-                    <CatalogNativeAd hidden={adSpotHidden} />
-                  )}
                   {renderGameCard(game)}
                 </React.Fragment>
               ))}
@@ -3034,8 +3220,6 @@ export function GameCatalog({
               </button>
             </div>
           )}
-
-          {!isFiltered && <SeoContent games={games} onOpenGame={(game) => launchGame(game)} />}
         </div>
       </div>
 
@@ -3115,6 +3299,7 @@ export function GameCatalog({
                   onClick={() => {
                     setLauncherLoaded(false);
                     setLauncherSlow(false);
+                    launcherReloadedRef.current = false;
                     setLauncherNonce((value) => value + 1);
                   }}
                   aria-label="Reload game"
@@ -3123,7 +3308,6 @@ export function GameCatalog({
                 >
                   <RotateCcw aria-hidden="true" className="h-4 w-4" />
                 </button>
-                <PanicButton />
                 <a
                   href={launcherGame.url}
                   target="_blank"
@@ -3272,162 +3456,6 @@ export function GameCatalog({
           )
         : null}
 
-      {blockedCheckOpen && typeof document !== "undefined"
-        ? createPortal(
-            <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-2 sm:p-4">
-              <div
-                ref={blockedCheckPanelRef}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="blocked-check-heading"
-                tabIndex={-1}
-                className="solid-3d-panel flex max-h-full w-full max-w-3xl flex-col overflow-hidden outline-none"
-              >
-                <div className="flex shrink-0 flex-wrap items-start gap-2 border-b border-white/[0.08] p-3">
-                  <div className="min-w-0 flex-1">
-                    <h3
-                      id="blocked-check-heading"
-                      className="flex items-center gap-1.5 text-sm font-semibold text-zinc-100"
-                    >
-                      <ShieldCheck aria-hidden="true" className="h-4 w-4 text-amber-300" />
-                      Run Blocked Check
-                    </h3>
-                    <p
-                      role="status"
-                      aria-live="polite"
-                      className="mt-0.5 text-[11px] leading-relaxed text-zinc-400"
-                    >
-                      {blockedCheck.running
-                        ? `Checking ${blockedCheck.checked} of ${blockedCheck.total} games…`
-                        : blockedCheck.total > 0
-                          ? `${blockedCheck.checked} of ${blockedCheck.total} checked — ${blockedCheck.unblocked.length} unblocked, ${blockedCheck.blocked.length} blocked`
-                          : "The catalog has not loaded yet."}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={blockedCheck.running ? stopBlockedCheck : startBlockedCheck}
-                    className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold transition-colors ${
-                      blockedCheck.running
-                        ? "bg-white/[0.1] text-zinc-200 hover:bg-white/[0.16]"
-                        : "bg-white text-zinc-950 hover:bg-zinc-100"
-                    }`}
-                  >
-                    {blockedCheck.running ? "Stop" : "Check again"}
-                  </button>
-                  <button
-                    ref={blockedCheckCloseRef}
-                    type="button"
-                    onClick={closeBlockedCheck}
-                    aria-label="Close blocked check"
-                    className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white"
-                  >
-                    <X aria-hidden="true" className="h-4 w-4" />
-                  </button>
-                </div>
-
-                {blockedCheck.total > 0 && (
-                  <div className="h-1 shrink-0 bg-white/[0.06]">
-                    <div
-                      className="h-full bg-emerald-400/70 transition-[width] duration-200"
-                      style={{ width: `${Math.round((blockedCheck.checked / blockedCheck.total) * 100)}%` }}
-                    />
-                  </div>
-                )}
-
-                <div className="min-h-0 flex-1 overflow-y-auto p-3">
-                  <div className="flex flex-col gap-8">
-                    <section aria-labelledby="blocked-check-unblocked-heading">
-                      <div className="flex items-center gap-2">
-                        <h4
-                          id="blocked-check-unblocked-heading"
-                          className="text-xs font-semibold text-amber-300"
-                        >
-                          Unblocked
-                        </h4>
-                        <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
-                        <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
-                          {blockedCheckGroups.unblocked.length}
-                        </span>
-                      </div>
-                      <div className="mt-2 flex flex-col gap-1.5">
-                        {blockedCheckGroups.unblocked.length === 0 ? (
-                          <p className="text-[11px] text-zinc-500">
-                            {blockedCheck.running ? "Still checking…" : "No game loaded."}
-                          </p>
-                        ) : (
-                          blockedCheckGroups.unblocked.map((game) => (
-                            <BlockedCheckRow
-                              key={game.id}
-                              game={game}
-                              status="unblocked"
-                              onPlay={(item, event) => {
-                                closeBlockedCheck();
-                                launchGame(item, event);
-                              }}
-                            />
-                          ))
-                        )}
-                      </div>
-                    </section>
-
-                    <section aria-labelledby="blocked-check-blocked-heading">
-                      <div className="flex items-center gap-2">
-                        <h4
-                          id="blocked-check-blocked-heading"
-                          className="flex items-center gap-1.5 text-xs font-semibold text-red-300"
-                        >
-                          <WifiOff aria-hidden="true" className="h-3.5 w-3.5" />
-                          Blocked
-                        </h4>
-                        <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
-                        <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
-                          {blockedCheckGroups.blocked.length}
-                        </span>
-                      </div>
-                      <div className="mt-2 flex flex-col gap-1.5">
-                        {blockedCheckGroups.blocked.length === 0 ? (
-                          <p className="text-[11px] text-zinc-500">
-                            {blockedCheck.running ? "None so far." : "Every game loaded."}
-                          </p>
-                        ) : (
-                          blockedCheckGroups.blocked.map((game) => (
-                            <BlockedCheckRow
-                              key={game.id}
-                              game={game}
-                              status="blocked"
-                              onPlay={(item, event) => {
-                                closeBlockedCheck();
-                                launchGame(item, event);
-                              }}
-                            />
-                          ))
-                        )}
-                      </div>
-                    </section>
-                  </div>
-                </div>
-
-                <p className="shrink-0 border-t border-white/[0.08] px-3 py-2 text-[11px] leading-relaxed text-zinc-500">
-                  Each game is loaded once in an invisible frame. “Blocked” means the frame did not
-                  load, so a network filter — or a site that refuses to be embedded — shows up here.
-                </p>
-              </div>
-            </div>,
-            document.body
-          )
-        : null}
-
-      {pendingLaunch && typeof document !== "undefined"
-        ? createPortal(
-            <GameLaunchAd
-              game={pendingLaunch}
-              onComplete={completePendingLaunch}
-              onCancel={cancelPendingLaunch}
-            />,
-            document.body
-          )
-        : null}
     </div>
   );
 }

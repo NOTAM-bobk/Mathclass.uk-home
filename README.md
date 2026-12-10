@@ -98,6 +98,7 @@ npm run build
 ```
 
 - **Cloudflare (complete copy):** `npx wrangler deploy`. The Worker serves the repo's static assets, including `games/`, `0.5.0/` and `covers/`; set `GIPHY_API_KEY` as a Worker secret if you want to override the built-in fallback (`npx wrangler secret put GIPHY_API_KEY`). See [what the Cloudflare Worker does](#what-the-cloudflare-worker-does).
+- **poly2 mirror (automatic):** `.github/workflows/deploy-poly2.yml` deploys every push to `main` to the `math-class` Worker in the `mathclass:netowrk` account, which serves `poly2.benlaunches.icu`. Add one repository secret, `CLOUDFLARE_API_TOKEN` (Account → Workers Scripts: Edit); the account ID, Worker name and mirror URL are built in. Without the secret the job tests, builds and skips the deploy, so forks need no setup.
 - **Vercel:** import the fork with the committed `vercel.json`. Covers, icons, lazy chunks and PolyTrack ship with the deployment; the large `games/` folder stays in `.vercelignore` to fit Vercel's deployment size limit, so Cloudflare serves that part of the catalogue.
 - **Netlify / Render (static front end):** the committed `netlify.toml` or `render.yaml` sets the build command, publish directory, SPA fallback and `/api/*` proxy. Use a Node 18+ build image; no extra build flags are needed. The proxy points at `https://games.mathclass.uk`; change that host in the config file if you deploy your own backend.
 
@@ -124,9 +125,11 @@ Build scripts also accept optional, build-only variables such as `COVER_SCREENSH
 
 ## What the Cloudflare Worker does
 
-`wrangler.jsonc` deploys `worker.js` as the `mathclassgames` Worker, with the repository root as its static asset directory and `run_worker_first: true`. The Worker runs before the assets, handles HTML and API requests, then hands files back to the `ASSETS` binding. It is a full deployment, not a static mirror.
+`wrangler.jsonc` deploys `worker.js` as the `polytrack` Worker, with the repository root as its static asset directory. `run_worker_first` lists only `/api/*` and the site routes (`/`, `/games`, `/game/*`, `/settings`, `/bug`); every other file is answered by the asset store without running the Worker. It is a full deployment, not a static mirror.
 
-- **Static hosting:** serves `index.html`, the client bundle, covers, games and every other asset, including the SPA fallback for `/games`, `/game/*`, `/bug` and `/settings`.
+Only the listed routes count against the Workers request limit. A catalog page needs a few dozen files (covers, chunks, fonts, `catalog.json`), so running the Worker on all of them costs a few dozen requests per visit; with the list above a visit costs one. Keep new static files out of `run_worker_first`, and put `Cache-Control` for them in `_headers`, which Cloudflare applies to asset responses only.
+
+- **Site routes:** answers `/`, `/index.html`, `/games`, `/games/`, `/game/*`, `/settings`, `/bug` and the SPA fallback behind them. All other files, including the games, covers, fonts and chunks, come from the asset store.
 - **Per-domain HTML:** for the hostnames in `VERIFICATION_HOSTS`, rewrites the HTML response so BidVertiser sees only that domain's verification comment. The response is `no-store` because it depends on the hostname.
 - **Hub proxy:** forwards `/api/hub/*` to the D1-backed hub Worker at `https://polytrack-hub-api.sawyerbobk563.workers.dev`. That separate Worker owns chat, presence, page views, play counts, game clicks, bug reports, newsletter signups, game flags and the temporary checkout tables.
 - **Site APIs:** handles `/api/submissions`, `/api/gifs`, `/api/media/gifs`, `/api/media/gif`, `/api/media/ftg` and `/api/bidvertiser`. GIPHY and FreeToGame are served here directly, so the Worker does not depend on another deployment's origin.

@@ -30,8 +30,8 @@
     1. On Safari and every iPad/iPhone browser (all WebKit), the game is started
        on WebGL 1. Unity 2019's WebGL 2 renderer draws nothing on current
        WebKit, which left only the page's grey background showing.
-    2. The build is loaded through this site's /api/g/bl proxy when the mirror
-       has one, and straight from the upstream host when it does not.
+    2. The build files live with the site under /games/bitlife/, so the game
+       no longer depends on an outside mirror staying online.
   -->
   <style>
     html, body {
@@ -87,7 +87,10 @@
 
   <script>
   (function () {
-    var SOURCES = ["/api/g/bl/", "https://bitlife.benlaunches.icu/"];
+    // The build is hosted with the site under /games/bitlife/. The outside
+    // mirror it used to load from (bitlife.benlaunches.icu) was switched off,
+    // which left every visitor on the load error.
+    var SOURCES = ["/games/bitlife/"];
     var ua = navigator.userAgent || "";
     var params = new URLSearchParams(location.search);
 

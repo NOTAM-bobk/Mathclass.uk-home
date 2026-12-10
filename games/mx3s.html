@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no">
+<title>Moto X3M Spooky Land – Play Unblocked Online | mathclass.uk</title>
+    <!-- seo:game-meta:start -->
+<meta name="description" content="Play Moto X3M Spooky Land unblocked in your browser. A free driving game. Get behind the wheel in this free browser driving game — no download needed.">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <link rel="canonical" href="https://mathclass.uk/game/hf-moto-x3m-spooky">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="mathclass.uk">
+    <meta property="og:title" content="Moto X3M Spooky Land – Play Unblocked Online | mathclass.uk">
+    <meta property="og:description" content="Play Moto X3M Spooky Land unblocked in your browser. A free driving game. Get behind the wheel in this free browser driving game — no download needed.">
+    <meta property="og:url" content="https://mathclass.uk/game/hf-moto-x3m-spooky">
+    <meta property="og:image" content="https://mathclass.uk/covers/hf-moto-x3m-spooky.webp">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Moto X3M Spooky Land – Play Unblocked Online | mathclass.uk">
+    <meta name="twitter:description" content="Play Moto X3M Spooky Land unblocked in your browser. A free driving game. Get behind the wheel in this free browser driving game — no download needed.">
+    <meta name="twitter:image" content="https://mathclass.uk/covers/hf-moto-x3m-spooky.webp">
+<!-- seo:game-meta:end -->
+<!--
+  The Moto X3M Spooky Land build, streamed through this site's /api/mp proxy.
+
+  The upstream page has no #content or #orientation element, so the game
+  throws while booting and the start screen never answers. This page is the
+  game page itself, with those elements in place. <base> keeps the game's
+  relative asset and level paths pointing at the proxied folder.
+-->
+<base href="/api/mp/motox3m-spooky/">
+<link rel="stylesheet" href="assets/css/app.css" type="text/css">
+<style>
+  html, body { width: 100%; height: 100%; margin: 0; background: #000; overflow: hidden; }
+  #content { width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<div id="content"></div>
+<div id="orientation"></div>
+
+<script src="assets/lib/nape.min.js"></script>
+<script src="motox3m.min.js"></script>
+<!-- The engine bundles Phaser, so its plugins load after it. -->
+<script src="assets/lib/dragonBones.min.js"></script>
+<script src="assets/lib/phaser-super-storage.min.js"></script>
+<script src="assets/lib/phaser-cachebuster.min.js"></script>
+
+<script>
+(function() {
+  const PANIC_KEY = "polytrack_panic_url";
+  const DEFAULT_PANIC = "https://classroom.google.com";
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "]" && !e.metaKey && !e.ctrlKey) {
+      window.location.replace(localStorage.getItem(PANIC_KEY) || DEFAULT_PANIC);
+    }
+  });
+})();
+</script>
+</body>
+</html>

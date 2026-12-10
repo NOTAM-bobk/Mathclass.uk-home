@@ -1,0 +1,508 @@
+<!doctype html>
+<!--
+  GunSpin, the Miniplay Unity WebGL build, served entirely from this repo so the
+  game still boots on networks that block CDNs. The engine, the compressed data
+  and the wasm build live in games/gunspin/; the .unityweb files keep Unity's
+  gzip marker, which the loader detects and inflates in the browser.
+  Two loader quirks are handled: gunspin.json names its files without a path, so
+  UnityLoader finds them beside the manifest, and its wasm lookup no longer adds
+  a "Build/" folder that this site does not have.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<!-- Keeps the ad/portal scripts the original build pulls at runtime out of the page. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'self' 'unsafe-inline' data: blob:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data: blob:; connect-src 'self' data: blob: https:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'none';">
+<title>GunSpin – Play Unblocked Games Online | mathclass.uk</title>
+    <!-- seo:game-meta:start -->
+<meta name="description" content="Play GunSpin unblocked in your browser. A free action game. Spin the revolver, pick your moment and fire: every bullet pushes the gun further down the…">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <link rel="canonical" href="https://mathclass.uk/game/game-gunspin">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="mathclass.uk">
+    <meta property="og:title" content="GunSpin – Play Unblocked Games Online | mathclass.uk">
+    <meta property="og:description" content="Play GunSpin unblocked in your browser. A free action game. Spin the revolver, pick your moment and fire: every bullet pushes the gun further down the…">
+    <meta property="og:url" content="https://mathclass.uk/game/game-gunspin">
+    <meta property="og:image" content="https://mathclass.uk/covers/game-gunspin.webp">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="GunSpin – Play Unblocked Games Online | mathclass.uk">
+    <meta name="twitter:description" content="Play GunSpin unblocked in your browser. A free action game. Spin the revolver, pick your moment and fire: every bullet pushes the gun further down the…">
+    <meta name="twitter:image" content="https://mathclass.uk/covers/game-gunspin.webp">
+<!-- seo:game-meta:end -->
+<meta name="description" content="Spin the revolver, pick your moment and fire: GunSpin is a one-button physics shooter where every bullet pushes the gun further down the range.">
+<meta name="theme-color" content="#100b0e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23f0432a%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2213%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%225%22/%3E%3Cpath d=%22M32 19v13%22 stroke=%22%23fff%22 stroke-width=%225%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #f8f3f4;
+    --muted: #b7a6ad;
+    --hot: #ff5a3c;
+    --warm: #ffb347;
+    --surface: #171013;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: #0a0708; }
+  body {
+    color: var(--ink);
+    font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #stage {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(120% 90% at 50% 32%, #2c1a22 0%, #140d11 55%, #080607 100%);
+  }
+  #unityContainer {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #unityContainer canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    outline: none;
+    touch-action: none;
+    background: #231f20;
+  }
+
+  /* Boot screen: shown until Unity reports its assets are loaded. */
+  #boot {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    padding: clamp(1.25rem, 4vw, 2.5rem);
+    background:
+      radial-gradient(90% 70% at 50% 34%, rgba(255, 90, 60, 0.16) 0%, transparent 62%),
+      radial-gradient(120% 90% at 50% 110%, #241018 0%, transparent 70%),
+      #0c0809;
+    transition: opacity 0.45s ease, visibility 0.45s ease;
+  }
+  #boot.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+  #boot[hidden] { display: none; }
+
+  .panel { width: min(30rem, 100%); text-align: center; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.32rem 0.7rem;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--muted);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .badge i {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 999px;
+    background: var(--hot);
+    box-shadow: 0 0 0 3px rgba(255, 90, 60, 0.22);
+  }
+  h1 {
+    margin-top: 1.1rem;
+    font-size: clamp(2.6rem, 12vw, 4.2rem);
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: -0.035em;
+    line-height: 0.95;
+    text-transform: uppercase;
+    background: linear-gradient(96deg, #ffd27d 0%, #ff7a3d 46%, #ff2f5e 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 6px 24px rgba(255, 74, 60, 0.28));
+  }
+  .tagline {
+    margin-top: 0.7rem;
+    color: var(--muted);
+    font-size: clamp(0.85rem, 2.6vw, 0.95rem);
+    text-wrap: balance;
+  }
+
+  .progress-block { margin-top: 2rem; }
+  .track {
+    position: relative;
+    height: 0.5rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.09);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
+  }
+  #bar {
+    width: 0%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--warm), var(--hot) 70%, #ff2f5e);
+    box-shadow: 0 0 18px rgba(255, 90, 60, 0.55);
+    transition: width 0.25s ease-out;
+  }
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 0.65rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+  #pct { color: var(--ink); font-weight: 700; }
+
+  .tips {
+    margin-top: 1.8rem;
+    color: #8d7d84;
+    font-size: 0.72rem;
+    line-height: 1.7;
+  }
+  .tips kbd {
+    padding: 0.1rem 0.36rem;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-bottom-width: 2px;
+    border-radius: 0.3rem;
+    background: rgba(255, 255, 255, 0.07);
+    color: #e6dade;
+    font: inherit;
+    font-size: 0.68rem;
+  }
+
+  /* Load failure: replaces the progress block with something actionable. */
+  #fallback { margin-top: 1.8rem; text-align: left; }
+  #fallback[hidden] { display: none; }
+  .alert {
+    border: 1px solid rgba(255, 90, 60, 0.35);
+    border-radius: 0.9rem;
+    background: rgba(255, 90, 60, 0.08);
+    padding: 0.85rem 1rem;
+  }
+  .alert strong { display: block; font-size: 0.86rem; color: #ffd9cf; }
+  .alert p { margin-top: 0.3rem; color: #c8b3b8; font-size: 0.8rem; }
+  .alert p:empty { display: none; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.9rem; }
+  .actions button, .actions a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 2.5rem;
+    padding: 0.55rem 1.1rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.15s ease, background-color 0.15s ease;
+  }
+  .actions button:active, .actions a:active { transform: scale(0.97); }
+  .actions .primary { background: var(--ink); color: #17110f; }
+  .actions .primary:hover { background: #fff; }
+  .actions .ghost {
+    border-color: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--ink);
+  }
+  .actions .ghost:hover { background: rgba(255, 255, 255, 0.12); }
+  :focus-visible { outline: 2px solid #ffd27d; outline-offset: 3px; }
+
+  /* Fullscreen control, kept clear of the iOS home indicator. */
+  #fs {
+    position: fixed;
+    right: max(0.85rem, env(safe-area-inset-right));
+    bottom: max(0.85rem, env(safe-area-inset-bottom));
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.55rem 0.9rem;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 0.7rem;
+    background: rgba(14, 10, 12, 0.72);
+    backdrop-filter: blur(8px);
+    color: #f4ecef;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    opacity: 0.55;
+    transition: opacity 0.2s ease, background-color 0.2s ease;
+  }
+  #fs:hover, #fs:focus-visible { opacity: 1; background: rgba(34, 24, 29, 0.9); }
+  #fs[hidden] { display: none; }
+  #fs svg { width: 0.95rem; height: 0.95rem; }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #boot, #bar, .actions button, .actions a, #fs { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="unityContainer" role="application" aria-label="GunSpin game"></div>
+
+  <div id="boot">
+    <div class="panel">
+      <p class="badge"><i aria-hidden="true"></i> 3D browser game</p>
+      <h1>GunSpin</h1>
+      <p class="tagline">Spin the revolver, pick your moment, and fire — every shot pushes the gun further down the range.</p>
+
+      <div class="progress-block" id="progress-block">
+        <div class="track" role="progressbar" aria-labelledby="status" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="track">
+          <div id="bar"></div>
+        </div>
+        <div class="meta">
+          <span id="status" role="status" aria-live="polite">Loading game files…</span>
+          <span id="pct">0%</span>
+        </div>
+      </div>
+
+      <div id="fallback" hidden>
+        <div class="alert">
+          <strong id="fallback-title">The game could not start</strong>
+          <p id="fallback-detail"></p>
+        </div>
+        <div class="actions">
+          <button type="button" class="primary" id="retry">Try again</button>
+          <a class="ghost" href="/">Back to the hub</a>
+        </div>
+      </div>
+
+      <p class="tips" id="tips">
+        <kbd>F</kbd> toggles fullscreen. On phones, keep the screen upright and use one thumb.
+      </p>
+    </div>
+  </div>
+
+  <button id="fs" type="button" aria-label="Enter fullscreen" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
+    </svg>
+    <span>Fullscreen</span>
+  </button>
+</div>
+
+<script src="/games/gunspin/UnityLoader.js" onerror="window.gunspinFail&&window.gunspinFail('The game engine could not be downloaded','The engine file did not load from this site. Reload the page to try again.')"></script>
+<script>
+  (function () {
+    "use strict";
+
+    // The version in the query keeps a browser from reusing an older manifest
+    // after the game files change.
+    var MANIFEST = "/games/gunspin/gunspin.json?v=3";
+
+    var boot = document.getElementById("boot");
+    var bar = document.getElementById("bar");
+    var track = document.getElementById("track");
+    var pct = document.getElementById("pct");
+    var status = document.getElementById("status");
+    var progressBlock = document.getElementById("progress-block");
+    var fallback = document.getElementById("fallback");
+    var fallbackTitle = document.getElementById("fallback-title");
+    var fallbackDetail = document.getElementById("fallback-detail");
+    var tips = document.getElementById("tips");
+    var retry = document.getElementById("retry");
+    var fsButton = document.getElementById("fs");
+
+    var finished = false;
+    var slowTimer = null;
+    var stallTimer = null;
+
+    function hideBoot() {
+      if (finished) return;
+      finished = true;
+      window.clearTimeout(slowTimer);
+      window.clearTimeout(stallTimer);
+      boot.classList.add("gone");
+    }
+
+    function setProgress(value) {
+      var ratio = Math.max(0, Math.min(1, Number(value) || 0));
+      var percent = Math.round(ratio * 100);
+      bar.style.width = percent + "%";
+      pct.textContent = percent + "%";
+      track.setAttribute("aria-valuenow", String(percent));
+      if (ratio >= 0.999) {
+        status.textContent = "Starting…";
+        hideBoot();
+      } else if (ratio > 0) {
+        status.textContent = "Loading game files…";
+      }
+    }
+
+    function fail(title, detail) {
+      if (finished) return;
+      window.clearTimeout(slowTimer);
+      window.clearTimeout(stallTimer);
+      progressBlock.hidden = true;
+      tips.hidden = true;
+      fallbackTitle.textContent = title || "The game could not start";
+      fallbackDetail.textContent = detail || "";
+      fallback.hidden = false;
+    }
+    window.gunspinFail = fail;
+
+    function hasWebGl() {
+      try {
+        var canvas = document.createElement("canvas");
+        return !!(window.WebGLRenderingContext &&
+          (canvas.getContext("webgl") || canvas.getContext("experimental-webgl")));
+      } catch (error) {
+        return false;
+      }
+    }
+
+    retry.addEventListener("click", function () {
+      retry.disabled = true;
+      window.location.reload();
+    });
+
+    if (!hasWebGl()) {
+      fail("WebGL is turned off", "GunSpin renders in 3D and needs WebGL. Enable hardware acceleration or try another browser.");
+      return;
+    }
+    if (typeof window.UnityLoader === "undefined") {
+      fail("The game engine did not load", "The engine file did not load from this site. Reload the page to try again.");
+      return;
+    }
+
+    slowTimer = window.setTimeout(function () {
+      if (!finished) status.textContent = "Still loading — large game files on a slow connection…";
+    }, 12000);
+
+    stallTimer = window.setTimeout(function () {
+      // Only the download can stall. Once the files are in, Unity inflates them
+      // and starts the engine, and that work sends no progress for a while.
+      if (!finished && !(lastProgress >= 0.9)) {
+        fail("Loading is taking too long", "The 24 MB game download stalled. Reload to start it again.");
+      }
+    }, 90000);
+
+    /* A stalled download left the page on a black screen. If the bar does not
+       move for 45 seconds, load the page once more, then show the error. The
+       check stops once the download is done: inflating and starting a 24 MB
+       build is slow on a tablet and sends no progress at all. */
+    var lastProgress = 0;
+    var lastMove = Date.now();
+    var retried = false;
+    try {
+      retried = window.sessionStorage.getItem("gunspin_retry") === "1";
+    } catch (error) {
+      /* Private modes can refuse storage; the retry still runs. */
+    }
+    window.setInterval(function () {
+      if (finished) return;
+      if (lastProgress >= 0.9) return;
+      if (Date.now() - lastMove < 45000) return;
+      if (retried) {
+        fail("The game download stalled", "Reload the page to try again.");
+        return;
+      }
+      try {
+        window.sessionStorage.setItem("gunspin_retry", "1");
+      } catch (error) {
+        /* The retry still runs. */
+      }
+      window.location.reload();
+    }, 5000);
+
+    try {
+      window.gameInstance = window.UnityLoader.instantiate("unityContainer", MANIFEST, {
+        onProgress: function (instance, progress) {
+          if (progress > lastProgress) {
+            lastProgress = progress;
+            lastMove = Date.now();
+          }
+          setProgress(progress);
+        }
+      });
+    } catch (error) {
+      fail("The game failed to start", (error && error.message) || "An unexpected error stopped the loader.");
+    }
+
+    /* Fullscreen ------------------------------------------------------- */
+    var root = document.documentElement;
+    var requestFullscreen = root.requestFullscreen || root.webkitRequestFullscreen;
+    var exitFullscreen = document.exitFullscreen || document.webkitExitFullscreen;
+
+    if (!requestFullscreen || !exitFullscreen) {
+      fsButton.hidden = true;
+    } else {
+      var active = function () {
+        return document.fullscreenElement || document.webkitFullscreenElement || null;
+      };
+      var syncButton = function () {
+        var on = !!active();
+        fsButton.setAttribute("aria-pressed", on ? "true" : "false");
+        fsButton.setAttribute("aria-label", on ? "Exit fullscreen" : "Enter fullscreen");
+        fsButton.querySelector("span").textContent = on ? "Exit" : "Fullscreen";
+      };
+      var toggle = function () {
+        try {
+          if (active()) {
+            exitFullscreen.call(document);
+          } else {
+            var pending = requestFullscreen.call(root);
+            if (pending && typeof pending.catch === "function") pending.catch(function () {});
+          }
+        } catch (error) {
+          /* Some browsers refuse programmatic fullscreen; the button stays usable. */
+        }
+      };
+
+      fsButton.addEventListener("click", toggle);
+      document.addEventListener("fullscreenchange", syncButton);
+      document.addEventListener("webkitfullscreenchange", syncButton);
+      document.addEventListener("keydown", function (event) {
+        if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+        var target = event.target;
+        if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+        if (event.key === "f" || event.key === "F") {
+          event.preventDefault();
+          toggle();
+        }
+      });
+      syncButton();
+    }
+
+    /* Pause the audio when the hub tab or iframe is hidden. */
+    document.addEventListener("visibilitychange", function () {
+      var instance = window.gameInstance;
+      if (!instance) return;
+      try {
+        var audio = instance.Module && instance.Module.WebAudio;
+        if (audio && audio.audioContext) {
+          if (document.hidden) audio.audioContext.suspend();
+          else audio.audioContext.resume();
+        }
+      } catch (error) {
+        /* Audio unlocking is best effort. */
+      }
+    });
+  })();
+</script>
+</body>
+</html>

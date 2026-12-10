@@ -1,6 +1,6 @@
-// The sponsor's direct link. The game launch popup opens it every second time
-// the "Continue to <game>" button is used, so the visitor still gets the game
-// in the hub while the offer opens in its own tab.
+// The sponsor's direct link. The resume popup opens it on every second
+// "Continue to <game>" click, and the ad-free reward offers the same link, so
+// the visitor stays in the hub while the offer opens in its own tab.
 export const SPONSOR_OFFER_URL = "https://asiafilm.org/4/a4cde414575965d242593c10e8c5b999";
 
 const SPONSOR_OFFER_EVERY = 2;

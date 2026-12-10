@@ -47,18 +47,6 @@ export const FREETOGAME_GAMES: GameItem[] = [
     ]
   },
   {
-    "id": "ftg-crystal-saga-nova",
-    "name": "Crystal Saga Nova",
-    "url": "https://www.freetogame.com/open/crystal-saga-nova",
-    "description": "A free-to-play fantasy MMORPG playable on browsers.",
-    "tags": [
-      "MMORPG",
-      "Multiplayer",
-      "RPG",
-      "Browser"
-    ]
-  },
-  {
     "id": "ftg-forge-of-empires",
     "name": "Forge of Empires",
     "url": "https://www.freetogame.com/open/forge-of-empires",
@@ -215,18 +203,6 @@ export const FREETOGAME_GAMES: GameItem[] = [
     ]
   },
   {
-    "id": "ftg-naruto-online",
-    "name": "Naruto Online",
-    "url": "https://www.freetogame.com/open/naruto-online",
-    "description": "A free-to-play MMO based on the popular anime series and manga, developed by Bandai Namco Entertainment.",
-    "tags": [
-      "MMORPG",
-      "Multiplayer",
-      "RPG",
-      "Browser"
-    ]
-  },
-  {
     "id": "ftg-starbreak",
     "name": "Starbreak",
     "url": "https://www.freetogame.com/open/starbreak",
@@ -255,18 +231,6 @@ export const FREETOGAME_GAMES: GameItem[] = [
     "name": "League of Angels 2",
     "url": "https://www.freetogame.com/open/league-angels-2",
     "description": "A free to play browser MMORPG that captures all the beauty and elegance of its predecessor.",
-    "tags": [
-      "MMORPG",
-      "Multiplayer",
-      "RPG",
-      "Browser"
-    ]
-  },
-  {
-    "id": "ftg-one-piece-online-2",
-    "name": "One Piece Online 2",
-    "url": "https://www.freetogame.com/open/one-piece-online-2",
-    "description": "A free-to-play, browser-based 2D MMORPG based on the immensely popular One Piece franchise.",
     "tags": [
       "MMORPG",
       "Multiplayer",

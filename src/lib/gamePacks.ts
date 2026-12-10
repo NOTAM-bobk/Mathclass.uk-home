@@ -11,6 +11,8 @@ import { ensureWorker, formatBytes } from "./offlineCache";
 export interface GamePackFile {
   url: string;
   bytes: number;
+  // Another pack already downloaded this file (a game runtime, for example).
+  shared?: boolean;
 }
 
 export interface GamePack {
@@ -46,6 +48,69 @@ const CONCURRENCY = 4;
 
 let packsPromise: Promise<GamePack[]> | null = null;
 const listeners = new Set<(ids: string[]) => void>();
+
+interface RawPackFile {
+  url?: unknown;
+  bytes?: unknown;
+  shared?: unknown;
+}
+
+function toPackFile(file: RawPackFile): GamePackFile | null {
+  if (!file || typeof file.url !== "string") return null;
+  return {
+    url: file.url,
+    bytes: Number(file.bytes) || 0,
+    ...(file.shared ? { shared: true } : {}),
+  };
+}
+
+/**
+ * offline-packs.json keeps the files every pack shares (the Flash runtime, for
+ * example) in one top-level list, and each pack names the ones it needs.
+ * Folding them back in here gives the rest of the app one file list per pack,
+ * while the `shared` flag lets the downloader reuse a cached copy. A pack list
+ * cached by an older release is already folded and normalizes the same way.
+ */
+function normalizePacks(raw: unknown): GamePack[] {
+  if (!raw || typeof raw !== "object") return [];
+  const index = raw as { shared?: RawPackFile[]; packs?: unknown[] };
+  const sharedFiles = new Map<string, GamePackFile>();
+  if (Array.isArray(index.shared)) {
+    for (const file of index.shared) {
+      const packed = toPackFile(file);
+      if (packed) sharedFiles.set(packed.url, { ...packed, shared: true });
+    }
+  }
+  if (!Array.isArray(index.packs)) return [];
+  const packs: GamePack[] = [];
+  for (const entry of index.packs) {
+    if (!entry || typeof entry !== "object") continue;
+    const pack = entry as {
+      gameId?: unknown;
+      name?: unknown;
+      url?: unknown;
+      bytes?: unknown;
+      files?: RawPackFile[];
+      shared?: unknown;
+    };
+    if (typeof pack.gameId !== "string") continue;
+    const own = Array.isArray(pack.files)
+      ? pack.files.map(toPackFile).filter((file): file is GamePackFile => !!file)
+      : [];
+    const shared = (Array.isArray(pack.shared) ? pack.shared : [])
+      .filter((url): url is string => typeof url === "string")
+      .map((url) => sharedFiles.get(url))
+      .filter((file): file is GamePackFile => !!file);
+    packs.push({
+      gameId: pack.gameId,
+      name: typeof pack.name === "string" ? pack.name : "",
+      url: typeof pack.url === "string" ? pack.url : "",
+      bytes: Number(pack.bytes) || 0,
+      files: [...own, ...shared],
+    });
+  }
+  return packs;
+}
 
 function readDownloaded(): Record<string, DownloadedPack> {
   try {
@@ -123,7 +188,7 @@ export function loadGamePacks(): Promise<GamePack[]> {
         const response = await fetch(PACKS_URL, { headers: { Accept: "application/json" } });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
-        const packs = Array.isArray(data?.packs) ? (data.packs as GamePack[]) : [];
+        const packs = normalizePacks(data);
         try {
           localStorage.setItem(PACKS_CACHE_KEY, JSON.stringify(packs));
         } catch {}
@@ -132,7 +197,7 @@ export function loadGamePacks(): Promise<GamePack[]> {
         try {
           const raw = localStorage.getItem(PACKS_CACHE_KEY);
           const parsed = raw ? JSON.parse(raw) : null;
-          if (Array.isArray(parsed)) return parsed as GamePack[];
+          if (Array.isArray(parsed)) return normalizePacks({ packs: parsed });
         } catch {}
         throw error;
       }
@@ -165,6 +230,16 @@ async function primeHubShell(): Promise<void> {
 }
 
 async function cacheFile(file: GamePackFile): Promise<{ ok: boolean; bytes: number }> {
+  const request = new Request(new URL(file.url, window.location.origin).toString());
+  const cache = await caches.open(GAME_PACK_CACHE);
+  // A shared runtime is already in the pack cache after the first game that
+  // needed it, so a second Flash game reuses it instead of pulling its wasm
+  // again. The pack keeps the URL, so deleting the other game keeps it alive.
+  if (file.shared) {
+    try {
+      if (await cache.match(request)) return { ok: true, bytes: 0 };
+    } catch {}
+  }
   try {
     // The marker header tells the service worker to pass this through without
     // also storing it in the hub-shell cache.
@@ -174,8 +249,7 @@ async function cacheFile(file: GamePackFile): Promise<{ ok: boolean; bytes: numb
       headers: { "X-Polytrack-Pack": "1" },
     });
     if (!response.ok || response.status === 206) throw new Error(`HTTP ${response.status}`);
-    const cache = await caches.open(GAME_PACK_CACHE);
-    await cache.put(new Request(new URL(file.url, window.location.origin).toString()), response);
+    await cache.put(request, response);
     return { ok: true, bytes: Number(file.bytes) || 0 };
   } catch {
     return { ok: false, bytes: 0 };

@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.15";
+export const SITE_VERSION = "1.7.48";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,353 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.7.48",
+    date: "December 2026",
+    title: "OpenFront joins Some Popular Games, and the free-hour form works once",
+    changes: [
+      "OpenFront now sits in Some Popular Games.",
+      "Fixed stray merge text that showed at the top of the page.",
+      "The ad free form now locks after you send it once. It says you can't fill it out anymore instead of giving another free hour.",
+    ],
+  },
+  {
+    version: "1.7.47",
+    date: "December 2026",
+    title: "Every Moto X3M game loads, and a survey for a free hour",
+    changes: [
+      "Moto X3M 2, Pool Party and Spooky Land load again. Each one now opens from a clean page on this site instead of the publisher page.",
+      "Moto X3M 2 no longer stops after level 1. The finish screen asked a game service that was not on the page, and that call now gets an answer, so the next level opens.",
+      "Spooky Land loads its skeleton, menu and sound files again, so its menu appears instead of a black screen.",
+      "Every game in Some Popular Games was opened and checked. 1v1lol's own scripts load again, and Vex 5 left the shelf because its publisher page is missing a file. Chess takes its place.",
+      "A short feedback survey opens by itself on your second visit, and at most once a day. Send it and you get 1 hour ad free.",
+      "The survey has a clear X to close it, works on phones and iPads, and never opens again after you send it.",
+    ],
+  },
+  {
+    version: "1.7.46",
+    date: "December 2026",
+    title: "1v1lol keeps its own game address in the frame",
+    changes: [
+      "1v1lol now loads from the game Worker's own address. When this site runs on a mirror host that a school filter blocks, the game frame no longer uses that blocked host.",
+      "The game, its scripts and its build files all come from that address, so the game still starts in one click.",
+    ],
+  },
+  {
+    version: "1.7.45",
+    date: "December 2026",
+    title: "OpenFront world conquest, hosted here",
+    changes: [
+      "Added OpenFront: take over the map against AI nations, build cities, ports and silos, and form alliances.",
+      "Every file comes from this site, so the game has no outside servers, ads or trackers to get blocked.",
+      "Solo and the tutorial are included, with 13 maps: World, the continents, Britannia, Italia, Black Sea, Mars and Pangaea.",
+    ],
+  },
+  {
+    version: "1.7.44",
+    date: "December 2026",
+    title: "A short form earns one free ad free hour",
+    changes: [
+      "The Go ad free popup now has a third offer: fill in a short form and get 1 hour with no sponsored link and no resume popup.",
+      "The form opens in the same popup, and the hour starts by itself when you send the form.",
+      "This free hour counts toward the same three hours a day. When the three hours are used, the form offer says so until midnight.",
+    ],
+  },
+  {
+    version: "1.7.43",
+    date: "December 2026",
+    title: "1v1lol plays again, and three free ad free hours a day",
+    changes: [
+      "1v1lol loads again. Its address on this site no longer carries the word “unblocked”, so a school filter cannot block the game on that word. The game's own site keeps its address.",
+      "1v1lol is now in Some Popular Games.",
+      "The free ad free hours now stop at three a day. The count is saved in this browser and starts again at midnight.",
+    ],
+  },
+  {
+    version: "1.7.42",
+    date: "December 2026",
+    title: "A real 24 hour Top 10, and menus above the hero art",
+    changes: [
+      "Top 10 today now counts only plays from the last 24 hours. The hub keeps a count for every hour, and the chart adds up the last day.",
+      "A game played today can enter the chart even when it sits outside the all-time top 200.",
+      "The chart uses the fire symbol and a little larger text, and shows a short note until the first play of the day.",
+      "The header menus and the sort menu now draw above the hero cover art.",
+    ],
+  },
+  {
+    version: "1.7.41",
+    date: "December 2026",
+    title: "The Bro games take every file from this site",
+    changes: [
+      "Soccer Bros and Wrestle Bros now load their game files from this site instead of a CDN.",
+      "Their ad and tracking scripts are gone, and the pages no longer call themselves an official site.",
+      "The Bro cards say Play in the hub, because the games open there.",
+    ],
+  },
+  {
+    version: "1.7.40",
+    date: "December 2026",
+    title: "End an ad free hour early, and two more tools on the board",
+    changes: [
+      "The Go ad free popup now has an End ad free session button while the hour runs. Press it and the ads come back at once.",
+      "Math class tools has two more cards: Unblocked music and Unblocked images. Both are greyed out with no link until they open.",
+    ],
+  },
+  {
+    version: "1.7.39",
+    date: "December 2026",
+    title: "All five Bro games play in the hub",
+    changes: [
+      "Soccer Bros and Wrestle Bros join the hub, so all five Bro games are on this site.",
+      "Every Bro games card now opens the game in the hub launcher instead of the game's own site.",
+      "The cards keep their own art and say Play in the hub.",
+    ],
+  },
+  {
+    version: "1.7.38",
+    date: "December 2026",
+    title: "The Go ad free button is a solid primary button",
+    changes: [
+      "The header's Go ad free button now has a solid amber fill and a check icon in front of the label.",
+      "While the hour runs, the same button shows the time left.",
+    ],
+  },
+  {
+    version: "1.7.37",
+    date: "December 2026",
+    title: "Share moves into Settings, and the menus sit above the page",
+    changes: [
+      "Share this page now sits in the Settings menu in the header. The separate share button is gone.",
+      "The header menus now draw above the games, the hero and the chat panel instead of behind them.",
+    ],
+  },
+  {
+    version: "1.7.36",
+    date: "December 2026",
+    title: "Baseball Bros and Football Bros join the hub",
+    changes: [
+      "Baseball Bros is here: pitch, bat, dive, and steal bases in fast online baseball with franchise mode.",
+      "Football Bros is here: call the play, throw deep, and stiff-arm tacklers in fast online football with college teams.",
+      "Both games load from this site and show their own cover on the game card.",
+      "Both games are in Some Popular Games and lead Released this week.",
+    ],
+  },
+  {
+    version: "1.7.35",
+    date: "December 2026",
+    title: "Both ad-free offers open the sponsor, with a 5 second wait",
+    changes: [
+      "Both offers in the Go ad free popup now open asianfilm.org, the same link the resume popup uses.",
+      "You must wait 5 seconds between the two clicks. The second card shows the countdown.",
+      "The header button is now a quiet outline button. While the hour runs, it shows the time left in amber.",
+    ],
+  },
+  {
+    version: "1.7.34",
+    date: "December 2026",
+    title: "Three rows of popular games, and a Bro games row",
+    changes: [
+      "Some Popular Games now shows three rows of cards instead of two, so more of the hand-picked list is on screen at once.",
+      "A new Bro games series row sits under Math class tools. It has Basket Bros, Football Bros, Soccer Bros, Baseball Bros and Wrestle Bros.",
+      "Each Bro games card opens the game on its official site in a new tab, because those sites do not load inside another page.",
+    ],
+  },
+  {
+    version: "1.7.33",
+    date: "December 2026",
+    title: "Go ad free, one menu for the network sites, and a Yohoho cover",
+    changes: [
+      "A Go ad free button now sits in the header. Click two ads and you get 1 hour with no sponsored link and no resume popup.",
+      "The hour is saved in this browser, so a reload does not start it again.",
+      "The Go ad free popup also lists a $1 plan. It is greyed out until card payments open.",
+      "The Panic button and the notifications bell are gone from the header. The panic key still works, and Settings still sets where it goes.",
+      "The other math_class sites now sit in one menu in the header. Settings moved into the same bar.",
+      "YoHoHo.io now shows a cover on its game card.",
+    ],
+  },
+  {
+    version: "1.7.32",
+    date: "December 2026",
+    title: "GunSpin starts on an iPad, and a shorter filter menu",
+    changes: [
+      "GunSpin loads again, on an iPad and everywhere else. The game asked this site for its engine and WebAssembly files at the wrong addresses, so the download got an error page and a script error, and the game stopped.",
+      "The game now asks for the right files. A slow start after the download is also no longer treated as a stalled download, so the page stops reloading itself on a tablet.",
+      "The filter menu no longer has Verified and Mobile only, and the side menu no longer has Verified.",
+      "The filter menu no longer has Run Blocked Check.",
+    ],
+  },
+  {
+    version: "1.7.31",
+    date: "December 2026",
+    title: "GunSpin plays again, and a dated Released this week row",
+    changes: [
+      "GunSpin loads again instead of staying black. It now takes its game files straight from this site with a fresh link each time, and it tries one more load by itself when the download stops.",
+      "GunSpin is now in Some Popular Games.",
+      "Fireboy and Watergirl left Some Popular Games.",
+      "Released this week is now one sideways row like Top 10. Each card shows the day the game went live, then the game.",
+      "The row carries the hub week number beside its name.",
+    ],
+  },
+  {
+    version: "1.7.30",
+    date: "December 2026",
+    title: "Search on the left, a named site bar in the middle, and chat opens at the newest message",
+    changes: [
+      "The search bar now sits on the left of the top bar.",
+      "The site links sit in the middle as names in one joined bar. Click a name to open its addresses.",
+      "The first game shelf always starts at its first card, so sideways scrolling goes left to right.",
+      "The side navigation starts closed and follows the size of the screen, until you set it yourself.",
+      "Chat opens at the newest message, even when photos are still loading.",
+    ],
+  },
+  {
+    version: "1.7.29",
+    date: "December 2026",
+    title: "Two new tools, Super Liquid Soccer is back, and a game reload after an ad",
+    changes: [
+      "Math class tools has two more cards: YT unblocked and VMs. Both are greyed out with no link until they open.",
+      "The tool cards now sit in one row that scrolls sideways, so each card is left and right of the next one and none go on a second line.",
+      "Super Liquid Soccer is back in the catalog with its own cover art, on a mirror that loads.",
+      "When you come back to the hub from the sponsor tab that the game popup opens, the game frame loads again by itself. Before, it stayed blank until you refreshed the page.",
+    ],
+  },
+  {
+    version: "1.7.28",
+    date: "December 2026",
+    title: "Smoother games and Minecraft",
+    changes: [
+      "Minecraft draws one game pixel per screen pixel, which is up to 4 times less work per frame on Chromebooks and laptops with sharp screens.",
+      "Minecraft 1.8.8 starts with lighter settings on every device: render distance 4, no clouds, shadows or fancy graphics, and a 60 fps cap. You can raise any of them in the game's options.",
+      "Minecraft 1.8.8 and 1.12.2 load their game data as a separate file instead of one huge page, so they start faster and use less memory, and the 5 second countdown is gone.",
+      "While a game is open, the hub behind it stops drawing, so the game gets that power and memory.",
+      "Games are no longer copied into the browser's offline storage every time you play, which kept filling up memory and downloaded each game twice. Games you save for offline in Settings still work offline.",
+      "The game list redraws far less often while you browse.",
+    ],
+  },
+  {
+    version: "1.7.27",
+    date: "December 2026",
+    title: "Chat photos open on the page",
+    changes: [
+      "Click a photo in the chat and it opens in a viewer on the page, not in a new tab.",
+      "Click the dark edge of the viewer, press Escape or use the close button to go back to the chat.",
+      "Continue to the game and Resume to game still open the sponsor offer in a background tab, so the game stays on screen.",
+    ],
+  },
+  {
+    version: "1.7.26",
+    date: "December 2026",
+    title: "More room for Minecraft 1.8.8 on an iPad",
+    changes: [
+      "When you open the game from the hub on an iPad, the game now moves to the top of the tab first. The tab holds only the game instead of the whole hub and the game together, so a new singleplayer world has the memory it needs.",
+      "The game frame no longer uses a sandbox, so Safari gives the game the same photo, world storage and game server access it has on a page of its own.",
+      "The first visit on an iPad now sets a render distance of 2 chunks instead of 3, which is the smallest set of chunks the game keeps in memory.",
+      "The two big Minecraft files are no longer copied into the offline cache, so the browser keeps more memory free.",
+    ],
+  },
+  {
+    version: "1.7.25",
+    date: "December 2026",
+    title: "Minecraft 1.8.8 runs again on an iPad",
+    changes: [
+      "On an iPad, an iPhone or an iPod touch the game page now loads the JavaScript build of 1.8.8. The WebAssembly build crashed with \"Maximum call stack size exceeded\" when a singleplayer world started, because Safari gives WebAssembly a smaller call stack.",
+      "The game page still uses the faster WebAssembly build on every other device.",
+      "Both builds are EaglercraftX 1.8.8 on this site, so the worlds, options and play time saved in the browser are still there on either build.",
+    ],
+  },
+  {
+    version: "1.7.24",
+    date: "December 2026",
+    title: "Minecraft 1.8.8 (WASM) runs faster on an iPad",
+    changes: [
+      "The page now draws the game at a smaller pixel size on an iPad, so Safari has far fewer pixels to paint each frame.",
+      "The first visit on an iPad also sets lighter options in the game: render distance 3 chunks, framerate 60, particles minimal, and clouds, entity shadows and mipmaps off.",
+      "Only those options change. Your worlds, keys, skin and sound settings stay as they are, and the page never changes your choices again after the first visit.",
+      "The loading screen links to the JavaScript build for a device that is still slow.",
+    ],
+  },
+  {
+    version: "1.7.23",
+    date: "December 2026",
+    title: "Minecraft 1.8.8 (WASM) leads the hero and the popular shelf",
+    changes: [
+      "Minecraft 1.8.8 (WASM) is the first card in the hero carousel and the first card on Some Popular Games.",
+      "The game now carries a Mobile tag in the catalog, so it also shows under the Mobile only filter.",
+      "Its page saves how long you have played on this device in the browser, and the game keeps your worlds in the same browser storage.",
+    ],
+  },
+  {
+    version: "1.7.22",
+    date: "December 2026",
+    title: "Minecraft 1.8.8 joins on WebAssembly",
+    changes: [
+      "Minecraft 1.8.8 (WASM) is on the hub: the EaglercraftX 1.8.8 client compiled to WebAssembly, so it starts faster and holds a smoother frame rate than the JavaScript build.",
+      "It keeps singleplayer worlds and multiplayer servers, and the whole client loads from this site, about 17 MB the first time.",
+      "The WebAssembly build needs a browser with WebAssembly GC: Chrome 119 or newer, Firefox 120 or newer, or Safari 18 or newer. The JavaScript build stays in the catalog for older browsers.",
+    ],
+  },
+  {
+    version: "1.7.21",
+    date: "December 2026",
+    title: "Fewer hub requests for the online count and the visits chip",
+    changes: [
+      "The online count now follows the hub's own window instead of a fixed minute, so a tab sends one heartbeat every few minutes and stays counted.",
+      "One tab per browser sends the heartbeat now. Other open tabs share its number and send nothing.",
+      "The visits chip reads the total once an hour instead of every fifteen minutes, and scrolling it off screen and back no longer reads it again.",
+    ],
+  },
+  {
+    version: "1.7.20",
+    date: "December 2026",
+    title: "Solid chat buttons, and fewer chat requests",
+    changes: [
+      "The GIF and emoji buttons are solid blocks of colour now, like the Bug button, so they read as buttons.",
+      "The chat asks the Worker for fewer messages: opening the panel reads the log once instead of twice, and the notification feed shares that same read.",
+      "Scrolling up or changing your name no longer reads the whole log again.",
+    ],
+  },
+  {
+    version: "1.7.19",
+    date: "December 2026",
+    title: "Chat times follow your clock, brighter chat buttons, and no first-visit tour",
+    changes: [
+      "Chat timestamps now show the time on your own device, not the hub's clock.",
+      "The GIF button is violet and the emoji button is amber, so each one stands out from the message bar.",
+      "The first-visit walkthrough is gone, so the hub opens straight to the games.",
+    ],
+  },
+  {
+    version: "1.7.18",
+    date: "December 2026",
+    title: "Tools side by side, Yohoho on the popular shelf, and a lighter page",
+    changes: [
+      "The math class tools now sit two and three across instead of one under the other, so the whole row is on screen at once.",
+      "YoHoHo.io joins Some Popular Games.",
+      "Play stats count only while the tab is on screen, so a tab left in the background no longer adds time.",
+      "The hub asks the Worker for fewer numbers: a game click no longer reads the whole stats table again, and the play counts are cached for five minutes.",
+    ],
+  },
+  {
+    version: "1.7.17",
+    date: "December 2026",
+    title: "Dead embeds are gone, and the last troll games leave",
+    changes: [
+      "Eight games whose pages stopped loading are out of the catalog: Edgenotfound and Geoneondash answer 404, Chat and HexGL point at dead subdomains, Cut the Rope, Slope and Super Liquid Soccer return \"deployment disabled\" from their mirrors, and Rally Art's host rejects the page.",
+      "Ten more unplayed imports are out: the Robux and Roblox Hero City clickers, the troll platformers Trust Issues, I Get You, Trick Paws, Sneaky Spikes and Hazard Pay, Scary Granny, plus Naruto Online and One Piece Online 2.",
+      "The automated game check now scans the working mirror, and embeds that only fail a bot challenge are left in place.",
+    ],
+  },
+  {
+    version: "1.7.16",
+    date: "December 2026",
+    title: "The catalog drops its unplayed filler",
+    changes: [
+      "68 games with no plays on record are out of the catalog: unplayed FreezeNova imports, brainrot and Skibidi knockoffs, 2048 reskins, borrowed-IP fan games and Backrooms clones.",
+      "Each one stays in its source feed, so any of them can come back in a later release.",
+      "Search, the shelves and the random pick no longer surface the removed games.",
+      "The rotating referral pop-up and the automatic install banner no longer appear when the hub loads.",
+    ],
+  },
   {
     version: "1.7.15",
     date: "December 2026",

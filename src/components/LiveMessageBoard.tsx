@@ -1,4 +1,5 @@
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { Send, Radio, RefreshCw, AlertTriangle, ArrowDown, Sparkles, X, ImagePlus, Loader2, Smile, Bug } from "lucide-react";
 import {
   HubMessage,
@@ -14,12 +15,13 @@ import { CHAT_IMAGE_ACCEPT, prepareChatImage } from "@/lib/chatImages";
 import { notifyNewChatMessage } from "@/lib/chatNotifications";
 import { GifPicker } from "./GifPicker";
 import { EmojiPicker } from "./EmojiPicker";
-import { AdRow } from "./BidvertiserAd";
+import { SponsoredLink } from "./SponsoredLink";
 import { formatChatText } from "@/lib/chatFormat";
 import { censorChatText, useChatBlockedWords } from "@/lib/chatBlockedWords";
 import { useOnlineCount } from "@/lib/presence";
 import { checkChatRateLimit, recordChatSend } from "@/lib/chatRateLimit";
 import { useOnScreen } from "@/lib/useOnScreen";
+import { chatTimeLabel } from "@/lib/chatTime";
 import { BUG_REPORT_FORM_URL } from "@/lib/siteMeta";
 
 export interface ChatMessage extends HubMessage {
@@ -33,7 +35,7 @@ function toChatMessage(message: HubMessage, from: ChatMessage["from"] = "racer")
   return {
     ...message,
     from,
-    timestamp: new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    timestamp: chatTimeLabel(message.createdAt),
     badge: from === "user" ? "PILOT" : "RACER",
     color: from === "user" ? "cyan" : "blue",
   };
@@ -48,19 +50,82 @@ function ChatPhoto({ message }: { message: ChatMessage }) {
   const proxied = proxiedChatImageUrl(message.image) || message.image || "";
   const direct = directChatImageUrl(message.image);
   const [src, setSrc] = React.useState(proxied);
+  const [viewerOpen, setViewerOpen] = React.useState(false);
+  const closeRef = React.useRef<HTMLButtonElement>(null);
+
+  // The photo opens in a viewer on the page, so the chat keeps its place and
+  // no new tab is needed. Escape or the backdrop closes the viewer again.
+  React.useEffect(() => {
+    if (!viewerOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setViewerOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    closeRef.current?.focus();
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [viewerOpen]);
+
+  const photoError = () => {
+    if (direct && src !== direct) setSrc(direct);
+  };
 
   return (
-    <a href={src} target="_blank" rel="noopener noreferrer" title="Open photo" className="block">
-      <img
-        src={src}
-        alt={`Photo from ${message.author}`}
-        loading="lazy"
-        onError={() => {
-          if (direct && src !== direct) setSrc(direct);
-        }}
-        className={`max-h-52 w-auto max-w-full rounded-xl object-cover ${message.text ? "mb-1.5" : ""}`}
-      />
-    </a>
+    <>
+      <button
+        type="button"
+        onClick={() => setViewerOpen(true)}
+        title="View photo"
+        aria-label={`View the photo from ${message.author}`}
+        className="block cursor-zoom-in rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+      >
+        <img
+          src={src}
+          alt={`Photo from ${message.author}`}
+          loading="lazy"
+          onError={photoError}
+          className={`max-h-52 w-auto max-w-full rounded-xl object-cover ${message.text ? "mb-1.5" : ""}`}
+        />
+      </button>
+
+      {viewerOpen &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Photo from ${message.author}`}
+            onClick={() => setViewerOpen(false)}
+            className="fixed inset-0 z-[130] flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm animate-enter"
+          >
+            <div
+              onClick={(event) => event.stopPropagation()}
+              className="relative flex max-h-full w-full max-w-3xl flex-col items-center gap-2"
+            >
+              <div className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#1d1d1d]/95 px-3 py-2 text-zinc-200">
+                <span className="min-w-0 truncate text-xs font-semibold">
+                  Photo from {censorChatText(message.author)}
+                </span>
+                <button
+                  ref={closeRef}
+                  type="button"
+                  onClick={() => setViewerOpen(false)}
+                  aria-label="Close photo"
+                  title="Close photo (Esc)"
+                  className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-300 transition-colors hover:bg-white/[0.1] hover:text-white"
+                >
+                  <X aria-hidden="true" className="h-4 w-4" />
+                </button>
+              </div>
+              <img
+                src={src}
+                alt={`Photo from ${message.author}`}
+                onError={photoError}
+                className="max-h-[calc(100dvh-8rem)] w-auto max-w-full rounded-xl bg-black object-contain shadow-[0_24px_60px_rgba(0,0,0,0.6)]"
+              />
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
   );
 }
 
@@ -126,8 +191,6 @@ const CHIP_STYLE: React.CSSProperties = {
 
 // Chat paints a page of messages instead of the whole backlog, grows a page on
 // request, and polls only the newest slice on each refresh.
-// Three fills share the chat's ad line, matching the other ad rows.
-const CHAT_AD_SLOTS = ["chat-bar-1", "chat-bar-2", "chat-bar-3"] as const;
 
 const INITIAL_VISIBLE_MESSAGES = 25;
 const OLDER_PAGE_SIZE = 25;
@@ -140,11 +203,30 @@ const POLL_LIMIT = 15;
 // still pauses entirely while the tab is hidden rather than reading all day.
 const POLL_MS = 180_000;
 
-// The chat ad cycles instead of sitting there: it loads once, then shows for a
-// short window every few minutes so it never crowds the conversation.
-const AD_FIRST_DELAY_MS = 45_000;
-const AD_VISIBLE_MS = 12_000;
-const AD_HIDDEN_MS = 180_000;
+// A chat name belongs to one person, so a rename is also rate limited: one
+// change per five minutes in this browser.
+const NICKNAME_COOLDOWN_KEY = "polytrack_nickname_changed_at";
+export const NICKNAME_COOLDOWN_MS = 5 * 60 * 1000;
+
+function nicknameCooldownLeft(now = Date.now()) {
+  try {
+    const changedAt = Number(localStorage.getItem(NICKNAME_COOLDOWN_KEY));
+    if (!Number.isFinite(changedAt) || changedAt <= 0) return 0;
+    return Math.max(0, changedAt + NICKNAME_COOLDOWN_MS - now);
+  } catch {
+    return 0;
+  }
+}
+
+function formatNicknameWait(ms: number) {
+  const totalSeconds = Math.ceil(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return minutes > 0
+    ? `${minutes}m ${String(seconds).padStart(2, "0")}s`
+    : `${seconds}s`;
+}
+
 
 export function LiveMessageBoard({
   title = "Chat",
@@ -168,6 +250,19 @@ export function LiveMessageBoard({
   // confirms nobody else has it; a taken name snaps back to the current one.
   const [nameDraft, setNameDraft] = React.useState(nickname);
   const [checkingName, setCheckingName] = React.useState(false);
+  // The name box stays locked until the five minute wait has passed.
+  const [nameCooldownUntil, setNameCooldownUntil] = React.useState(
+    () => Date.now() + nicknameCooldownLeft()
+  );
+  const [nameClock, setNameClock] = React.useState(Date.now);
+  const nameWaitMs = Math.max(0, nameCooldownUntil - nameClock);
+  const nameLocked = nameWaitMs > 0;
+
+  React.useEffect(() => {
+    if (!nameLocked) return;
+    const timer = window.setInterval(() => setNameClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [nameLocked]);
   const [inputText, setInputText] = React.useState("");
   // A picked photo is shown as a preview until it goes out with the message.
   const [pendingImage, setPendingImage] = React.useState<{ blob: Blob; url: string } | null>(null);
@@ -184,21 +279,6 @@ export function LiveMessageBoard({
   const [isScrolledUp, setIsScrolledUp] = React.useState(false);
   const [unreadCount, setUnreadCount] = React.useState(0);
   const [visibleCount, setVisibleCount] = React.useState(INITIAL_VISIBLE_MESSAGES);
-  // Mounted on the first showing and kept mounted: the tag loads exactly once.
-  const [adMounted, setAdMounted] = React.useState(false);
-  const [adVisible, setAdVisible] = React.useState(false);
-  // Closing the chat ad only pauses it: it is back after 30 seconds.
-  const adDismissTimerRef = React.useRef<number | null>(null);
-  React.useEffect(() => {
-    return () => {
-      if (adDismissTimerRef.current) window.clearTimeout(adDismissTimerRef.current);
-    };
-  }, []);
-  const dismissAd = React.useCallback(() => {
-    setAdVisible(false);
-    if (adDismissTimerRef.current) window.clearTimeout(adDismissTimerRef.current);
-    adDismissTimerRef.current = window.setTimeout(() => setAdVisible(true), 30_000);
-  }, []);
   // The message the reader is looking at, captured just before an older page is
   // inserted above it, so it can be put back on the same pixel afterwards.
   const pendingAnchorRef = React.useRef<{ node: HTMLElement | null; offset: number; height: number } | null>(null);
@@ -208,21 +288,6 @@ export function LiveMessageBoard({
 
   const closeGifPicker = React.useCallback(() => setShowGifPicker(false), []);
   const closeEmojiPicker = React.useCallback(() => setShowEmojiPicker(false), []);
-
-  React.useEffect(() => {
-    let timer = 0;
-    function hideAd() {
-      setAdVisible(false);
-      timer = window.setTimeout(showAd, AD_HIDDEN_MS);
-    }
-    function showAd() {
-      setAdMounted(true);
-      setAdVisible(true);
-      timer = window.setTimeout(hideAd, AD_VISIBLE_MS);
-    }
-    timer = window.setTimeout(showAd, AD_FIRST_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
 
   // The preview belongs to the current selection; replacing or clearing it
   // releases the object URL instead of leaving it alive for the whole visit.
@@ -283,9 +348,11 @@ export function LiveMessageBoard({
 
   const refreshMessages = React.useCallback(async (mode: "full" | "poll" = "full") => {
     if (mode === "full") setRefreshing(true);
+    // Stamped when the read starts, so the panel's reveal check cannot fire a
+    // second read for the same log while this one is still in flight.
+    lastLoadedAtRef.current = Date.now();
     try {
       const loaded = await loadMessages(mode === "poll" ? POLL_LIMIT : FETCH_LIMIT);
-      lastLoadedAtRef.current = Date.now();
       setMessages((prev) => {
         const fetched = loaded.map((message) => toChatMessage(message));
         const next =
@@ -311,23 +378,33 @@ export function LiveMessageBoard({
     }
   }, [isScrolledUp, nickname]);
 
-  React.useEffect(() => {
-    void refreshMessages();
-  }, [refreshMessages]);
-
-  // The interval reads through a ref: scrolling or renaming recreates
-  // refreshMessages, and that must not restart the timer or add a poll.
+  // The first paint and the interval read through a ref: scrolling or renaming
+  // recreates refreshMessages, and that must not turn into another request or
+  // restart the timer.
   const refreshMessagesRef = React.useRef(refreshMessages);
   React.useEffect(() => {
     refreshMessagesRef.current = refreshMessages;
   }, [refreshMessages]);
+
+  // The first paint reads the log once, and only after the panel is on screen:
+  // a chat hidden behind the phone's Games tab spends no request until it is
+  // opened.
+  const firstLoadDoneRef = React.useRef(false);
+  React.useEffect(() => {
+    if (!panelOnScreen || firstLoadDoneRef.current) return;
+    firstLoadDoneRef.current = true;
+    void refreshMessagesRef.current("full");
+  }, [panelOnScreen]);
 
   // Only read while the panel is on screen. The mount above already loaded the
   // log, so a reveal only catches up once that copy is stale, then settles into
   // the poll.
   React.useEffect(() => {
     if (!panelOnScreen) return;
-    if (Date.now() - lastLoadedAtRef.current > 15_000) void refreshMessagesRef.current("poll");
+    // The first paint above already covers a panel that has never been read.
+    if (lastLoadedAtRef.current !== 0 && Date.now() - lastLoadedAtRef.current > 15_000) {
+      void refreshMessagesRef.current("poll");
+    }
     const interval = window.setInterval(() => {
       // Presence keeps a hidden tab counted; it does not need chat reads.
       if (document.visibilityState === "hidden") return;
@@ -347,15 +424,17 @@ export function LiveMessageBoard({
 
   // A reload always lands on the newest message. Browsers restore the scroll
   // position of scrollable panels, and the phone's chat tab starts hidden with
-  // no height to scroll, so the first completed load (and the panel's first
-  // real size) pins the log to the bottom once.
-  const initialPinDoneRef = React.useRef(false);
+  // no height to scroll, so every early layout pins the log to the bottom.
+  // A reader who scrolls away by hand keeps their place.
+  const userScrolledRef = React.useRef(false);
+  const markUserScroll = React.useCallback(() => {
+    userScrolledRef.current = true;
+  }, []);
   const pinToLatestOnLoad = React.useCallback(() => {
     const container = scrollContainerRef.current;
-    if (initialPinDoneRef.current || !container) return;
+    if (!container || userScrolledRef.current) return;
     // Nothing to pin while the panel is hidden: wait for its first layout.
     if (container.scrollHeight <= container.clientHeight) return;
-    initialPinDoneRef.current = true;
     // An instant jump, not a glide: the newest message is on screen from the
     // first frame, with no animation the browser can interrupt.
     container.scrollTop = container.scrollHeight;
@@ -365,6 +444,15 @@ export function LiveMessageBoard({
 
   React.useLayoutEffect(() => {
     pinToLatestOnLoad();
+  }, [pinToLatestOnLoad, messages.length]);
+
+  // Photos and fonts can change the log's height a frame or two after the first
+  // paint, so the newest message is pinned again while the visit settles.
+  React.useEffect(() => {
+    const timers = [120, 400, 900].map((delay) =>
+      window.setTimeout(pinToLatestOnLoad, delay)
+    );
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [pinToLatestOnLoad, messages.length]);
 
   React.useEffect(() => {
@@ -489,6 +577,14 @@ export function LiveMessageBoard({
       setNameDraft(nickname);
       return;
     }
+    const waitMs = nicknameCooldownLeft();
+    if (waitMs > 0) {
+      setNameCooldownUntil(Date.now() + waitMs);
+      setNameClock(Date.now());
+      setNameDraft(nickname);
+      setError(`You can change your name once every 5 minutes. Try again in ${formatNicknameWait(waitMs)}.`);
+      return;
+    }
     setCheckingName(true);
     try {
       const result = await claimChatName(wanted);
@@ -506,6 +602,9 @@ export function LiveMessageBoard({
       setNickname(wanted);
       setNameDraft(wanted);
       localStorage.setItem("polytrack_nickname", wanted);
+      localStorage.setItem(NICKNAME_COOLDOWN_KEY, String(Date.now()));
+      setNameCooldownUntil(Date.now() + NICKNAME_COOLDOWN_MS);
+      setNameClock(Date.now());
       setError("");
     } finally {
       setCheckingName(false);
@@ -611,6 +710,9 @@ export function LiveMessageBoard({
         <div
           ref={scrollContainerRef}
           onScroll={handleScroll}
+          onWheel={markUserScroll}
+          onTouchMove={markUserScroll}
+          onPointerDown={markUserScroll}
           role="log"
           aria-live="polite"
           aria-relevant="additions"
@@ -670,7 +772,7 @@ export function LiveMessageBoard({
                     {censorChatText(message.author)}
                   </span>
                   <span className="text-zinc-500 text-[11px]">
-                    {message.timestamp}
+                    {chatTimeLabel(message.createdAt) || message.timestamp}
                   </span>
                 </div>
 
@@ -734,29 +836,8 @@ export function LiveMessageBoard({
         </div>
       )}
 
-      {adMounted && (
-        <div
-          aria-label="Sponsored"
-          className={`shrink-0 border-t border-white/[0.04] px-3 py-1.5 ${adVisible ? "" : "hidden"}`}
-        >
-          <div className="flex items-center gap-2">
-            <span className="shrink-0 text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
-              Ad
-            </span>
-            <span aria-hidden="true" className="h-px flex-1 bg-white/[0.06]" />
-            <button
-              type="button"
-              onClick={dismissAd}
-              aria-label="Close ad"
-              title="Close ad (comes back in 30s)"
-              className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/10 hover:text-zinc-200"
-            >
-              <X aria-hidden="true" className="h-3 w-3" />
-            </button>
-          </div>
-          <AdRow slots={CHAT_AD_SLOTS} className="mt-1" />
-        </div>
-      )}
+      {/* The direct link ad: a text link, with no creative of its own. */}
+      <SponsoredLink className="shrink-0 border-t border-white/[0.04] px-3 py-1.5" />
 
       {/* The pending attachment and the composer share one anchored block, so
           the GIF picker drops up above all of it. */}
@@ -775,10 +856,10 @@ export function LiveMessageBoard({
           aria-label="Search GIFs"
           aria-expanded={showGifPicker}
           title="Send a GIF"
-          className={`flex h-6 shrink-0 cursor-pointer items-center justify-center rounded-md border px-1.5 text-[9px] font-bold leading-none tracking-[0.02em] transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${
+          className={`flex h-6 shrink-0 cursor-pointer items-center justify-center rounded-md border px-1.5 text-[9px] font-bold leading-none tracking-[0.02em] text-white transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${
             showGifPicker
-              ? "border-white/25 bg-white/[0.12] text-white"
-              : "border-white/[0.12] text-zinc-300 hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
+              ? "border-violet-400 bg-violet-700"
+              : "border-violet-500 bg-violet-600 hover:border-violet-400 hover:bg-violet-500"
           }`}
         >
           GIF
@@ -794,10 +875,10 @@ export function LiveMessageBoard({
           aria-label="Insert an emoji"
           aria-expanded={showEmojiPicker}
           title="Add an emoji"
-          className={`flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${
+          className={`flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md border text-zinc-900 transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${
             showEmojiPicker
-              ? "border-white/25 bg-white/[0.12] text-white"
-              : "border-white/[0.12] text-zinc-300 hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
+              ? "border-amber-400 bg-amber-600"
+              : "border-amber-400 bg-amber-500 hover:border-amber-300 hover:bg-amber-400"
           }`}
         >
           <Smile aria-hidden="true" className="h-3 w-3" />
@@ -853,7 +934,6 @@ export function LiveMessageBoard({
 
       {/* Input Form with Enter-to-send */}
       <form
-        data-tour-target="chat-composer"
         onSubmit={handleSendMessage}
         className="p-2.5 sm:p-3 border-t border-white/[0.04] flex items-center gap-2 shrink-0 bg-[#191919]"
       >
@@ -876,10 +956,14 @@ export function LiveMessageBoard({
               setNameDraft(nickname);
             }
           }}
-          disabled={checkingName}
+          disabled={checkingName || nameLocked}
           aria-busy={checkingName}
           placeholder="Nickname"
-          title="Your display name in chat. Names are unique: you can't switch to one someone else already has."
+          title={
+            nameLocked
+              ? `You can change your name once every 5 minutes. Try again in ${formatNicknameWait(nameWaitMs)}.`
+              : "Your display name in chat. You can change it once every 5 minutes."
+          }
           maxLength={24}
           autoComplete="nickname"
           spellCheck={false}

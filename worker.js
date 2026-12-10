@@ -22,6 +22,9 @@ const PROXY_ORIGINS = {
   skc: "https://googleusercontent.b-cdn.net",
   skb: "https://smashkartsgc.b-cdn.net",
   gs: "https://www.gstatic.com",
+  // Moto X3M 3 is the one game in its series that the mirror does not hold, so
+  // its build comes from Y8 through this origin instead.
+  y8: "https://storage.y8.com",
 };
 
 // Short names for the quality games that live off-site. The browser only ever
@@ -39,14 +42,20 @@ const GAME_ORIGINS = {
 const EXTERNAL_GAME_ALIASES = {
   ogc: { d: "/games/2025/unity4/dublix" },
 };
-const MATHPAPERS_ALIASES = { vx: "vex5" };
+const MATHPAPERS_ALIASES = {
+  vx: "vex5",
+  // The mirror folder is "1v1lol-unblocked". A school filter can block the
+  // game on that word, so this site asks for "1v1lol" and the Worker maps the
+  // short name back to the mirror's own folder.
+  "1v1lol": "1v1lol-unblocked",
+};
 
 // BidVertiser verifies a site by looking for its own code on the homepage, and
 // it gets it wrong when another account's code comes first. Each domain is its
 // own property, so this rewrite leaves exactly one code on the page: the one
 // for the account that domain was verified under. index.html carries the
-// default; games.mathclass.uk gets its own here. Keep this in step with
-// src/lib/adAccounts.ts.
+// default; games.mathclass.uk gets its own here. Keep this in step with the
+// comment at the top of index.html.
 const VERIFICATION_HOSTS = {
   "poly2.benlaunches.icu": "Bidvertiser2108105",
   "games.mathclass.uk": "Bidvertiser2109175",
@@ -191,7 +200,7 @@ function aliasedExternalPath(network, path) {
 }
 
 async function proxyExternalGame(request, pathname) {
-  const match = pathname.match(/^\/api\/proxy\/(ogc|og|raw|jsd|skc|skb|gs|gh)(\/.*)$/);
+  const match = pathname.match(/^\/api\/proxy\/(ogc|og|raw|jsd|skc|skb|gs|gh|y8)(\/.*)$/);
   if (!match || match[2].includes("..")) return null;
   const network = match[1];
   // The Smash Karts CDNs sit behind bunny.net, which rejects a request that
@@ -244,17 +253,38 @@ async function proxyMathpapers(request, pathname) {
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
   }
-  const output = new Response(upstream.body, upstream);
   // Game files never change under a given path, so the CDN (Vercel's, when this
   // Worker answers a rewrite from there) holds assets for a week and the entry
   // document only briefly. s-maxage is what lets that edge cache at all; the
   // browser keeps the shorter max-age.
-  output.headers.set(
-    "Cache-Control",
-    /\.html?$/i.test(suffix)
-      ? "public, max-age=300, s-maxage=60, stale-while-revalidate=600"
-      : "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
-  );
+  const cacheControl = /\.html?$/i.test(suffix)
+    ? "public, max-age=300, s-maxage=60, stale-while-revalidate=600"
+    : "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400";
+  const contentType = (upstream.headers.get("content-type") || "").toLowerCase();
+  // Some mirrors link their own files from the origin root: 1v1lol's page asks
+  // for /1v1lol-unblocked/UnityLoader.js, its stylesheet and its logo. On this
+  // site those paths belong to us, so they 404 and the game sits on a white
+  // loader with a broken image. Sending root refs back through /api/mp/ keeps
+  // every file on the mirror, which is the prefix every deployment forwards
+  // here. Only the small entry document is buffered; the Unity build streams.
+  if (request.method === "GET" && upstream.ok && contentType.startsWith("text/html")) {
+    // 1v1lol's page names its mirror folder in every script and style it loads.
+    // Upstream keeps that name; the page this site hands the browser uses the
+    // short alias, so neither the page nor its files show the blocked word.
+    const html = (await upstream.text())
+      .replace(/\/1v1lol-unblocked\//g, "/api/mp/1v1lol/")
+      .replace(
+        /(\b(?:src|href|action|poster)=["'])\/(?!\/|api\/)/gi,
+        "$1/api/mp/",
+      );
+    const headers = new Headers(upstream.headers);
+    headers.delete("content-length");
+    headers.delete("content-encoding");
+    headers.set("Cache-Control", cacheControl);
+    return new Response(html, { status: upstream.status, headers });
+  }
+  const output = new Response(upstream.body, upstream);
+  output.headers.set("Cache-Control", cacheControl);
   return output;
 }
 
@@ -398,6 +428,16 @@ async function routeRequest(request, env, url) {
     if (pathname.startsWith("/api/hub/")) {
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" } });
       return withCors(await proxyHub(request, pathname));
+    }
+    // 1v1lol's page loads more of its own scripts after the HTML arrives, and
+    // those ask for /1v1lol-unblocked/... at the origin root. The HTML rewrite
+    // cannot see them, so send those requests to the mirror under the short
+    // alias as well; without this the game sits on a blank loader.
+    if (pathname.startsWith("/1v1lol-unblocked/")) {
+      return proxyMathpapers(
+        request,
+        `/api/mp/1v1lol${pathname.slice("/1v1lol-unblocked".length)}`,
+      );
     }
     if (pathname.startsWith("/api/mp/")) return proxyMathpapers(request, pathname);
     if (pathname.startsWith("/api/g/")) {

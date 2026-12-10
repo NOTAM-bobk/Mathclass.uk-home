@@ -89,7 +89,7 @@ function QrGraphic({ url }: { url: string }) {
   );
 }
 
-export function ShareButton() {
+export function ShareButton({ showButton = true }: { showButton?: boolean } = {}) {
   const [isOpen, setIsOpen] = React.useState(false);
   const [state, setState] = React.useState<ShareState>("idle");
   const [qrOpen, setQrOpen] = React.useState(false);
@@ -111,7 +111,7 @@ export function ShareButton() {
     setIsOpen(true);
   }, []);
 
-  // The header's More menu opens this on phones, where the icon is hidden.
+  // The Settings menu in the header opens this from its Share row.
   React.useEffect(() => {
     window.addEventListener(SHARE_EVENT, openDialog);
     return () => window.removeEventListener(SHARE_EVENT, openDialog);
@@ -138,22 +138,24 @@ export function ShareButton() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={openDialog}
-        title="Share this page"
-        aria-label="Share this page"
-        aria-haspopup="dialog"
-        aria-expanded={isOpen}
-        style={ICON_BUTTON_STYLE}
-        className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full p-0 text-zinc-300 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-[0.98] sm:h-9 sm:w-9"
-      >
-        <Share2 aria-hidden="true" className="h-4 w-4" />
-      </button>
+      {showButton && (
+        <button
+          type="button"
+          onClick={openDialog}
+          title="Share this page"
+          aria-label="Share this page"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          style={ICON_BUTTON_STYLE}
+          className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full p-0 text-zinc-300 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-[0.98] sm:h-9 sm:w-9"
+        >
+          <Share2 aria-hidden="true" className="h-4 w-4" />
+        </button>
+      )}
 
       {isOpen && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[98] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setIsOpen(false);
           }}

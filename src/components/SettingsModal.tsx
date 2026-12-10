@@ -1232,13 +1232,13 @@ export function SettingsModal({
           <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
             <div>
               <div className="flex items-center gap-2 text-sm font-medium text-zinc-200">
-                Always count
+                Count my stats
                 <span className={`font-mono text-[11px] ${statsEnabled ? "text-emerald-400" : "text-zinc-500"}`}>
                   {statsEnabled ? "on" : "paused"}
                 </span>
               </div>
               <div className="text-xs text-zinc-500">
-                Counts every second on the hub and in games until you turn it off
+                Counts only while this tab is on screen; a background tab adds nothing
               </div>
             </div>
             <button
@@ -1251,7 +1251,7 @@ export function SettingsModal({
               className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-150 ease-out ${statsEnabled ? "bg-emerald-600" : "bg-zinc-700"}`}
               role="switch"
               aria-checked={statsEnabled}
-              aria-label="Always count statistics"
+              aria-label="Count statistics"
             >
               <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-150 ease-out ${statsEnabled ? "translate-x-5" : "translate-x-0"}`} />
             </button>
@@ -1346,7 +1346,7 @@ export function SettingsModal({
             )}
 
             <p className="text-[11px] leading-relaxed text-zinc-500">
-              Time counts every second while the hub is open or a game is running, and stops when Always count is off.
+              Time counts every second while this tab is on screen, and stops when the switch is off.
               Statistics stay on this device.
             </p>
           </div>

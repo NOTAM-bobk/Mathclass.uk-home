@@ -36,10 +36,16 @@ export const HFMANOR_GAMES: GameItem[] = [
     description: "A free browser arcade game that loads right here — no download needed.",
     tags: ["Arcade"],
   },
+  // The mirror's folder is named "1v1lol-unblocked", so this site asks for the
+  // short name and the Worker maps it back (see MATHPAPERS_ALIASES). A school
+  // filter cannot block the game on a word the address no longer has. The
+  // frame also uses the game Worker's own address, not the mirror that serves
+  // this page: a filter can block a mirror host such as poly2 entirely, and a
+  // same-origin path would carry that host into the frame.
   {
     id: "hf-1v1lol",
     name: "1v1lol",
-    url: "/api/mp/1v1lol-unblocked/1v1-lol-3.html",
+    url: "https://polytrack.sawyerbobk563.workers.dev/api/mp/1v1lol/1v1-lol-3.html",
     description: "A free browser arcade game that loads right here — no download needed.",
     tags: ["Arcade"],
   },
@@ -49,13 +55,6 @@ export const HFMANOR_GAMES: GameItem[] = [
     url: "/api/mp/1v1space/index.html",
     description: "A free browser arcade game that loads right here — no download needed.",
     tags: ["Arcade"],
-  },
-  {
-    id: "hf-2048-multitask",
-    name: "2048 Multitask",
-    url: "/api/mp/2048-multitask/index.html",
-    description: "A free browser puzzler that runs right here with no download.",
-    tags: ["Puzzle"],
   },
   {
     id: "hf-9007199254740992",
@@ -182,20 +181,6 @@ export const HFMANOR_GAMES: GameItem[] = [
     url: "/api/mp/awesometanks2/index.html",
     description: "Fast, arcade-style action you can play right here in the browser.",
     tags: ["Action","Arcade"],
-  },
-  {
-    id: "hf-backrooms",
-    name: "Backrooms",
-    url: "/api/mp/backrooms/index.html",
-    description: "A free browser arcade game that loads right here — no download needed.",
-    tags: ["Arcade"],
-  },
-  {
-    id: "hf-backrooms-2d",
-    name: "Backrooms 2d",
-    url: "/api/mp/backrooms-2d/index.html",
-    description: "A free browser arcade game that loads right here — no download needed.",
-    tags: ["Arcade"],
   },
   {
     id: "hf-bacon-may-die",
@@ -464,13 +449,6 @@ export const HFMANOR_GAMES: GameItem[] = [
     tags: ["Arcade"],
   },
   {
-    id: "hf-craftmine",
-    name: "Craftmine",
-    url: "/api/mp/craftmine/index.html",
-    description: "Build and tinker in this free browser sandbox.",
-    tags: ["Sandbox","Arcade"],
-  },
-  {
     id: "hf-creativekillchamber",
     name: "Creativekillchamber",
     url: "/api/mp/creativekillchamber/index.html",
@@ -490,13 +468,6 @@ export const HFMANOR_GAMES: GameItem[] = [
     url: "/api/mp/cubefield/index.html",
     description: "A free browser arcade game that loads right here — no download needed.",
     tags: ["Arcade"],
-  },
-  {
-    id: "hf-cupcake2048",
-    name: "Cupcake2048",
-    url: "/api/mp/cupcake2048/index.html",
-    description: "A free browser puzzler that runs right here with no download.",
-    tags: ["Puzzle"],
   },
   {
     id: "hf-cut-the-rope-holiday",
@@ -560,27 +531,6 @@ export const HFMANOR_GAMES: GameItem[] = [
     url: "/api/mp/dodge/dodge.html",
     description: "A free browser arcade game that loads right here — no download needed.",
     tags: ["Arcade"],
-  },
-  {
-    id: "hf-doge2048",
-    name: "Doge2048",
-    url: "/api/mp/doge2048/index.html",
-    description: "A free browser puzzler that runs right here with no download.",
-    tags: ["Puzzle"],
-  },
-  {
-    id: "hf-dogeminer",
-    name: "DogeMiner",
-    url: "/api/mp/DogeMiner/index.html",
-    description: "An idle game that keeps ticking along while you play in the browser.",
-    tags: ["Casual","Idle","Clicker"],
-  },
-  {
-    id: "hf-dogeminer2",
-    name: "Dogeminer2",
-    url: "/api/mp/Dogeminer2/index.html",
-    description: "An idle game that keeps ticking along while you play in the browser.",
-    tags: ["Casual","Idle","Clicker"],
   },
   {
     id: "hf-doom",
@@ -656,13 +606,6 @@ export const HFMANOR_GAMES: GameItem[] = [
     id: "hf-edge-surf",
     name: "Edge Surf",
     url: "/api/mp/edge-surf/index.html",
-    description: "A free browser arcade game that loads right here — no download needed.",
-    tags: ["Arcade"],
-  },
-  {
-    id: "hf-edgenotfound",
-    name: "Edgenotfound",
-    url: "/api/mp/edgenotfound/index.html",
     description: "A free browser arcade game that loads right here — no download needed.",
     tags: ["Arcade"],
   },
@@ -744,13 +687,6 @@ export const HFMANOR_GAMES: GameItem[] = [
     tags: ["Arcade"],
   },
   {
-    id: "hf-flappy-2048",
-    name: "Flappy 2048",
-    url: "/api/mp/flappy-2048/index.html",
-    description: "A free browser puzzler that runs right here with no download.",
-    tags: ["Puzzle"],
-  },
-  {
     id: "hf-flappy-plane",
     name: "Flappy plane",
     url: "/api/mp/flappy%20plane/Flappy%20Plane.html",
@@ -775,13 +711,6 @@ export const HFMANOR_GAMES: GameItem[] = [
     id: "hf-flippy-fish",
     name: "Flippy Fish",
     url: "/api/mp/flippy-fish/index.html",
-    description: "A free browser arcade game that loads right here — no download needed.",
-    tags: ["Arcade"],
-  },
-  {
-    id: "hf-fnaw",
-    name: "Fnaw",
-    url: "/api/mp/fnaw/index.html",
     description: "A free browser arcade game that loads right here — no download needed.",
     tags: ["Arcade"],
   },
@@ -838,13 +767,6 @@ export const HFMANOR_GAMES: GameItem[] = [
     id: "hf-geojump",
     name: "Geojump",
     url: "/api/mp/geojump/index0021.html",
-    description: "A free browser arcade game that loads right here — no download needed.",
-    tags: ["Arcade"],
-  },
-  {
-    id: "hf-geoneondash",
-    name: "Geoneondash",
-    url: "/api/mp/geoneondash/sw.html",
     description: "A free browser arcade game that loads right here — no download needed.",
     tags: ["Arcade"],
   },
@@ -910,13 +832,6 @@ export const HFMANOR_GAMES: GameItem[] = [
     url: "/api/mp/greybox/index.html",
     description: "A free browser arcade game that loads right here — no download needed.",
     tags: ["Arcade"],
-  },
-  {
-    id: "hf-grindcraft",
-    name: "Grindcraft",
-    url: "/api/mp/grindcraft/index.html",
-    description: "Build and tinker in this free browser sandbox.",
-    tags: ["Sandbox","Arcade"],
   },
   {
     id: "hf-hackertype",
@@ -1171,13 +1086,6 @@ export const HFMANOR_GAMES: GameItem[] = [
     tags: ["Arcade"],
   },
   {
-    id: "hf-meme2048",
-    name: "Meme2048",
-    url: "/api/mp/meme2048/index.html",
-    description: "A free browser puzzler that runs right here with no download.",
-    tags: ["Puzzle"],
-  },
-  {
     id: "hf-merge-round-racers",
     name: "Merge Round Racers",
     url: "/api/mp/merge-round-racers/index.html",
@@ -1188,13 +1096,6 @@ export const HFMANOR_GAMES: GameItem[] = [
     id: "hf-mindustry",
     name: "Mindustry",
     url: "/api/mp/mindustry/index.html",
-    description: "A free browser arcade game that loads right here — no download needed.",
-    tags: ["Arcade"],
-  },
-  {
-    id: "hf-mineblocks",
-    name: "Mineblocks",
-    url: "/api/mp/mineblocks/index.html",
     description: "A free browser arcade game that loads right here — no download needed.",
     tags: ["Arcade"],
   },
@@ -1236,21 +1137,21 @@ export const HFMANOR_GAMES: GameItem[] = [
   {
     id: "hf-moto-x3m-2",
     name: "Moto X3M 2",
-    url: "/api/mp/motox3m2/index.html",
+    url: "/games/mx32.html",
     description: "Get behind the wheel in this free browser driving game — no download needed.",
     tags: ["Driving","Arcade"],
   },
   {
     id: "hf-moto-x3m-pool",
-    name: "Moto X3M Pool",
-    url: "/api/mp/motox3m-pool/index.html",
+    name: "Moto X3M Pool Party",
+    url: "/games/mx3p.html",
     description: "Get behind the wheel in this free browser driving game — no download needed.",
     tags: ["Driving","Arcade"],
   },
   {
     id: "hf-moto-x3m-spooky",
-    name: "Moto X3M Spooky",
-    url: "/api/mp/motox3m-spooky/index.html",
+    name: "Moto X3M Spooky Land",
+    url: "/games/mx3s.html",
     description: "Get behind the wheel in this free browser driving game — no download needed.",
     tags: ["Driving","Arcade"],
   },
@@ -1512,13 +1413,6 @@ export const HFMANOR_GAMES: GameItem[] = [
     url: "/api/mp/riddletransfer2/index.html",
     description: "A free browser puzzler that runs right here with no download.",
     tags: ["Puzzle"],
-  },
-  {
-    id: "hf-robuxclicker",
-    name: "Robuxclicker",
-    url: "/api/mp/robuxclicker/robuxclicker.html",
-    description: "An idle game that keeps ticking along while you play in the browser.",
-    tags: ["Casual","Idle","Clicker"],
   },
   {
     id: "hf-rocket-league",
@@ -2177,6 +2071,9 @@ export const HFMANOR_GAMES: GameItem[] = [
     url: "/api/mp/yohoho/privacypolicy.html",
     description: "A free browser arcade game that loads right here — no download needed.",
     tags: ["Arcade"],
+    // The mirror only holds this game's privacy page, so the card opened
+    // nothing. The self-hosted copy at /games/yohoho.html replaces it.
+    disabled: true,
   },
   {
     id: "hf-yoshifabrication",

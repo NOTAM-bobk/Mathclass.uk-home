@@ -8,9 +8,11 @@ const CHAT_IMAGE_CHUNK_BYTES = 48 * 1024;
 // sweep runs when the chat is used, at most once an hour.
 const CHAT_IMAGE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const CHAT_IMAGE_SWEEP_MS = 60 * 60 * 1000;
-// "Online now" counts the browser tabs that sent a heartbeat in the last minute
-// and a half, so a closed tab drops out on its own without a sign-out call.
-const PRESENCE_TTL_MS = 90 * 1000;
+// "Online now" counts the browser tabs that sent a heartbeat in the last three
+// minutes, so a closed tab drops out on its own without a sign-out call. The
+// window is reported with every answer, and the browser beats at 80% of it, so
+// one heartbeat every few minutes keeps a session counted.
+const PRESENCE_TTL_MS = 3 * 60 * 1000;
 const PRESENCE_MAX_SESSIONS = 20_000;
 let ready;
 
@@ -352,6 +354,14 @@ function schema(e) {
       ),
       e.DB.prepare(
         "CREATE TABLE IF NOT EXISTS game_clicks(game_id TEXT PRIMARY KEY,game_name TEXT NOT NULL,game_url TEXT NOT NULL DEFAULT '',clicks INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL)"
+      ),
+      // One row per game per UTC hour, so /api/games/stats can add up the
+      // clicks from the last day. Old hours are pruned on the next click.
+      e.DB.prepare(
+        "CREATE TABLE IF NOT EXISTS game_click_hours(game_id TEXT NOT NULL,hour TEXT NOT NULL,clicks INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(game_id,hour))"
+      ),
+      e.DB.prepare(
+        "CREATE INDEX IF NOT EXISTS idx_game_click_hours_hour ON game_click_hours(hour)"
       ),
       e.DB.prepare(
         "CREATE TABLE IF NOT EXISTS bug_reports(id INTEGER PRIMARY KEY AUTOINCREMENT,created_at TEXT NOT NULL,title TEXT NOT NULL DEFAULT '',description TEXT NOT NULL,game_url TEXT NOT NULL DEFAULT '',page_url TEXT NOT NULL DEFAULT '',browser_info TEXT NOT NULL DEFAULT '',ip_hash TEXT NOT NULL DEFAULT '',ip TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'open')"
@@ -754,7 +764,7 @@ async function views(r, e) {
 }
 
 // ONLINE NOW (live presence)
-// A tab posts its session id every few seconds while it is open; the reply is
+// A tab posts its session id every few minutes while it is open; the reply is
 // the number of sessions seen inside the presence window.
 async function presence(r, e) {
   const now = Date.now();
@@ -792,16 +802,47 @@ async function presence(r, e) {
   return json(r, { ok: true, online: Number(q?.n || 0), windowSeconds: PRESENCE_TTL_MS / 1000 });
 }
 
+function recentHour(now = Date.now()) {
+  return new Date(now).toISOString().slice(0, 13);
+}
+
 async function games(r, e) {
   if (r.method === "GET") {
-    const q = await e.DB.prepare("SELECT game_id,game_name,game_url,clicks FROM game_clicks ORDER BY clicks DESC,game_name ASC LIMIT 200").all();
+    // The last 24 hours, counted from the start of the hour 23 hours ago, so
+    // the window holds 24 whole buckets and never drops the current one.
+    const since = recentHour(Date.now() - 23 * 60 * 60 * 1000);
+    const [top, recent] = await Promise.all([
+      e.DB.prepare("SELECT game_id,game_name,game_url,clicks FROM game_clicks ORDER BY clicks DESC,game_name ASC LIMIT 200").all(),
+      e.DB.prepare(
+        "SELECT game_id,SUM(clicks) AS recent FROM game_click_hours WHERE hour >= ? GROUP BY game_id ORDER BY recent DESC LIMIT 100"
+      )
+        .bind(since)
+        .all(),
+    ]);
+    const recentById = new Map((recent.results || []).map((x) => [x.game_id, Number(x.recent || 0)]));
+    // A game that was played today can sit far outside the all-time 200, so
+    // the 24 hour rows are added on top of that list instead of filtered by it.
+    const topRows = top.results || [];
+    const seen = new Set(topRows.map((x) => x.game_id));
+    const extraIds = [...recentById.keys()].filter((id) => !seen.has(id));
+    let extraRows = [];
+    if (extraIds.length) {
+      const placeholders = extraIds.map(() => "?").join(",");
+      const extra = await e.DB.prepare(
+        `SELECT game_id,game_name,game_url,clicks FROM game_clicks WHERE game_id IN (${placeholders})`
+      )
+        .bind(...extraIds)
+        .all();
+      extraRows = extra.results || [];
+    }
     return json(r, {
       ok: true,
-      games: (q.results || []).map((x) => ({
+      games: [...topRows, ...extraRows].map((x) => ({
         id: x.game_id,
         name: x.game_name,
         url: x.game_url,
         clicks: Number(x.clicks || 0),
+        recentClicks: recentById.get(x.game_id) || 0,
       })),
     });
   }
@@ -810,13 +851,34 @@ async function games(r, e) {
   const name = clean(b?.name, 160, "Game");
   const url = clean(b?.url, 500);
   if (!id) return fail(r, "A game id is required.", 422);
-  await e.DB.prepare(
-    "INSERT INTO game_clicks VALUES(?,?,?,1,?) ON CONFLICT(game_id) DO UPDATE SET game_name=excluded.game_name,game_url=excluded.game_url,clicks=game_clicks.clicks+1,updated_at=excluded.updated_at"
-  )
-    .bind(id, name, url, new Date().toISOString())
-    .run();
+  const now = new Date().toISOString();
+  const hour = recentHour();
+  await e.DB.batch([
+    e.DB.prepare(
+      "INSERT INTO game_clicks VALUES(?,?,?,1,?) ON CONFLICT(game_id) DO UPDATE SET game_name=excluded.game_name,game_url=excluded.game_url,clicks=game_clicks.clicks+1,updated_at=excluded.updated_at"
+    ).bind(id, name, url, now),
+    e.DB.prepare(
+      "INSERT INTO game_click_hours(game_id,hour,clicks) VALUES(?,?,1) ON CONFLICT(game_id,hour) DO UPDATE SET clicks=game_click_hours.clicks+1"
+    ).bind(id, hour),
+    // Three days of buckets are plenty for a 24 hour read and keep D1 small.
+    e.DB.prepare("DELETE FROM game_click_hours WHERE hour < ?").bind(recentHour(Date.now() - 72 * 60 * 60 * 1000)),
+  ]);
   const q = await e.DB.prepare("SELECT game_id,game_name,game_url,clicks FROM game_clicks WHERE game_id=?").bind(id).first();
-  return json(r, { ok: true, game: { id: q.game_id, name: q.game_name, url: q.game_url, clicks: Number(q.clicks || 0) } }, 201);
+  const recent = await e.DB.prepare(
+    "SELECT SUM(clicks) AS recent FROM game_click_hours WHERE game_id=? AND hour >= ?"
+  )
+    .bind(id, recentHour(Date.now() - 23 * 60 * 60 * 1000))
+    .first();
+  return json(r, {
+    ok: true,
+    game: {
+      id: q.game_id,
+      name: q.game_name,
+      url: q.game_url,
+      clicks: Number(q.clicks || 0),
+      recentClicks: Number(recent?.recent || 0),
+    },
+  }, 201);
 }
 
 async function submit(r, e) {

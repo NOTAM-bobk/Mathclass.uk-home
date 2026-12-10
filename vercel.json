@@ -604,6 +604,10 @@
       "destination": "https://www.gstatic.com/:path*"
     },
     {
+      "source": "/api/proxy/y8/:path*",
+      "destination": "https://storage.y8.com/:path*"
+    },
+    {
       "source": "/api/proxy/ogc/d/:path*",
       "destination": "https://cloud.onlinegames.io/games/2025/unity4/dublix/:path*"
     },

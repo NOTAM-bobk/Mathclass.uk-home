@@ -1,0 +1,31 @@
+# Cache rules for the static files that Cloudflare serves without running the
+# Worker. Files under a given path never change, so the browser keeps them
+# instead of asking again on every visit. This file only affects asset
+# responses; the Worker sets its own headers for /api/* and the site routes.
+# Keep the patterns apart: two rules that both set Cache-Control for one file
+# are joined into one value.
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/dist/chunks/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/dist/vendor/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/covers/*.webp
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/images/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+# The GunSpin Unity build is one 24 MB download. The loader needs the whole
+# file in one go, so it is kept for a week and refreshed in the background.
+/games/gunspin/*.unityweb
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+# BitLife's Unity build (about 20 MB) is hosted under /games/bitlife/. The
+# files never change, so the browser keeps them for a week.
+/games/bitlife/Build/*.unityweb
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400

@@ -3,21 +3,19 @@ import * as React from "react";
 import { createPortal, flushSync } from "react-dom";
 import { GameCatalog, initialCategory, initialSearchQuery, type CategoryId } from "./components/GameCatalog";
 import { SideNav, SideNavDrawer, canHoverPointer, type SideNavSection } from "./components/SideNav";
-import { PanicButton } from "./components/PanicButton";
+import { AdFreeButton } from "./components/AdFreeButton";
+import { HeaderNetworkMenu } from "./components/HeaderNetworkMenu";
 import { LiveMessageBoard } from "./components/LiveMessageBoard";
 import { VisitorCounter } from "./components/VisitorCounter";
 import { ShareButton, SHARE_EVENT } from "./components/ShareButton";
 import { RANDOM_GAME_EVENT } from "./components/RandomGameButton";
-import { NotificationsButton } from "./components/NotificationsButton";
 import { CommandPalette, type CommandPaletteItem } from "./components/CommandPalette";
 import { SiteLock } from "./components/SiteLock";
 import { BugReportModal } from "./components/BugReportModal";
-import { ReferralNudgeToast } from "./components/ReferralNudgeToast";
-import { useTour } from "./lib/useTour";
+import { FeedbackSurveyPopup } from "./components/FeedbackSurveyPopup";
 import {
   Bug,
   Car,
-  CheckCircle2,
   Crosshair,
   Download,
   Flame,
@@ -33,7 +31,6 @@ import {
   Hourglass,
   Infinity as InfinityIcon,
   Link2,
-  Menu,
   MessageCircle,
   Puzzle,
   Rocket,
@@ -53,15 +50,10 @@ import {
 import { applyTabCloak, loadTabCloakSettings, saveTabCloakSettings, type TabCloakSettings } from "./lib/tabCloak";
 import { BUG_REPORT_FORM_URL } from "./lib/siteMeta";
 import { maybeNotifyNewGames, notifySiteUpdate } from "./lib/gameNotifications";
-import { canInstall, isInstalled, onInstallAvailabilityChange, promptInstall } from "./lib/pwaInstall";
+import { canInstall, onInstallAvailabilityChange, promptInstall } from "./lib/pwaInstall";
 import { finalizePlaySession, startPlayStatsClock } from "./lib/playStats";
 import { loadCatalog } from "./lib/catalog";
 import { useDialogFocus } from "./lib/dialogFocus";
-import {
-  CHAT_COMPOSER_TARGET,
-  getOnboardingSteps,
-  ONBOARDING_STORAGE_KEY,
-} from "./lib/onboardingSteps";
 
 // The settings and change log dialogs are large and most visits never
 // open them, so each one is a separate chunk loaded on first use.
@@ -78,11 +70,6 @@ if (typeof window !== "undefined") {
 const ChangelogModal = React.lazy(() =>
   import("./components/ChangelogModal").then((module) => ({ default: module.ChangelogModal }))
 );
-// The walkthrough is the only entry consumer of framer-motion, so keep it out
-// of the first load; it downloads when a first-time visitor actually sees it.
-const TourDialog = React.lazy(() =>
-  import("./components/Tour").then((module) => ({ default: module.Tour }))
-);
 
 const HAIRLINE = "1px solid rgba(255, 255, 255, 0.07)";
 
@@ -92,29 +79,6 @@ const CHIP_STYLE: React.CSSProperties = {
   border: HAIRLINE,
 };
 
-const ICON_BUTTON_STYLE: React.CSSProperties = {
-  borderRadius: 999,
-  background: "transparent",
-  border: HAIRLINE,
-};
-
-// The network's other sites. Each button wears the logo its site serves, so the
-// top left is a row of separate circles instead of a menu behind one chip.
-const NETWORK_SITES = [
-  { id: "games", label: "Unblocked games", href: "https://mathclass.uk", logo: "/images/app-icon.svg" },
-  { id: "movies", label: "Unblocked movies", href: "https://watch.benlaunches.icu", logo: "/images/network/movies.png" },
-  { id: "chat", label: "Chat", href: "https://chat.mathclass.uk", logo: "/images/network/chat.svg" },
-  { id: "proxy", label: "Web proxy", href: "https://browse.benlaunches.icu", logo: "/images/network/proxy.svg" },
-] as const;
-
-const INSTALL_NOTICE_SEEN_KEY = "polytrack_install_notice_seen";
-const SITE_VISITS_KEY = "polytrack_site_visits";
-// Partner referral reminders come back every so often instead of once ever:
-// a few visits in, then again after the gap has passed.
-const REFERRAL_NUDGE_AT_KEY = "polytrack_referral_nudge_at";
-const REFERRAL_NUDGE_FIRST_VISIT = 3;
-const REFERRAL_NUDGE_EVERY_VISITS = 4;
-const REFERRAL_NUDGE_GAP_MS = 2 * 24 * 60 * 60 * 1000;
 // The bug report has its own shareable address, so /bug can be sent to anyone.
 const BUG_REPORT_PATH = "/bug";
 
@@ -146,10 +110,6 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = React.useState(settingsOpenFromUrl);
   const [commandPaletteOpen, setCommandPaletteOpen] = React.useState(false);
   const [installAvailable, setInstallAvailable] = React.useState(canInstall);
-  const [installed, setInstalled] = React.useState(isInstalled);
-  const [referralNudgeOpen, setReferralNudgeOpen] = React.useState(false);
-  const closeReferralNudge = React.useCallback(() => setReferralNudgeOpen(false), []);
-  const visitCountedRef = React.useRef(false);
   const [bugModalOpen, setBugModalOpen] = React.useState(bugReportOpenFromUrl);
   // The page the report is about, captured before /bug takes over the address bar.
   const [bugReportSourcePath, setBugReportSourcePath] = React.useState("/");
@@ -165,13 +125,6 @@ export function App() {
       return false;
     }
   });
-  const [installNoticeVisible, setInstallNoticeVisible] = React.useState(() => {
-    try {
-      return localStorage.getItem(INSTALL_NOTICE_SEEN_KEY) !== "true";
-    } catch {
-      return false;
-    }
-  });
   // A new worker taking over means this tab is still running the previous
   // bundle; offer the reload instead of letting it sit on old features.
   const [updateReady, setUpdateReady] = React.useState(false);
@@ -181,29 +134,16 @@ export function App() {
   // drive the catalog without passing refs around.
   const [searchQuery, setSearchQuery] = React.useState(initialSearchQuery);
   const [selectedCategory, setSelectedCategory] = React.useState<CategoryId>(initialCategory);
+  // The rail starts closed on every device, which is the roomier look on a
+  // school screen. An expand the visitor makes by hand is remembered, and the
+  // screen size never opens it on its own.
   const [sideNavExpanded, setSideNavExpanded] = React.useState(() => {
     try {
-      const saved = localStorage.getItem("polytrack_side_nav_expanded");
-      if (saved !== null) return saved === "true";
-    } catch {}
-    // A 1280px-wide window has room for the rail's labels, so it starts open
-    // there and stays an icon strip on narrower screens.
-    return typeof window !== "undefined" && window.matchMedia("(min-width: 1280px)").matches;
+      return localStorage.getItem("polytrack_side_nav_expanded") === "true";
+    } catch {
+      return false;
+    }
   });
-  // A window widened past 1280px gets the labels too, unless the visitor has
-  // already collapsed the rail themselves (that choice is persisted).
-  React.useEffect(() => {
-    const wide = window.matchMedia("(min-width: 1280px)");
-    const onChange = () => {
-      let saved: string | null = null;
-      try {
-        saved = localStorage.getItem("polytrack_side_nav_expanded");
-      } catch {}
-      if (saved === null && wide.matches) setSideNavExpanded(true);
-    };
-    wide.addEventListener("change", onChange);
-    return () => wide.removeEventListener("change", onChange);
-  }, []);
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   // Phones show a search button; this panel holds the field until it is opened.
   const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
@@ -245,19 +185,6 @@ export function App() {
     panelRef: chatDialogRef,
   });
 
-  // First-visit walkthrough; the storage flag keeps it to one showing.
-  const onboarding = useTour(ONBOARDING_STORAGE_KEY);
-  const {
-    open: onboardingOpen,
-    setOpen: setOnboardingOpen,
-    index: onboardingIndex,
-    setIndex: setOnboardingIndex,
-  } = onboarding;
-  // The side rail is desktop-only, so phones get the same tour without it.
-  const isPhoneViewport = React.useMemo(
-    () => window.matchMedia("(max-width: 767px)").matches,
-    []
-  );
   // The left rail is a computer affordance: touch screens (a phone or an iPad,
   // whatever their width) get the drawer from the header instead.
   const [hasFinePointer, setHasFinePointer] = React.useState(canHoverPointer);
@@ -275,8 +202,6 @@ export function App() {
     () => window.matchMedia("(min-width: 768px) and (max-width: 1279px)").matches,
     []
   );
-  const tourSteps = React.useMemo(() => getOnboardingSteps(isPhoneViewport), [isPhoneViewport]);
-
   React.useEffect(() => {
     document.getElementById("boot-loader")?.remove();
   }, []);
@@ -350,63 +275,14 @@ export function App() {
     };
   }, []);
 
-  React.useEffect(() => {
-    if (visitCountedRef.current) return;
-    visitCountedRef.current = true;
-
-    try {
-      const previousVisits = Number.parseInt(localStorage.getItem(SITE_VISITS_KEY) || "0", 10);
-      const visits = Number.isFinite(previousVisits) && previousVisits > 0 ? previousVisits + 1 : 1;
-      localStorage.setItem(SITE_VISITS_KEY, String(visits));
-
-      // Referrals get a corner reminder on their own rhythm.
-      const referralDueEveryFewVisits =
-        visits >= REFERRAL_NUDGE_FIRST_VISIT &&
-        (visits - REFERRAL_NUDGE_FIRST_VISIT) % REFERRAL_NUDGE_EVERY_VISITS === 0;
-      const previousReferralNudge = Number(localStorage.getItem(REFERRAL_NUDGE_AT_KEY) || "0");
-      const referralQuietEnough =
-        !Number.isFinite(previousReferralNudge) ||
-        previousReferralNudge <= 0 ||
-        Date.now() - previousReferralNudge > REFERRAL_NUDGE_GAP_MS;
-
-      if (referralDueEveryFewVisits && referralQuietEnough) {
-        localStorage.setItem(REFERRAL_NUDGE_AT_KEY, String(Date.now()));
-        setReferralNudgeOpen(true);
-      }
-    } catch {
-      // The visit prompt is optional when browser storage is unavailable.
-    }
-  }, []);
-
-  React.useEffect(() => {
-    if (!installNoticeVisible) return;
-    try {
-      localStorage.setItem(INSTALL_NOTICE_SEEN_KEY, "true");
-    } catch {}
-    const timer = window.setTimeout(() => setInstallNoticeVisible(false), 5000);
-    return () => window.clearTimeout(timer);
-  }, [installNoticeVisible]);
-
-  // The browser can hand over its install prompt at any time; the notice and
-  // the command palette both follow its availability.
+  // The browser can hand over its install prompt at any time; the command
+  // palette follows its availability.
   React.useEffect(
-    () =>
-      onInstallAvailabilityChange(() => {
-        setInstallAvailable(canInstall());
-        setInstalled(isInstalled());
-      }),
+    () => onInstallAvailabilityChange(() => setInstallAvailable(canInstall())),
     []
   );
 
-  const handleInstallApp = React.useCallback(async () => {
-    const outcome = await promptInstall();
-    if (outcome === "accepted") {
-      setInstallNoticeVisible(false);
-      try {
-        localStorage.setItem(INSTALL_NOTICE_SEEN_KEY, "true");
-      } catch {}
-    }
-  }, []);
+  const handleInstallApp = React.useCallback(() => promptInstall(), []);
 
   // Visitors who allowed notifications hear about games that were actually added.
   React.useEffect(() => {
@@ -464,39 +340,6 @@ export function App() {
 
   const isLocked = siteLockEnabled && siteLockPassword.trim().length > 0 && !isUnlocked;
 
-  // On phones the chat lives in its own panel, so switch to it while the tour
-  // is on that step and go back to the games panel when the tour closes.
-  const handleTourIndexChange = React.useCallback(
-    (nextIndex: number) => {
-      setOnboardingIndex(nextIndex);
-      if (isPhoneViewport) {
-        setMobilePanel(tourSteps[nextIndex]?.target === CHAT_COMPOSER_TARGET ? "chat" : "games");
-      }
-    },
-    [isPhoneViewport, setOnboardingIndex, tourSteps]
-  );
-
-  const handleTourOpenChange = React.useCallback(
-    (nextOpen: boolean) => {
-      setOnboardingOpen(nextOpen);
-      if (!nextOpen && isPhoneViewport) setMobilePanel("games");
-    },
-    [isPhoneViewport, setOnboardingOpen]
-  );
-
-  // Show the walkthrough once, after the intro reveal and any gate has cleared.
-  React.useEffect(() => {
-    if (isLocked || settingsOpen || onboarding.seen()) return;
-    const timer = window.setTimeout(() => {
-      // Expand the side rail so its labels are readable while it is highlighted.
-      // Phones have no rail step and touch screens must not be left open, so
-      // only a desktop pointer expands it.
-      if (!isPhoneViewport && canHoverPointer()) setSideNavExpanded(true);
-      onboarding.start();
-    }, 1600);
-    return () => window.clearTimeout(timer);
-  }, [isLocked, settingsOpen, onboarding.seen, onboarding.start, isPhoneViewport]);
-
   // Remember whether the nav options are open or closed between visits.
   const bugReturnUrlRef = React.useRef("/");
   const settingsReturnUrlRef = React.useRef("/");
@@ -548,20 +391,6 @@ export function App() {
     } catch {}
   }, []);
 
-  // A message notification opens the conversation, turning the chat panel back
-  // on if it had been hidden in Settings.
-  const openChatFromNotification = React.useCallback(() => {
-    setMobilePanel("chat");
-    setChatFocusOpen(true);
-    setSideChatEnabled((enabled) => {
-      if (enabled) return enabled;
-      try {
-        localStorage.setItem("polytrack_side_chat_enabled", "true");
-      } catch {}
-      return true;
-    });
-  }, []);
-
   // Back and forward move in and out of the bug report like any other page.
   React.useEffect(() => {
     const syncWithUrl = () => setBugModalOpen(bugReportOpenFromUrl());
@@ -596,6 +425,33 @@ export function App() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [focusSearch]);
+
+  // The header's panic button is gone, but the panic key stays: "}" leaves the
+  // site for the address set in Settings.
+  React.useEffect(() => {
+    const handlePanicKey = (event: KeyboardEvent) => {
+      if (event.key !== "]" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+      ) {
+        return;
+      }
+      event.preventDefault();
+      let destination = "https://www.wikipedia.org/";
+      try {
+        destination = localStorage.getItem("polytrack_panic_url") || destination;
+      } catch {}
+      try {
+        window.location.replace(destination);
+      } catch {
+        window.location.assign(destination);
+      }
+    };
+    window.addEventListener("keydown", handlePanicKey);
+    return () => window.removeEventListener("keydown", handlePanicKey);
+  }, []);
 
   // ⌘K / Ctrl+K is the command palette everywhere except inside another dialog.
   React.useEffect(() => {
@@ -665,7 +521,7 @@ export function App() {
       categoryCommand("recent", "Recently played", History),
       categoryCommand("favorites", "Favorites", Heart),
       categoryCommand("trending", "Trending", Flame),
-      categoryCommand("fresh", "Freshly released", Rocket),
+      categoryCommand("fresh", "Released this week", Rocket),
       categoryCommand("action", "Action", Zap),
       categoryCommand("driving", "Driving", Car),
       categoryCommand("sports", "Sports", Trophy),
@@ -741,7 +597,7 @@ export function App() {
           category("recent", "Recently played", History),
           category("favorites", "Favorites", Heart),
           category("trending", "Trending", Flame),
-          category("fresh", "Freshly released", Rocket),
+          category("fresh", "Released this week", Rocket),
         ],
       },
       {
@@ -767,7 +623,6 @@ export function App() {
       {
         items: [
           category("editors", "Editor's picks", Star),
-          category("verified", "Verified", CheckCircle2),
         ],
       },
       {
@@ -823,7 +678,7 @@ export function App() {
         {/* 3D Top Navigation Bar */}
         <header className="px-2 pt-1.5 sm:px-4 sm:pt-3 shrink-0 z-20">
           <div
-            className="solid-3d-panel relative grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-1.5 gap-y-1.5 px-2 py-1.5 sm:flex sm:flex-wrap sm:gap-x-3 sm:gap-y-1 sm:px-4 sm:py-2 lg:min-h-[3.5rem]"
+            className="solid-3d-panel relative flex w-full flex-wrap items-center gap-1.5 px-2 py-1.5 sm:flex-nowrap sm:gap-2.5 sm:px-3 sm:py-2 lg:min-h-[3.5rem]"
             style={{
               background: "#1d1d1d",
               borderRadius: 16,
@@ -838,44 +693,23 @@ export function App() {
               aria-expanded={mobileNavOpen}
               title="Browse games"
               style={CHIP_STYLE}
-              className={`order-1 col-start-1 row-start-1 ${hasFinePointer ? "hidden" : "inline-flex"} h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full p-0 text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white active:scale-[0.98]`}
+              className={`order-1 ${hasFinePointer ? "hidden" : "inline-flex"} h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full p-0 text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white active:scale-[0.98]`}
             >
-              <Menu aria-hidden="true" className="h-4 w-4" />
+              {/* Two rules, the lower one shorter: the open-navigation glyph. */}
+              <span aria-hidden="true" className="flex w-4 flex-col gap-[4px]">
+                <span className="h-[2px] w-4 rounded-full bg-current" />
+                <span className="h-[2px] w-2.5 rounded-full bg-current" />
+              </span>
             </button>
 
-            {/* The network's sites sit at the top left, each its own round logo button. */}
-            <nav
-              aria-label="math_class:network"
-              className="order-1 col-start-2 row-start-1 flex min-w-0 shrink-0 items-center gap-1 justify-self-start sm:col-auto sm:row-auto sm:gap-1.5"
-            >
-              {NETWORK_SITES.map(({ id, label, href, logo }) => (
-                <a
-                  key={id}
-                  href={href}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={label}
-                  title={label}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#18181b] ring-1 ring-white/10 transition duration-150 hover:brightness-110 hover:ring-white/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95 sm:h-8 sm:w-8"
-                >
-                  <img
-                    src={logo}
-                    alt=""
-                    aria-hidden="true"
-                    draggable={false}
-                    className="h-full w-full object-cover"
-                  />
-                </a>
-              ))}
-            </nav>
-
-            {/* Dead centre from lg up; on phones it takes its own row. */}
+            {/* The search bar leads the nav, so the field is the first thing on
+                the left. Phones keep the button that opens the same field. */}
             <div
-              className={`order-3 col-span-3 row-start-2 w-full min-w-0 sm:col-auto sm:row-auto lg:absolute lg:left-1/2 lg:top-1/2 lg:order-none lg:w-[26rem] lg:max-w-[42vw] lg:-translate-x-1/2 lg:-translate-y-1/2 ${
+              className={`order-2 min-w-0 shrink-0 ${
                 mobilePanel === "chat" ? "hidden md:block" : ""
               }`}
             >
-              <div ref={searchMenuRef} data-tour-target="search" className="relative w-full">
+              <div ref={searchMenuRef} className="relative w-9 sm:w-[11rem] xl:w-[16rem]">
                 {/* Phones get a search button; the field opens in a dropdown
                     under it so the header keeps one compact row. */}
                 <button
@@ -904,7 +738,7 @@ export function App() {
 
                 <div
                   id="game-search-panel"
-                  className={`${mobileSearchOpen ? "block" : "hidden"} absolute inset-x-0 top-[calc(100%+0.35rem)] z-50 rounded-xl border border-white/[0.09] bg-[#1d1d1d] p-2 shadow-[0_18px_50px_rgba(0,0,0,0.55)] sm:static sm:block sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none`}
+                  className={`${mobileSearchOpen ? "block" : "hidden"} absolute left-0 top-[calc(100%+0.35rem)] z-50 w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-white/[0.09] bg-[#1d1d1d] p-2 shadow-[0_18px_50px_rgba(0,0,0,0.55)] sm:static sm:block sm:w-full sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none`}
                 >
                   <div className="relative w-full">
                     <label htmlFor="game-search" className="sr-only">
@@ -945,7 +779,7 @@ export function App() {
                         borderRadius: 8,
                         background: "rgba(255, 255, 255, 0.03)",
                       }}
-                      className="h-9 w-full appearance-none pl-8 pr-11 text-xs text-zinc-100 transition-colors placeholder:text-zinc-500 focus:outline-none sm:h-10 sm:pl-9 sm:pr-16 sm:text-sm [&::-webkit-search-cancel-button]:appearance-none"
+                      className="h-9 w-full appearance-none pl-8 pr-9 text-xs text-zinc-100 transition-colors placeholder:text-zinc-500 focus:outline-none sm:h-10 sm:pl-9 sm:pr-10 sm:text-sm xl:pr-16 [&::-webkit-search-cancel-button]:appearance-none"
                     />
                     {searchQuery ? (
                       <button
@@ -962,7 +796,7 @@ export function App() {
                     ) : (
                       <kbd
                         aria-hidden="true"
-                        className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[11px] leading-none text-zinc-500 sm:block"
+                        className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[11px] leading-none text-zinc-500 xl:block"
                       >
                         /
                       </kbd>
@@ -975,55 +809,27 @@ export function App() {
               </div>
             </div>
 
-            <div className="relative z-10 order-2 col-start-3 row-start-1 ml-auto flex shrink-0 items-center gap-1 justify-self-end sm:col-auto sm:row-auto sm:gap-2">
-              <NotificationsButton
-                onOpenChangelog={() => setChangelogOpen(true)}
-                onOpenChat={openChatFromNotification}
-              />
-              <ShareButton />
-              <button
-                type="button"
-                data-tour-target="settings"
-                onClick={() => openSettings()}
-                title="Settings & Site Lock"
-                aria-label="Settings"
-                aria-haspopup="dialog"
-                aria-expanded={settingsOpen}
-                style={ICON_BUTTON_STYLE}
-                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full p-0 text-zinc-300 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-[0.98] sm:h-9 sm:w-9"
-              >
-                <Settings aria-hidden="true" className="h-4 w-4" />
-              </button>
-              <PanicButton />
+            {/* Centre: the network menu, with Settings at its left edge. Phones
+                drop it to a second row so the three names are readable. */}
+            <div
+              className={`order-4 w-full min-w-0 items-center justify-start sm:order-3 sm:w-auto sm:flex-1 sm:justify-center ${
+                mobilePanel === "chat" ? "hidden md:flex" : "flex"
+              }`}
+            >
+              <div className="flex w-full max-w-full items-center overflow-x-auto rounded-lg border border-white/[0.08] bg-white/[0.03] p-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:w-auto">
+                <HeaderNetworkMenu
+                  onOpenSettings={openSettings}
+                  onShare={() => window.dispatchEvent(new Event(SHARE_EVENT))}
+                />
+              </div>
+            </div>
+
+            <div className="relative z-10 order-3 ml-auto flex shrink-0 items-center gap-1 sm:order-4 sm:gap-2">
+              <AdFreeButton />
+              <ShareButton showButton={false} />
             </div>
           </div>
         </header>
-
-        {installNoticeVisible && !installed && (
-          <div className="fixed right-3 top-3 z-50 flex max-w-[min(24rem,calc(100vw-1.5rem))] items-start gap-3 rounded-2xl border border-white/10 bg-zinc-900/95 p-3.5 pr-2.5 text-zinc-100 shadow-[0_16px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl animate-enter" role="status">
-            <div className="min-w-0 flex-1">
-              <p className="text-xs leading-relaxed">Install math_games to use it like an app: its own window, home-screen icon and faster launches.</p>
-              {installAvailable && (
-                <button
-                  type="button"
-                  onClick={() => void handleInstallApp()}
-                  className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-zinc-950 transition-colors hover:bg-zinc-200 active:scale-[0.98]"
-                >
-                  <Download aria-hidden="true" className="h-3 w-3" />
-                  Install app
-                </button>
-              )}
-            </div>
-            <button type="button" aria-label="Close install notice" onClick={() => {
-              setInstallNoticeVisible(false);
-              try {
-                localStorage.setItem(INSTALL_NOTICE_SEEN_KEY, "true");
-              } catch {}
-            }} className="shrink-0 rounded-full p-1 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white">
-              <X aria-hidden="true" className="h-4 w-4" />
-            </button>
-          </div>
-        )}
 
         {updateReady && (
           <div className="fixed left-1/2 top-3 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-zinc-900/95 py-1.5 pl-3.5 pr-1.5 text-xs text-zinc-100 shadow-[0_16px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl animate-enter" role="status">
@@ -1209,16 +1015,13 @@ export function App() {
         </React.Suspense>
       )}
 
+      <FeedbackSurveyPopup />
+
       <BugReportModal
         isOpen={bugModalOpen}
         sourcePath={bugReportSourcePath}
         initialGame={bugReportGame}
         onClose={closeBugReport}
-      />
-
-      <ReferralNudgeToast
-        isOpen={referralNudgeOpen}
-        onClose={closeReferralNudge}
       />
 
       <CommandPalette
@@ -1227,22 +1030,6 @@ export function App() {
         commands={commandPaletteCommands}
         shortcutLabel={typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}
       />
-
-      {onboardingOpen && (
-        <React.Suspense fallback={null}>
-          <TourDialog
-            steps={tourSteps}
-            open={onboardingOpen}
-            onOpenChange={handleTourOpenChange}
-            index={onboardingIndex}
-            onIndexChange={handleTourIndexChange}
-            onFinish={onboarding.markSeen}
-            onSkip={onboarding.markSeen}
-            showProgress
-            dark
-          />
-        </React.Suspense>
-      )}
     </div>
   );
 }

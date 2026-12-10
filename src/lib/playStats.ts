@@ -1,10 +1,10 @@
 // Per-device play statistics for the Settings dialog.
 //
-// One clock keeps counting to the second: time spent on the hub and time spent
-// in a game both count. Games open in a new tab, so a session starts when a game
-// is clicked and ends when the hub becomes visible again; while that session is
-// open the hidden tab's time is counted too, without needing code inside every
-// game page. Counting stops when the visitor turns it off in Settings.
+// One clock counts to the second, and only while this tab is on screen: time on
+// the hub and time in an in-page game both count, and a background tab counts
+// nothing. A hidden tab also skips the clock's own work, so nothing accumulates
+// for the time the visitor was somewhere else. Counting stops when the visitor
+// turns it off in Settings.
 
 export interface GamePlayStat {
   id: string;
@@ -185,18 +185,17 @@ export interface TickInput {
   elapsedMs: number;
   enabled: boolean;
   visible: boolean;
-  hasSession: boolean;
 }
 
 /**
- * Whether a tick's elapsed time belongs to the totals: the hub counts while it
- * is on screen, a game counts while its session is open, sleep and frozen tabs
- * never count, and the always-count switch stops everything.
+ * Whether a tick's elapsed time belongs to the totals: only a tab that is on
+ * screen counts, sleep and frozen tabs never count, and the switch stops
+ * everything.
  */
-export function shouldCountTick({ elapsedMs, enabled, visible, hasSession }: TickInput): boolean {
+export function shouldCountTick({ elapsedMs, enabled, visible }: TickInput): boolean {
   if (!(elapsedMs > 0) || elapsedMs > MAX_TICK_MS) return false;
   if (!enabled) return false;
-  return visible || hasSession;
+  return visible;
 }
 
 /** Counts the time since the last tick, to the millisecond, when it should count. */
@@ -205,19 +204,16 @@ function tick() {
   const elapsed = now - lastTickAt;
   lastTickAt = now;
 
-  const session = readSession();
+  // A background tab does no work at all. Its time is dropped here, so coming
+  // back to the tab cannot bill the gap to the totals either.
   const visible = typeof document === "undefined" || document.visibilityState === "visible";
-  if (
-    !shouldCountTick({
-      elapsedMs: elapsed,
-      enabled: isPlayStatsEnabled(),
-      visible,
-      hasSession: !!session,
-    })
-  ) {
+  if (!visible) return;
+
+  if (!shouldCountTick({ elapsedMs: elapsed, enabled: isPlayStatsEnabled(), visible })) {
     return;
   }
 
+  const session = readSession();
   const stats = currentStats();
   stats.totalPlayMs += elapsed;
   stats.firstPlayedAt = stats.firstPlayedAt || now;

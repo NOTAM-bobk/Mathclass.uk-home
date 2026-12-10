@@ -1,6 +1,6 @@
 # mathclass.uk — Unblocked Games at School
 
-> mathclass.uk is a free browser game hub with 1,500+ unblocked-style games for school breaks: arcade, puzzle, driving, multiplayer and classroom favourites such as Slope, BitLife and Retro Bowl. Every game opens in the browser with no downloads, no accounts and no installs.
+> mathclass.uk is a free browser game hub with 700+ unblocked-style games for school breaks: arcade, puzzle, driving, multiplayer and classroom favourites such as Slope, BitLife and Retro Bowl. Every game opens in the browser with no downloads, no accounts and no installs.
 
 Canonical site: https://mathclass.uk/
 
@@ -28,7 +28,6 @@ Canonical site: https://mathclass.uk/
 ## Popular games
 
 - [Minecraft Beta](https://mathclass.uk/game/game-minecraft-beta): Mine, craft and build in this browser port of Minecraft Beta 1.3, with offline singleplayer worlds and multiplayer servers.
-- [Slope](https://mathclass.uk/game/game-slope): Guide a ball down a fast, winding 3D slope and dodge obstacles for as long as you can.
 - [BitLife Simulator](https://mathclass.uk/game/game-bitlife): A branching text-based life simulator with hundreds of career, relationship, and crime paths.
 - [Retro Bowl](https://mathclass.uk/game/game-retro-bowl): Manage your NFL team, draft players, call the plays on offense, and win the championship in this retro football sim.
 - [Basket Random](https://mathclass.uk/game/game-basket-random): Hilarious one-button ragdoll 2-player basketball with bouncy balls, changing courts, and wild physics.
@@ -51,6 +50,7 @@ Canonical site: https://mathclass.uk/
 - [Fancy Pants Adventures](https://mathclass.uk/game/game-fancy-pants-adventures): Sprint, slide, and flip through hand-drawn world stages with smooth parkour momentum.
 - [Super Mario 63](https://mathclass.uk/game/game-super-mario-63): Masterpiece Flash adventure inspired by Super Mario 64 and Sunshine with the FLUDD water pack.
 - [Real Pool 3D](https://mathclass.uk/game/game-real-pool-3d): Line up your cue, read the angles, and sink every ball on the table in this 3D pool sim.
+- [Drive Mad](https://mathclass.uk/game/game-drive-mad): Navigate wild 3D obstacle courses balancing throttle, stunts, jumps, and vehicle physics.
 
 ## Questions people ask
 

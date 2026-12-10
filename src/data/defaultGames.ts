@@ -23,13 +23,6 @@ export const DEFAULT_GAMES: GameItem[] = [
     tags: ["Tools", "Video", "Unblocked"]
   },
   {
-    id: "tool-chat",
-    name: "Chat",
-    url: "https://chat.mathclass.uk",
-    description: "Chat with everyone else on chat.mathclass.uk, the network's own message board.",
-    tags: ["Tools", "Chat", "Community"]
-  },
-  {
     id: "tool-ai",
     name: "AI",
     url: "https://ai.mathclass.uk",
@@ -60,11 +53,11 @@ export const DEFAULT_GAMES: GameItem[] = [
     tags: ["Driving", "Stunts", "Racing", "Arcade"]
   },
   {
-    id: "game-slope",
-    name: "Slope",
-    url: "/api/g/sl/",
-    description: "Guide a ball down a fast, winding 3D slope and dodge obstacles for as long as you can.",
-    tags: ["Arcade", "3D", "Skill", "Reflex"]
+    id: "game-moto-x3m-3",
+    name: "Moto X3M 3",
+    url: "/games/moto-x3m-3.html",
+    description: "Season 3 of the stunt bike series: 22 tracks of ramps, saw blades, loops and timed flips.",
+    tags: ["Driving", "Stunts", "Racing", "Arcade"]
   },
   {
     id: "game-drift-boss",
@@ -335,23 +328,9 @@ export const DEFAULT_GAMES: GameItem[] = [
     tags: ["Driving", "4x4", "Offroad", "Physics"]
   },
   {
-    id: "game-hexgl",
-    name: "HexGL",
-    url: "https://hexgl.poly2.benlaunches.icu",
-    description: "High-speed futuristic 3D sci-fi racing craft built with WebGL. Master tight turns and boost pads.",
-    tags: ["Driving", "Racing", "Sci-Fi", "3D", "Speed"]
-  },
-  {
-    id: "game-cut-the-rope",
-    name: "Cut the Rope",
-    url: "https://cutthe.benlaunches.icu",
-    description: "Cut ropes, pop bubbles, and collect golden stars to feed delicious candy to Om Nom.",
-    tags: ["Puzzle", "Physics", "Classic", "Logic"]
-  },
-  {
     id: "game-super-liquid-soccer",
     name: "Super Liquid Soccer",
-    url: "/api/g/sls/",
+    url: "https://unblockedgames88.gitlab.io/s4/superliquidsoccer/",
     description: "Boot wobbling ragdoll players around a chaotic physics pitch and score wild goals in this two-player soccer brawler.",
     tags: ["Sports", "Soccer", "Physics", "2 Player", "Funny"]
   },
@@ -483,6 +462,34 @@ export const DEFAULT_GAMES: GameItem[] = [
     tags: ["Sports", "Basketball", "2 Player", "Physics", "Arcade"]
   },
   {
+    id: "game-baseball-bros",
+    name: "Baseball Bros",
+    url: "/games/baseball-bros.html",
+    description: "Pitch, bat, dive, and steal bases in fast online baseball with a full franchise season and wild hijinks.",
+    tags: ["Sports", "Baseball", "Multiplayer", "Arcade", "Physics"]
+  },
+  {
+    id: "game-football-bros",
+    name: "Football Bros",
+    url: "/games/football-bros.html",
+    description: "Call the play, throw deep, stiff-arm tacklers, and run a franchise season in fast online football.",
+    tags: ["Sports", "Football", "Multiplayer", "Arcade", "Physics"]
+  },
+  {
+    id: "game-soccer-bros",
+    name: "Soccer Bros",
+    url: "/games/soccer-bros.html",
+    description: "Pass, shoot, and tackle in fast online soccer with wild goals and a full season.",
+    tags: ["Sports", "Soccer", "Multiplayer", "Arcade", "Physics"]
+  },
+  {
+    id: "game-wrestle-bros",
+    name: "Wrestle Bros",
+    url: "/games/wrestle-bros.html",
+    description: "Body slam, jump off the top rope, and pin your bros in fast pro wrestling.",
+    tags: ["Sports", "Wrestling", "Multiplayer", "Fighting", "Arcade"]
+  },
+  {
     id: "game-infinite-craft",
     name: "Infinite Craft",
     url: "/games/infinite-craft/index.html",
@@ -549,5 +556,48 @@ export const DEFAULT_GAMES: GameItem[] = [
     url: "/games/minecraft.html",
     description: "Mine, craft and build in this browser port of Minecraft Beta 1.3, with offline singleplayer worlds and multiplayer servers.",
     tags: ["Sandbox", "Building", "Survival", "Minecraft", "Classic"]
+  },
+  {
+    id: "game-minecraft-1-8",
+    name: "Minecraft 1.8 (Eaglercraft)",
+    url: "/games/minecraft-1-8.html",
+    description: "EaglercraftX 1.8.8, the full Minecraft 1.8 client running from a single self-contained file: singleplayer worlds, multiplayer servers and skins, with no install and no launcher.",
+    tags: ["Sandbox", "Building", "Survival", "Minecraft", "Arcade", "Multiplayer"]
+  },
+  {
+    id: "game-minecraft-1-8-wasm",
+    name: "Minecraft 1.8.8 (WASM)",
+    url: "/games/minecraft-1-8-wasm.html",
+    description: "The same EaglercraftX 1.8.8 client compiled to WebAssembly: singleplayer worlds and multiplayer servers, but it starts faster and keeps a smoother frame rate than the JavaScript build.",
+    tags: ["Sandbox", "Building", "Survival", "Minecraft", "WebAssembly", "Multiplayer"],
+    mobile: true
+  },
+  {
+    id: "game-minecraft-1-12-2",
+    name: "Minecraft 1.12.2 (Eaglercraft)",
+    url: "/games/minecraft-1-12-2.html",
+    description: "Eaglercraft 1.12.2, the Minecraft 1.12.2 port running entirely in the browser: explore and build in singleplayer worlds or join a server, no install needed.",
+    tags: ["Sandbox", "Building", "Survival", "Minecraft", "Arcade", "Multiplayer"]
+  },
+  {
+    id: "game-yohoho",
+    name: "YoHoHo.io",
+    url: "/games/yo-ho-ho-io.html",
+    description: "Fight as a pixel pirate: grab the treasure, grow your crew, and cut down rival pirates in this fast battle royale.",
+    tags: ["Action", "Battle Royale", "Pirates", "Multiplayer", "Arcade"]
+  },
+  {
+    id: "game-gunspin",
+    name: "GunSpin",
+    url: "/games/gunspin.html",
+    description: "Spin the revolver, pick your moment and fire: every bullet pushes the gun further down the range in this one-thumb physics shooter.",
+    tags: ["Shooter", "Physics", "Arcade", "Skill", "Casual"]
+  },
+  {
+    id: "game-openfront",
+    name: "OpenFront",
+    url: "/games/openfront/index.html",
+    description: "World conquest against AI nations: spawn anywhere on the map, grab land, build cities, ports and missile silos, and make alliances you may later break. Runs fully from this site.",
+    tags: ["Strategy", "Conquest", "io", "Singleplayer", "Map"]
   },
 ];

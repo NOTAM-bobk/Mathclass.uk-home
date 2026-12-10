@@ -1,0 +1,138 @@
+{
+  ".well-known/apple-developer-merchantid-domain-association": {
+    "type": "text/plain; charset=utf-8",
+    "key": "_assets/root/.well-known/apple-developer-merchantid-domain-association.6c1f5d74f1b0"
+  },
+  ".well-known/assetlinks.json": {
+    "type": "application/json",
+    "key": "_assets/root/.well-known/assetlinks.5831a969a41e.json"
+  },
+  "ads.txt": {
+    "type": "text/plain; charset=utf-8",
+    "key": "_assets/root/ads.5140dec8fc20.txt"
+  },
+  "press/images/favicon-64.png": {
+    "type": "image/png",
+    "key": "_assets/root/press/images/favicon-64.0325c5b25cc9.png"
+  },
+  "press/images/growth-2026-1600.jpg": {
+    "type": "image/jpeg",
+    "key": "_assets/root/press/images/growth-2026-1600.6623da3daf64.jpg"
+  },
+  "press/images/growth-2026-800.jpg": {
+    "type": "image/jpeg",
+    "key": "_assets/root/press/images/growth-2026-800.7bc29b91c110.jpg"
+  },
+  "press/images/key-art/openfront_banner_2944x1376.png": {
+    "type": "image/png",
+    "key": "_assets/root/press/images/key-art/openfront_banner_2944x1376.02836f64dbea.png"
+  },
+  "press/images/key-art/openfront_keyart_1200x675_branded.jpg": {
+    "type": "image/jpeg",
+    "key": "_assets/root/press/images/key-art/openfront_keyart_1200x675_branded.d340cb8517a2.jpg"
+  },
+  "press/images/key-art/openfront_keyart_2560x1440_no-logo.png": {
+    "type": "image/png",
+    "key": "_assets/root/press/images/key-art/openfront_keyart_2560x1440_no-logo.ace65d99e0c1.png"
+  },
+  "press/images/logos/openfront_icon_1080x1080.jpg": {
+    "type": "image/jpeg",
+    "key": "_assets/root/press/images/logos/openfront_icon_1080x1080.b19ce166ff31.jpg"
+  },
+  "press/images/logos/openfront_logo_bw_black.png": {
+    "type": "image/png",
+    "key": "_assets/root/press/images/logos/openfront_logo_bw_black.94ed86806368.png"
+  },
+  "press/images/logos/openfront_logo_bw_white.png": {
+    "type": "image/png",
+    "key": "_assets/root/press/images/logos/openfront_logo_bw_white.84ffa93aed73.png"
+  },
+  "press/images/logos/openfront_logo_color.png": {
+    "type": "image/png",
+    "key": "_assets/root/press/images/logos/openfront_logo_color.f3d9368ade80.png"
+  },
+  "press/images/promo/openfront_growth_2026_1600x900.png": {
+    "type": "image/png",
+    "key": "_assets/root/press/images/promo/openfront_growth_2026_1600x900.8a0cb34f974b.png"
+  },
+  "press/images/screenshots/openfront_screenshot_01_3840x2160.jpg": {
+    "type": "image/jpeg",
+    "key": "_assets/root/press/images/screenshots/openfront_screenshot_01_3840x2160.9b60db18c0e0.jpg"
+  },
+  "press/images/screenshots/openfront_screenshot_02_clean-map_1376x768.jpg": {
+    "type": "image/jpeg",
+    "key": "_assets/root/press/images/screenshots/openfront_screenshot_02_clean-map_1376x768.e365b09221aa.jpg"
+  },
+  "press/images/team/evan-pellegrini.jpg": {
+    "type": "image/jpeg",
+    "key": "_assets/root/press/images/team/evan-pellegrini.0889cb57b207.jpg"
+  },
+  "press/images/team/josh-harris.jpg": {
+    "type": "image/jpeg",
+    "key": "_assets/root/press/images/team/josh-harris.e4c7b68fd1cb.jpg"
+  },
+  "press/images/team/lewis-malton.jpg": {
+    "type": "image/jpeg",
+    "key": "_assets/root/press/images/team/lewis-malton.8204c5b1d298.jpg"
+  },
+  "press/images/thumbs/banner.jpg": {
+    "type": "image/jpeg",
+    "key": "_assets/root/press/images/thumbs/banner.b7c7fda20c0f.jpg"
+  },
+  "press/images/thumbs/growth.jpg": {
+    "type": "image/jpeg",
+    "key": "_assets/root/press/images/thumbs/growth.de952fea1e4e.jpg"
+  },
+  "press/images/thumbs/icon.jpg": {
+    "type": "image/jpeg",
+    "key": "_assets/root/press/images/thumbs/icon.b9300c7eb110.jpg"
+  },
+  "press/images/thumbs/keyart_branded.jpg": {
+    "type": "image/jpeg",
+    "key": "_assets/root/press/images/thumbs/keyart_branded.af1ff97ca18c.jpg"
+  },
+  "press/images/thumbs/keyart_no-logo.jpg": {
+    "type": "image/jpeg",
+    "key": "_assets/root/press/images/thumbs/keyart_no-logo.fcc381e02f37.jpg"
+  },
+  "press/images/thumbs/logo_bw_black.png": {
+    "type": "image/png",
+    "key": "_assets/root/press/images/thumbs/logo_bw_black.7f7a0752a9df.png"
+  },
+  "press/images/thumbs/logo_bw_white.png": {
+    "type": "image/png",
+    "key": "_assets/root/press/images/thumbs/logo_bw_white.89b1a8cf8091.png"
+  },
+  "press/images/thumbs/logo_color.png": {
+    "type": "image/png",
+    "key": "_assets/root/press/images/thumbs/logo_color.63dc6f037102.png"
+  },
+  "press/images/thumbs/screenshot_01.jpg": {
+    "type": "image/jpeg",
+    "key": "_assets/root/press/images/thumbs/screenshot_01.7488c0fd4cf7.jpg"
+  },
+  "press/images/thumbs/screenshot_02.jpg": {
+    "type": "image/jpeg",
+    "key": "_assets/root/press/images/thumbs/screenshot_02.7f7acb0c9666.jpg"
+  },
+  "press/index.html": {
+    "type": "text/html; charset=utf-8",
+    "key": "_assets/root/press/index.3b79eb19f25e.html"
+  },
+  "press/": {
+    "type": "text/html; charset=utf-8",
+    "key": "_assets/root/press/index.3b79eb19f25e.html"
+  },
+  "privacy-policy.html": {
+    "type": "text/html; charset=utf-8",
+    "key": "_assets/root/privacy-policy.9b0439b25fb9.html"
+  },
+  "robots.txt": {
+    "type": "text/plain; charset=utf-8",
+    "key": "_assets/root/robots.03ee77e19ec6.txt"
+  },
+  "terms-of-service.html": {
+    "type": "text/html; charset=utf-8",
+    "key": "_assets/root/terms-of-service.b3c5eb54d087.html"
+  }
+}

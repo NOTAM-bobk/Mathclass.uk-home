@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "mathclassgames",
+  "name": "polytrack",
   "main": "worker.js",
   "compatibility_date": "2026-11-23",
   "observability": {
@@ -10,11 +10,27 @@
     "directory": ".",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    // Static assets are served before the Worker by default, so index.html
-    // would never reach the code in worker.js that leaves only the current
-    // domain's BidVertiser verification code on the page. Running the Worker
-    // first covers every HTML response, including the SPA fallback for unknown
-    // paths; it hands non-HTML assets straight back to the asset store.
-    "run_worker_first": true
+    // Only the routes below invoke the Worker. Every other request is answered
+    // by the asset store, so a page load costs one invocation for the
+    // navigation instead of one for every file it needs: covers, chunks,
+    // fonts, catalog.json and the game files no longer count against the
+    // Worker request limit.
+    //
+    // The site routes stay on the list because worker.js picks the domain's
+    // BidVertiser verification comment while it answers them. A hashed chunk
+    // or a file under /games/ never needs that, so it goes straight to the
+    // asset store. Patterns support * and a leading ! for exceptions, and the
+    // array form needs Wrangler v4.20.0 or newer.
+    "run_worker_first": [
+      "/api/*",
+      "/",
+      "/index.html",
+      "/games",
+      "/games/",
+      "/game/*",
+      "/settings",
+      "/settings/",
+      "/bug"
+    ]
   }
 }

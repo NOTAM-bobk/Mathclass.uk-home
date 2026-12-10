@@ -1,0 +1,416 @@
+<!doctype html>
+<!--
+  Minecraft 1.8.8 WASM (Eaglercraft): thin wrapper around
+  games/minecraft-1-8-wasm/client.html. The client is EaglercraftX 1.8.8 by
+  lax1dude, downloaded from eaglercraft.com/downloads as the WASM-GC offline
+  build and shipped here unmodified as one self-contained HTML file (engine,
+  textures and sounds embedded, 17 MB). This page only frames it full-viewport
+  so the hub's launcher, back button and fullscreen keep working.
+
+  iPad tuning (all of it lives here, the client file stays untouched):
+  - Safari on iPad renders the canvas at the full screen pixel ratio (2x = four
+    times the pixels of the CSS size). This page reports a pixel ratio of 1x
+    instead and fires a resize, so the game draws one pixel per CSS pixel:
+    a quarter of the pixels for Safari to paint.
+  - The game stores its options as gzip+base64 in localStorage under
+    "_eaglercraftX.g". On the first iPad visit this page lowers the expensive
+    ones (render distance, particles, clouds, shadows, mipmaps, frame cap) and
+    leaves every other saved option alone. A marker key stops it from touching
+    the user's own choices on later visits.
+  - Everything is skipped when CompressionStream is missing (Safari 16.3 and
+    older), because those iPads cannot run the WASM-GC client anyway.
+  - A new singleplayer world starts the game's own server. On an iPad that
+    step needs a lot of memory, so in the hub's game frame this page moves
+    itself to the top of the tab first: the tab then holds only the game, not
+    the hub around it. The frame has no sandbox either, so Safari gives the
+    game the same worker and storage access it has on a page of its own.
+
+  Every device gets light default options once (render distance 4, no clouds,
+  shadows, mipmaps, smooth lighting or fancy graphics, 60 fps cap), and the
+  client draws at one pixel per CSS pixel. Players can raise any of it in the
+  game's own options; it is never forced again.
+
+  Apple devices get the JavaScript build instead of the WASM-GC build. Safari
+  gives WebAssembly a smaller call stack than Chrome, and the game's integrated
+  (singleplayer) server recurses deeply, so the WASM-GC build stops with
+  "RangeError: Maximum call stack size exceeded". Both builds are
+  EaglercraftX 1.8.8 from the same origin, so worlds, options and play time
+  carry over to either one.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Minecraft 1.8.8 (WASM) – Unblocked Games | mathclass.uk</title>
+    <!-- seo:game-meta:start -->
+<meta name="description" content="Play Minecraft 1.8.8 (WASM) unblocked in your browser. A free adventure game. The same EaglercraftX 1.8.8 client compiled to WebAssembly: singleplayer…">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <link rel="canonical" href="https://mathclass.uk/game/game-minecraft-1-8-wasm">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="mathclass.uk">
+    <meta property="og:title" content="Minecraft 1.8.8 (WASM) – Unblocked Games | mathclass.uk">
+    <meta property="og:description" content="Play Minecraft 1.8.8 (WASM) unblocked in your browser. A free adventure game. The same EaglercraftX 1.8.8 client compiled to WebAssembly: singleplayer…">
+    <meta property="og:url" content="https://mathclass.uk/game/game-minecraft-1-8-wasm">
+    <meta property="og:image" content="https://mathclass.uk/covers/game-minecraft-1-8-wasm.webp">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Minecraft 1.8.8 (WASM) – Unblocked Games | mathclass.uk">
+    <meta name="twitter:description" content="Play Minecraft 1.8.8 (WASM) unblocked in your browser. A free adventure game. The same EaglercraftX 1.8.8 client compiled to WebAssembly: singleplayer…">
+    <meta name="twitter:image" content="https://mathclass.uk/covers/game-minecraft-1-8-wasm.webp">
+<!-- seo:game-meta:end -->
+<meta name="description" content="EaglercraftX 1.8.8 compiled to WebAssembly: the full Minecraft 1.8 client running in your browser, faster to start, with singleplayer worlds and multiplayer servers. No install, no account.">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 shape-rendering=%22crispEdges%22%3E%3Crect width=%2264%22 height=%2264%22 fill=%22%237cbd4b%22/%3E%3Crect y=%2222%22 width=%2264%22 height=%2242%22 fill=%22%238b5a2b%22/%3E%3Crect x=%228%22 y=%2230%22 width=%228%22 height=%228%22 fill=%22%23794d24%22/%3E%3Crect x=%2236%22 y=%2242%22 width=%2212%22 height=%2212%22 fill=%22%23996a35%22/%3E%3C/svg%3E">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: #05070c; color: #e8eef8; }
+  body {
+    font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    flex: none;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 12px;
+    background: #101826;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    user-select: none;
+    z-index: 2;
+  }
+  /* Inside the hub launcher the app already renders its own title and back bar. */
+  html.embedded header { display: none !important; }
+  .nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #d4dbe6;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .nav-btn:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+  :focus-visible { outline: 2px solid #9be15d; outline-offset: 2px; }
+  .title-chip { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; font-weight: 600; }
+  .title-chip span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge {
+    flex: none;
+    padding: 2px 7px;
+    border-radius: 9999px;
+    background: rgba(155, 225, 93, 0.14);
+    color: #b6ee7f;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  #stage { position: relative; flex: 1; min-height: 0; background: #000; }
+  #client { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+  #boot {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: radial-gradient(120% 90% at 50% 30%, #16263c 0%, #0a1019 60%, #05070c 100%);
+    transition: opacity 0.4s ease, visibility 0.4s ease;
+  }
+  #boot.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+  .panel { width: min(26rem, 100%); text-align: center; }
+  h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.01em; }
+  .tagline { margin-top: 6px; color: #9fb0c7; font-size: 0.82rem; }
+  .spinner {
+    width: 34px;
+    height: 34px;
+    margin: 22px auto 0;
+    border: 3px solid rgba(255, 255, 255, 0.1);
+    border-top-color: #9be15d;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #status {
+    margin-top: 14px;
+    color: #9fb0c7;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .size-note { margin-top: 10px; color: #6f8299; font-size: 0.72rem; line-height: 1.6; }
+  .actions { margin-top: 16px; }
+  .actions a { color: #b6ee7f; font-size: 0.78rem; }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } #boot { transition: none; } }
+</style>
+<script>
+  // Direct tab visits keep this bar; the hub launcher has its own chrome.
+  if (window.self !== window.top) document.documentElement.classList.add("embedded");
+</script>
+</head>
+<body>
+<header>
+  <a href="/" class="nav-btn">← Back to Class</a>
+  <div class="title-chip">
+    <span>Minecraft 1.8.8</span>
+    <span class="badge" id="build-badge">WASM</span>
+  </div>
+  <button type="button" id="fullscreen-btn" class="nav-btn" title="Toggle fullscreen">⛶ Fullscreen</button>
+</header>
+
+<div id="stage">
+  <div id="boot">
+    <div class="panel">
+      <h1 id="boot-title">Minecraft 1.8.8 (WASM)</h1>
+      <p class="tagline" id="boot-tagline">EaglercraftX 1.8.8 compiled to WebAssembly — the whole client runs in this page.</p>
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="status" role="status" aria-live="polite">Downloading the game…</p>
+      <p class="size-note" id="boot-size">About 13&nbsp;MB the first time, then it is cached. Needs a browser with WebAssembly GC.</p>
+      <p id="save-note" class="size-note">Your world and settings are saved in this browser.</p>
+      <div class="actions">
+        <a id="alt-client" href="/games/minecraft-1-8/client.html">Too slow on this device? Try the JavaScript build</a>
+      </div>
+    </div>
+  </div>
+
+  <iframe
+    id="client"
+    title="Minecraft 1.8.8 WASM (Eaglercraft)"
+    allowfullscreen
+    allow="fullscreen; gamepad; autoplay; clipboard-write"
+  ></iframe>
+</div>
+
+<script>
+  (function () {
+    var boot = document.getElementById("boot");
+    var frame = document.getElementById("client");
+    var status = document.getElementById("status");
+    var revealed = false;
+    var CLIENT_WASM = "/games/minecraft-1-8-wasm/client.html";
+    var CLIENT_JS = "/games/minecraft-1-8/client.html";
+
+    // iPadOS reports itself as a Mac, so touch points are part of the test.
+    var IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+    // Safari limits the WebAssembly call stack, and the game's integrated
+    // singleplayer server uses deep recursion, so the WASM-GC build crashes
+    // there with a RangeError. Apple devices get the JavaScript build, from
+    // the same origin, so the worlds and options saved here are still theirs.
+    var USE_JS_BUILD = IS_IOS;
+    var CLIENT_URL = USE_JS_BUILD ? CLIENT_JS : CLIENT_WASM;
+    // iPhone, iPad and iPod touch get the JavaScript build. See USE_JS_BUILD.
+    var PIXEL_RATIO_CAP = 1;
+
+    // Eaglercraft keeps its options as gzip+base64 text in this key.
+    var SETTINGS_KEY = "_eaglercraftX.g";
+    // iPads keep their v2 marker so their tuned options are not touched again.
+    // Every other device gets the lighter defaults once, under the v3 marker.
+    var PERF_MARKER = IS_IOS ? "polytrack_minecraft_perf_v2" : "polytrack_minecraft_perf_v3";
+    // Only the expensive options are forced. Everything else the player saved,
+    // such as keys, skin and audio, stays exactly as it is.
+    var PERF_OPTIONS = {
+      // Two chunks keeps the smallest number of chunk meshes in memory, which
+      // is what a new world needs while the game's own server generates it.
+      renderDistance: "2",
+      maxFps: "60",
+      particles: "2",
+      renderClouds: "false",
+      entityShadows: "false",
+      mipmapLevels: "0",
+      fancyGraphics: "false",
+      ao: "0",
+      fog: "true"
+    };
+    // Chromebooks, laptops and desktops: the same cheap options with a little
+    // more view distance. Render distance and the frame cap are only ever
+    // lowered, so a player already on fewer chunks keeps that.
+    if (!IS_IOS) {
+      PERF_OPTIONS.renderDistance = "4";
+      PERF_OPTIONS.particles = "1";
+    }
+    var AT_MOST = { renderDistance: true, maxFps: true };
+
+    function toBase64(bytes) {
+      var out = "";
+      for (var i = 0; i < bytes.length; i += 0x8000) {
+        out += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      }
+      return btoa(out);
+    }
+
+    function fromBase64(text) {
+      var raw = atob(text);
+      var bytes = new Uint8Array(raw.length);
+      for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      return bytes;
+    }
+
+    async function gzipText(text) {
+      var stream = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
+      return toBase64(new Uint8Array(await new Response(stream).arrayBuffer()));
+    }
+
+    async function gunzipText(text) {
+      var stream = new Blob([fromBase64(text)]).stream().pipeThrough(new DecompressionStream("gzip"));
+      return await new Response(stream).text();
+    }
+
+    // Applies the light settings once per device. It never runs twice, so a
+    // player who raises the render distance keeps that choice.
+    async function applyFastDefaults() {
+      try {
+        if (localStorage.getItem(PERF_MARKER)) return;
+        if (typeof CompressionStream !== "function" || typeof DecompressionStream !== "function") return;
+        var saved = null;
+        try { saved = localStorage.getItem(SETTINGS_KEY); } catch (e) { return; }
+        var text = "";
+        if (saved) {
+          try { text = await gunzipText(saved); } catch (e) { text = ""; }
+          if (!text) return;
+        }
+        var order = [];
+        var map = {};
+        text.split("\n").forEach(function (line) {
+          var at = line.indexOf(":");
+          if (at < 1) return;
+          var key = line.slice(0, at);
+          if (!(key in map)) order.push(key);
+          map[key] = line.slice(at + 1);
+        });
+        for (var key in PERF_OPTIONS) {
+          if (!(key in map)) order.push(key);
+          var current = parseInt(map[key], 10);
+          if (AT_MOST[key] && !isNaN(current) && current < parseInt(PERF_OPTIONS[key], 10)) continue;
+          map[key] = PERF_OPTIONS[key];
+        }
+        var next = order.map(function (k) { return k + ":" + map[k]; }).join("\n") + "\n";
+        localStorage.setItem(SETTINGS_KEY, await gzipText(next));
+        localStorage.setItem(PERF_MARKER, "1");
+      } catch (e) {}
+    }
+
+    // A ratio of 1 gives the game a canvas of CSS size, so it shades a quarter
+    // of the pixels an iPad would otherwise ask for. The game reads this value
+    // on every resize, so it also survives turning the tablet.
+    function capPixelRatio() {
+      if (!IS_IOS) return;
+      var win = frame.contentWindow;
+      if (!win) return;
+      var real = 1;
+      try { real = win.devicePixelRatio || 1; } catch (e) { return; }
+      var capped = Math.min(real, PIXEL_RATIO_CAP);
+      try {
+        Object.defineProperty(win, "devicePixelRatio", { get: function () { return capped; }, configurable: true });
+      } catch (e) { return; }
+      try { win.dispatchEvent(new Event("resize")); } catch (e) {}
+    }
+
+    // Progress stays on this device. The game keeps its worlds and settings in
+    // this origin's own storage; this page also records how long the client has
+    // been played here, so a returning player sees that the save is still here.
+    var PROGRESS_KEY = "polytrack_game_progress_v1";
+    var GAME_ID = "game-minecraft-1-8-wasm";
+    var progress = {};
+    try { progress = JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {}; } catch (e) { progress = {}; }
+    var mine = progress[GAME_ID] || { ms: 0, visits: 0, last: 0 };
+    mine.visits += 1;
+    mine.last = Date.now();
+    var sessionStart = Date.now();
+
+    function saveProgress() {
+      var now = Date.now();
+      if (now - sessionStart > 1000) mine.ms += now - sessionStart;
+      sessionStart = now;
+      progress[GAME_ID] = mine;
+      try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch (e) {}
+    }
+
+    function playedFor(ms) {
+      var minutes = Math.round(ms / 60000);
+      if (minutes < 60) return minutes + "m";
+      return Math.floor(minutes / 60) + "h " + (minutes % 60) + "m";
+    }
+
+    var saveNote = document.getElementById("save-note");
+    if (saveNote && mine.ms >= 60000) {
+      saveNote.textContent = "Saved in this browser: " + playedFor(mine.ms) + " played on this device. Your world is kept here too.";
+    }
+    // On an Apple device the page runs the JavaScript build, so say that on the
+    // loading screen and point the other link at the WebAssembly build.
+    if (USE_JS_BUILD) {
+      document.getElementById("build-badge").textContent = "JS";
+      document.getElementById("boot-title").textContent = "Minecraft 1.8.8";
+      document.getElementById("boot-tagline").textContent = "EaglercraftX 1.8.8 — the whole client runs in this page.";
+      document.getElementById("boot-size").textContent = "This device runs the JavaScript build, which does not hit the WebAssembly stack limit in Safari. The file is about 18 MB the first time, then it is cached. Your saved world and options show up here too.";
+      var alt = document.getElementById("alt-client");
+      alt.href = CLIENT_WASM;
+      alt.textContent = "Want to try the WebAssembly build anyway?";
+      document.title = "Minecraft 1.8.8 — play free in your browser";
+    }
+
+    saveProgress();
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) saveProgress();
+      else sessionStart = Date.now();
+    });
+    window.addEventListener("pagehide", saveProgress);
+
+    // The frame's load event fires once the client document (17 MB) has arrived.
+    function reveal() {
+      if (revealed) return;
+      revealed = true;
+      boot.classList.add("gone");
+      boot.setAttribute("aria-hidden", "true");
+      // Take the loading screen out of the document so its spinner stops
+      // animating and costs nothing while the game runs.
+      setTimeout(function () { if (boot.parentNode) boot.parentNode.removeChild(boot); }, 500);
+      try { frame.focus(); } catch (e) {}
+    }
+
+    frame.addEventListener("load", function () {
+      status.textContent = "Starting…";
+      capPixelRatio();
+      // Give the client a beat to paint its own loading screen before uncovering it.
+      setTimeout(reveal, 900);
+    });
+
+    document.getElementById("fullscreen-btn").addEventListener("click", function () {
+      var stage = document.getElementById("stage");
+      if (!document.fullscreenElement) {
+        (stage.requestFullscreen || stage.webkitRequestFullscreen || stage.msRequestFullscreen || function () {}).call(stage);
+      } else {
+        (document.exitFullscreen || document.webkitExitFullscreen || function () {}).call(document);
+      }
+    });
+
+    // Start the client only after the fast defaults are in place.
+    (async function start() {
+      // The hub opens a game inside its own frame. On an iPad, that puts the
+      // whole hub and the game in one tab with one memory budget, and a new
+      // singleplayer world needs most of it. Move this page to the top of the
+      // tab, so the tab holds only the game. The browser back button returns
+      // to the hub.
+      if (IS_IOS && window.self !== window.top) {
+        try {
+          window.top.location.replace(window.location.pathname + window.location.search);
+          return;
+        } catch (e) {}
+      }
+      await applyFastDefaults();
+      frame.src = CLIENT_URL;
+    })();
+  })();
+</script>
+</body>
+</html>

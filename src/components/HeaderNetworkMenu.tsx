@@ -1,0 +1,187 @@
+import * as React from "react";
+import { ExternalLink, Hourglass, Settings, Share2 } from "lucide-react";
+import { NETWORK_GROUPS, NETWORK_SITES, type NetworkSite } from "@/lib/networkSites";
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuPopup,
+  NavigationMenuPositioner,
+  NavigationMenuTrigger,
+} from "./ui/navigation-menu";
+
+function MenuAction({
+  icon,
+  label,
+  note,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  note: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/[0.07] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+    >
+      <span className="mt-0.5 shrink-0 text-zinc-400">{icon}</span>
+      <span className="min-w-0">
+        <span className="block text-xs font-medium text-zinc-100">{label}</span>
+        <span className="mt-0.5 block text-[11px] leading-snug text-zinc-500">{note}</span>
+      </span>
+    </button>
+  );
+}
+
+/** One site inside a group panel: its logo, its name and its addresses. */
+function SiteBlock({ site }: { site: NetworkSite }) {
+  // A site with one address shows that address; mirrors keep their names.
+  const links = site.menu ?? [
+    { label: site.href.replace(/^https?:\/\//, "").replace(/\/$/, ""), href: site.href },
+  ];
+
+  return (
+    <div className="px-2 py-2 [&+&]:border-t [&+&]:border-white/[0.06]">
+      <div className="flex items-start gap-2 pb-1.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-inset ring-white/10">
+          <img
+            src={site.logo}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            loading="lazy"
+            className="h-full w-full object-cover"
+          />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-xs font-semibold text-zinc-100">{site.label}</span>
+          <span className="mt-0.5 block text-[11px] leading-snug text-zinc-500">{site.blurb}</span>
+        </span>
+      </div>
+      <ul className="grid gap-0.5">
+        {links.map((link) => (
+          <li key={link.href}>
+            <NavigationMenuLink
+              href={link.href}
+              target="_blank"
+              rel="noreferrer"
+              closeOnClick
+              className="flex-row items-center gap-2 py-2 text-xs text-zinc-200"
+            >
+              <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+              <span className="min-w-0 flex-1 truncate">{link.label}</span>
+              {link.note ? (
+                <span className="shrink-0 rounded-full bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+                  {link.note}
+                </span>
+              ) : null}
+            </NavigationMenuLink>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// The top nav keeps three site menus: unblocked sites (games, movies and chat),
+// web proxy & VM, and AI. Settings sits first so the gear is always on screen,
+// even when a phone has to scroll the buttons sideways. Share lives in the
+// Settings panel so the header keeps one action next to the site menus.
+export function HeaderNetworkMenu({
+  onOpenSettings,
+  onShare,
+}: {
+  onOpenSettings: () => void;
+  onShare: () => void;
+}) {
+  const [openValue, setOpenValue] = React.useState<string | null>(null);
+
+  const runAndClose = (action: () => void) => {
+    setOpenValue(null);
+    action();
+  };
+
+  return (
+    <NavigationMenu
+      aria-label="math_class sites"
+      value={openValue}
+      onValueChange={setOpenValue}
+    >
+      <NavigationMenuList>
+        <NavigationMenuItem value="settings">
+          <NavigationMenuTrigger aria-label="Settings and share" title="Settings and share">
+            <Settings aria-hidden="true" className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">Settings</span>
+            <span className="sr-only md:hidden">Settings</span>
+          </NavigationMenuTrigger>
+          <NavigationMenuContent>
+            <div className="w-60">
+              <MenuAction
+                icon={<Settings aria-hidden="true" className="h-3.5 w-3.5" />}
+                label="Settings"
+                note="Site lock, panic key and more"
+                onClick={() => runAndClose(onOpenSettings)}
+              />
+              <MenuAction
+                icon={<Share2 aria-hidden="true" className="h-3.5 w-3.5" />}
+                label="Share this page"
+                note="Link, QR code or your device"
+                onClick={() => runAndClose(onShare)}
+              />
+            </div>
+          </NavigationMenuContent>
+        </NavigationMenuItem>
+
+        {NETWORK_GROUPS.map((group) => {
+          const sites = NETWORK_SITES.filter((site) => site.group === group.id);
+          return (
+            <NavigationMenuItem key={group.id} value={group.id}>
+              {/* A 36px tap target on a phone: the header's own buttons are 32. */}
+              <NavigationMenuTrigger
+                aria-label={group.label}
+                title={group.label}
+                className="h-9 px-2.5 sm:px-2.5"
+              >
+                <span className="whitespace-nowrap">
+                  <span className="sm:hidden">{group.shortLabel}</span>
+                  <span className="hidden sm:inline">{group.label}</span>
+                </span>
+              </NavigationMenuTrigger>
+              <NavigationMenuContent>
+                <div className="w-[21rem] max-w-[calc(100vw-2.5rem)]">
+                  <p className="px-2 pb-1 pt-1.5 text-[11px] leading-snug text-zinc-500">
+                    {group.blurb}
+                  </p>
+                  {sites.map((site) => (
+                    <SiteBlock key={site.id} site={site} />
+                  ))}
+                  {group.upcoming?.map((entry) => (
+                    <div
+                      key={entry.label}
+                      className="flex items-center justify-between gap-2 border-t border-dashed border-white/[0.08] px-2 py-2 text-[11px] text-zinc-500"
+                    >
+                      <span>{entry.label}</span>
+                      <span className="flex shrink-0 items-center gap-1">
+                        {entry.note}
+                        <Hourglass aria-hidden="true" className="h-3 w-3" />
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </NavigationMenuContent>
+            </NavigationMenuItem>
+          );
+        })}
+      </NavigationMenuList>
+
+      <NavigationMenuPositioner>
+        <NavigationMenuPopup />
+      </NavigationMenuPositioner>
+    </NavigationMenu>
+  );
+}

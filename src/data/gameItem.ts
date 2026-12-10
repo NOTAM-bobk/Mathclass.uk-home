@@ -14,6 +14,8 @@ export interface GameItem {
   badge?: string;
   badgeColor?: string;
   clicks?: number;
+  /** Clicks in the last 24 hours, from the hub. */
+  recentClicks?: number;
   editorsPick?: boolean;
   mobile?: boolean;
   errorBug?: boolean;

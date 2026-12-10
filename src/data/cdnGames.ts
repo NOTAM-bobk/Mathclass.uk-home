@@ -111,13 +111,6 @@ export const CDN_GAMES: GameItem[] = [
     tags: ["Driving", "Racing", "Open World"],
   },
   {
-    id: "cdn-gun-spin",
-    name: "Gun Spin",
-    url: "https://hfmanor.com/gun-spin",
-    description: "Spin the revolver to fire, ride the recoil and see how far one bullet can carry you.",
-    tags: ["Arcade", "Shooting", "Physics"],
-  },
-  {
     id: "cdn-happy-glass-1",
     name: "Happy Glass 1",
     url: "https://hfmanor.com/happy-glass-1",

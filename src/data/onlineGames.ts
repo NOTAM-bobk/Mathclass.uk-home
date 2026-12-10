@@ -91,13 +91,6 @@ export const ONLINE_GAMES: GameItem[] = [
     tags: ["Action", "Multiplayer"],
   },
   {
-    id: "og-fps-strike",
-    name: "FPS Strike",
-    url: "/api/proxy/ogc/games/2024/unity2/fps-strike/index-og.html",
-    description: "A free online shooter game created by FreezeNova, built for players who want a quick, no-hassle multiplayer FPS fix.",
-    tags: ["Action", "Multiplayer", "3D", "Shooting"],
-  },
-  {
     id: "og-guerrillas-io",
     name: "Guerrillas io",
     url: "/api/proxy/og/games/2023/unity2/guerrillas-io/index.html",
@@ -140,13 +133,6 @@ export const ONLINE_GAMES: GameItem[] = [
     tags: ["Driving", "Multiplayer", "3D", "Parkour"],
   },
   {
-    id: "og-escape-car",
-    name: "Escape Car",
-    url: "/api/proxy/ogc/games/2025/unity2/escape-car/index-og.html",
-    description: "A free online GTA-style game developed by FreezeNova Games that channels the top-down chaos of the very first Grand Theft Auto and rebuilds it with…",
-    tags: ["Driving", "3D", "Skill"],
-  },
-  {
     id: "og-basket-hoop",
     name: "Basket Hoop",
     url: "/api/proxy/ogc/games/2024/construct/311/basket-hoop/index-og.html",
@@ -168,13 +154,6 @@ export const ONLINE_GAMES: GameItem[] = [
     tags: ["Driving", "Skill"],
   },
   {
-    id: "og-escape-car-2",
-    name: "Escape Car 2",
-    url: "/api/proxy/ogc/games/2026/unity/escape-car-2/game.html",
-    description: "A free online 3D police chase game you can play instantly in your browser, no download required.",
-    tags: ["Driving", "3D", "Racing"],
-  },
-  {
     id: "og-checkout-frenzy",
     name: "Checkout Frenzy",
     url: "/api/proxy/ogc/games/2025/unity/checkout-frenzy/index-og.html",
@@ -187,13 +166,6 @@ export const ONLINE_GAMES: GameItem[] = [
     url: "/api/proxy/og/games/2021/unity3/stickman-destruction/index.html",
     description: "A free online ragdoll physics game where the goal is simple and satisfying: launch a stickman character down a ramp and rack up as much bone-breaking…",
     tags: ["Casual", "Physics", "Funny", "Stickman"],
-  },
-  {
-    id: "og-velocity-rush",
-    name: "Velocity Rush",
-    url: "/api/proxy/ogc/games/2026/unity/velocity-rush/game.html",
-    description: "A free online arcade game published by FreezeNova where you guide a fast-moving golf ball through a gauntlet of obstacle courses.",
-    tags: ["Arcade", "3D", "Parkour", "Physics"],
   },
   {
     id: "og-drunken-duel",
@@ -306,13 +278,6 @@ export const ONLINE_GAMES: GameItem[] = [
     url: "/api/proxy/ogc/games/2024/construct/316/basketball-king/index-og.html",
     description: "A free online basketball game from FreezeNova that turns quick pickup ball into an over-the-top arcade showdown.",
     tags: ["Action", "2 Player", "Sports", "Basketball"],
-  },
-  {
-    id: "og-golf-bit",
-    name: "Golf Bit",
-    url: "/api/proxy/ogc/games/2026/construct/328/golf-bit/game.html",
-    description: "A free online golf game developed by FreezeNova that strips golf down to its most satisfying moment: the swing.",
-    tags: ["Sports", "Physics", "Skill"],
   },
   {
     id: "og-tile-match",
@@ -462,13 +427,6 @@ export const ONLINE_GAMES: GameItem[] = [
     tags: ["Driving", "Multiplayer", "3D"],
   },
   {
-    id: "og-nova-billiard",
-    name: "Nova Billiard",
-    url: "/api/proxy/og/games/2021/unity2/nova-billiard/index.html",
-    description: "A free online pool game where precise aim with a cue stick is everything, much like lining up a shot in a shooting game.",
-    tags: ["Sports", "Multiplayer", "3D", "Strategy"],
-  },
-  {
     id: "og-stunt-rider",
     name: "Stunt Rider",
     url: "/api/proxy/og/games/2024/unity/stunt-rider/index.html",
@@ -588,25 +546,11 @@ export const ONLINE_GAMES: GameItem[] = [
     tags: ["Action", "2 Player", "Sports", "Soccer"],
   },
   {
-    id: "og-julie-beauty-salon",
-    name: "Julie Beauty Salon",
-    url: "/api/proxy/ogc/games/2021/1/julie-beauty-salon/index-og.html",
-    description: "A free online makeover game where you step into the role of a professional beauty expert running your own salon.",
-    tags: ["Casual"],
-  },
-  {
     id: "og-survival-island",
     name: "Survival Island",
     url: "/api/proxy/ogc/games/2024/unity2/survival-island/index-og.html",
     description: "Imagine waking up on a sunny, deserted shore with the sound of waves gently rolling into pebbles on the beach.",
     tags: ["Casual", "3D", "Survival", "Adventure"],
-  },
-  {
-    id: "og-super-mini-racing",
-    name: "Super Mini Racing",
-    url: "/api/proxy/og/games/2022/unity4/super-mini-racing/index.html",
-    description: "A free online 3D racing game from developer FreezeNova that lets you race tiny, exaggerated cars across 10 unique tracks, either solo against bots or…",
-    tags: ["Driving", "2 Player", "3D", "Racing"],
   },
   {
     id: "og-pixelmon-town",
@@ -721,13 +665,6 @@ export const ONLINE_GAMES: GameItem[] = [
     tags: ["Driving", "3D"],
   },
   {
-    id: "og-among-impostor",
-    name: "Among Impostor",
-    url: "/api/proxy/og/games/2023/construct/234/among-impostor/index.html",
-    description: "An exciting web browser game inspired by the popular multiplayer deception game Among Us. In this thrilling experience, you will be part of a crew.",
-    tags: ["Action", "3D"],
-  },
-  {
     id: "og-wedding-beauty-salon",
     name: "Wedding Beauty Salon",
     url: "/api/proxy/og/games/2021/2/wedding-beauty-salon/index.html",
@@ -747,13 +684,6 @@ export const ONLINE_GAMES: GameItem[] = [
     url: "/api/proxy/ogc/games/2026/galatrix/marble-run/game.html",
     description: "A free online obstacle-course game where you guide a striped beach ball across a series of narrow, candy-colored platforms suspended over open water.",
     tags: ["Arcade", "3D", "Physics", "Skill"],
-  },
-  {
-    id: "og-cubecraft-survival",
-    name: "CubeCraft Survival",
-    url: "/api/proxy/ogc/games/2025/unity4/cubecraft-survival/index-og.html",
-    description: "An online survival game inspired by Minecraft. The survival of the players depends on their strategy and crafting skills.",
-    tags: ["Arcade", "3D", "Survival", "Strategy"],
   },
   {
     id: "og-train-racing",
@@ -812,13 +742,6 @@ export const ONLINE_GAMES: GameItem[] = [
     tags: ["Casual", "Idle", "Clicker", "Funny"],
   },
   {
-    id: "og-nova-craft",
-    name: "Nova Craft",
-    url: "/api/proxy/ogc/games/2024/more2/nova-craft/index.html",
-    description: "We're taking you back a billion years to the dawn of creation. Armed with only four basic elements—fire, water, earth, and air.",
-    tags: ["Puzzle", "Sandbox", "Idle"],
-  },
-  {
     id: "og-mini-shooters",
     name: "Mini Shooters",
     url: "/api/proxy/og/games/2021/5/mini-shooters/index.html",
@@ -859,13 +782,6 @@ export const ONLINE_GAMES: GameItem[] = [
     url: "/api/proxy/og/games/2022/construct/116/zombie-sniper/index.html",
     description: "Get ready for zombie hunting! We will go on a long journey. Zombie Sniper is a 2D shooting game where you are trying to shoot the zombies in the…",
     tags: ["Action", "Shooting", "Battle", "Zombie"],
-  },
-  {
-    id: "og-drako-io",
-    name: "Drako IO",
-    url: "/api/proxy/ogc/games/2022/unity/drako-io/game.html",
-    description: "A free online multiplayer fantasy arena game playable directly in your browser with no download required.",
-    tags: ["Action", "Multiplayer", "3D", "Battle"],
   },
   {
     id: "og-american-touchdown",
@@ -910,13 +826,6 @@ export const ONLINE_GAMES: GameItem[] = [
     tags: ["Sports", "3D", "Farming"],
   },
   {
-    id: "og-voxel-world",
-    name: "Voxel World",
-    url: "/api/proxy/ogc/games/2025/unity/voxel-world/index-og.html",
-    description: "Table of Contents What is Voxel World? Controls Essential Commands Key Features How to Play Voxel World Moving and Exploring Building and Destroying…",
-    tags: ["Arcade", "3D", "Sandbox", "Adventure"],
-  },
-  {
     id: "og-offroad-rally",
     name: "Offroad Rally",
     url: "/api/proxy/og/games/2023/unity2/offroad-rally/index.html",
@@ -957,13 +866,6 @@ export const ONLINE_GAMES: GameItem[] = [
     url: "/api/proxy/og/games/2023/construct/288/xmas-cookie-clicker/index.html",
     description: "Ho Ho Ho! It's the most wonderful time of the year! Start kneading the dough; everybody is waiting for their Christmas cookies.",
     tags: ["Casual", "Idle", "Clicker", "Cooking"],
-  },
-  {
-    id: "og-davo",
-    name: "Davo",
-    url: "/api/proxy/ogc/games/2025/construct/302/davo/index-og.html",
-    description: "A free online platformer developed by FreezeNova where you guide a nimble stickman through 30 increasingly punishing obstacle courses.",
-    tags: ["Action", "Parkour", "Physics", "Adventure"],
   },
   {
     id: "og-idle-dev-startup",
@@ -1029,32 +931,11 @@ export const ONLINE_GAMES: GameItem[] = [
     tags: ["Driving"],
   },
   {
-    id: "og-steal-brainrot-heist",
-    name: "Steal Brainrot Heist",
-    url: "/api/proxy/ogc/games/2026/unity/steal-brainrot-heist/game.html",
-    description: "A free online Italian brainrot game developed by FreezeNova where you hunt down funny brainrot characters and bring them back to your base to earn…",
-    tags: ["Arcade", "Multiplayer", "3D", "Strategy"],
-  },
-  {
-    id: "og-kawaii-shooter",
-    name: "Kawaii Shooter",
-    url: "/api/proxy/ogc/games/2024/unity/kawaii-shooter/index-og.html",
-    description: "Kawaii Shooter, developed by FreezeNova, is a free online first-person shooter that wraps run-and-gun combat in an adorable, pastel-colored world.",
-    tags: ["Action", "3D", "Shooting", "Battle"],
-  },
-  {
     id: "og-kings-io",
     name: "Kings io",
     url: "/api/proxy/ogc/games/2025/construct/208/kings-io/index-og.html",
     description: "The road to royalty is that way! ⬆️ If you're ready to rule your own kingdom, play Kings io.",
     tags: ["Action", "Battle", "Strategy"],
-  },
-  {
-    id: "og-skibidi-toilet-io",
-    name: "Skibidi Toilet io",
-    url: "/api/proxy/og/games/2023/construct/242/skibidi-toilet-io/index.html",
-    description: "Have you ever heard of a game called Skibidi Toilet io? It's a rather absurd concept - a battle royale game where toilets run around like crazy.",
-    tags: ["Action", "2 Player", "3D", "Funny"],
   },
   {
     id: "og-war-simulator",
@@ -1113,13 +994,6 @@ export const ONLINE_GAMES: GameItem[] = [
     tags: ["Casual", "Strategy", "Idle", "Tower Defense"],
   },
   {
-    id: "og-galactic-sniper",
-    name: "Galactic Sniper",
-    url: "/api/proxy/og/games/2021/2/galactic-sniper/index.html",
-    description: "A free online sniper shooting game developed by FreezeNova that casts you as the sharpshooter of an elite team investigating a newly discovered…",
-    tags: ["Action", "Shooting"],
-  },
-  {
     id: "og-powerslide-kart-simulator",
     name: "Powerslide Kart Simulator",
     url: "/api/proxy/og/games/2022/unity3/powerslide-kart-simulator/index.html",
@@ -1134,32 +1008,11 @@ export const ONLINE_GAMES: GameItem[] = [
     tags: ["Driving", "Racing"],
   },
   {
-    id: "og-survival-craft",
-    name: "Survival Craft",
-    url: "/api/proxy/og/games/2022/unity/survival-craft/index.html",
-    description: "A sandbox game where the player crafts tools such as an axe and a shovel, weapons and even wearables in order to survive in the jungle.",
-    tags: ["Action", "3D", "Survival", "Sandbox"],
-  },
-  {
     id: "og-shortcut-race",
     name: "Shortcut Race",
     url: "/api/proxy/og/games/2023/construct/237/shortcut-race/index.html",
     description: "A free online 3D running game from Zupga where the fairest racer doesn't always win — the biggest cheater does.",
     tags: ["Driving", "3D", "Parkour", "Racing"],
-  },
-  {
-    id: "og-limousine-simulator",
-    name: "Limousine Simulator",
-    url: "/api/proxy/og/games/2021/4/limousine-simulator/index.html",
-    description: "A free online 2D driving game from FreezeNova that puts you in the driver's seat as a private chauffeur for the rich and famous.",
-    tags: ["Driving"],
-  },
-  {
-    id: "og-cool-brainrot-clicker",
-    name: "Cool Brainrot Clicker",
-    url: "/api/proxy/ogc/games/2025/construct/335/cool-brainrot-clicker/index-og.html",
-    description: "A free online idle clicker game built around the internet's favorite absurd brainrot characters, giving you a chill and silly way to rack up an…",
-    tags: ["Casual", "Idle", "Clicker"],
   },
   {
     id: "og-city-stunts",
@@ -1197,20 +1050,6 @@ export const ONLINE_GAMES: GameItem[] = [
     tags: ["Casual"],
   },
   {
-    id: "og-truck-racing",
-    name: "Truck Racing",
-    url: "/api/proxy/og/games/2022/construct/144/truck-racing/index.html",
-    description: "A free online driving game developed by FreezeNova where you play as a delivery truck driver tasked with transporting cargo boxes from one warehouse…",
-    tags: ["Driving", "Racing"],
-  },
-  {
-    id: "og-squid-race-simulator",
-    name: "Squid Race Simulator",
-    url: "/api/proxy/og/games/2021/unity3/squid-race-simulator/index.html",
-    description: "A free online reaction game that recreates the tense Red Light, Green Light challenge made famous by the hit Korean series Squid Game.",
-    tags: ["Action", "3D"],
-  },
-  {
     id: "og-racing-cars",
     name: "Racing Cars",
     url: "/api/proxy/og/games/2021/1/racing-cars/index.html",
@@ -1246,25 +1085,11 @@ export const ONLINE_GAMES: GameItem[] = [
     tags: ["Action", "Multiplayer", "3D", "Shooting"],
   },
   {
-    id: "og-monster-truck-race-arena",
-    name: "Monster Truck Race Arena",
-    url: "/api/proxy/ogc/games/2021/3/monster-truck-race-arena/index-og.html",
-    description: "A free online 2D racing game from FreezeNova where flipping your truck upside down is the fastest way to end your run.",
-    tags: ["Driving", "Racing"],
-  },
-  {
     id: "og-snake-wars",
     name: "Snake Wars",
     url: "/api/proxy/og/games/2024/unity/snake-wars/index.html",
     description: "A fun io game where you embody a cute snake trying to get bigger by eating food. You must be the biggest one among the others in the pit.",
     tags: ["Action", "Multiplayer"],
-  },
-  {
-    id: "og-crazy-ball-adventures",
-    name: "Crazy Ball Adventures",
-    url: "/api/proxy/og/games/2021/unity2/crazy-ball-adventures/index.html",
-    description: "A free online 3D arcade game from FreezeNova where you steer a ball along narrow parkour tracks suspended high above an endless sea.",
-    tags: ["Arcade", "Parkour"],
   },
   {
     id: "og-egg-helix",
@@ -1300,13 +1125,6 @@ export const ONLINE_GAMES: GameItem[] = [
     url: "/api/proxy/ogc/games/2025/construct/293/tank-arena/index-og.html",
     description: "An online tank battle game that you can play with your friend on the same device.",
     tags: ["Action", "2 Player"],
-  },
-  {
-    id: "og-five-nights-at-poppy",
-    name: "Five Nights at Poppy",
-    url: "/api/proxy/ogc/games/2025/unity2/five-nights-at-poppy/index-og.html",
-    description: "Ever stayed late at school or walked through a dark hallway alone and felt like something was watching you? Did you just hear the footsteps?",
-    tags: ["Arcade", "Horror", "Survival"],
   },
   {
     id: "og-crazy-strike-force",
@@ -1384,13 +1202,6 @@ export const ONLINE_GAMES: GameItem[] = [
     url: "/api/proxy/og/games/2023/unity/drift-hunters-pro/index.html",
     description: "A free online 3D drifting and racing game built for players who love the sound of a screeching tire and the challenge of holding a perfect slide…",
     tags: ["Driving", "Multiplayer", "3D", "Racing"],
-  },
-  {
-    id: "og-crazy-karts",
-    name: "Crazy Karts",
-    url: "/api/proxy/og/games/2024/unity/crazy-karts/index.html",
-    description: "A free online multiplayer racing game from FreezeNova that brings the thrill of go-kart racing into the browser, minus the real-world safety risks.",
-    tags: ["Action", "Multiplayer", "3D", "Driving"],
   },
   {
     id: "og-age-of-battle",
@@ -1547,20 +1358,6 @@ export const ONLINE_GAMES: GameItem[] = [
     tags: ["Casual"],
   },
   {
-    id: "og-jeep-racing",
-    name: "Jeep Racing",
-    url: "/api/proxy/og/games/2023/freezenova.com/jeep-racing/index.html",
-    description: "A 2D driving game in which the player controls a jeep car on a bumpy road at the foot of a mountain. It has many highs and lows.",
-    tags: ["Driving", "Multiplayer", "Racing"],
-  },
-  {
-    id: "og-fun-party-makeup",
-    name: "Fun Party Makeup",
-    url: "/api/proxy/og/games/2021/4/fun-party-makeup/index.html",
-    description: "A free online makeup and dress-up game, developed by FreezeNova, where you prepare four different girls for a variety of special occasions —…",
-    tags: ["Casual"],
-  },
-  {
     id: "og-dont-fall-io",
     name: "Dont Fall io",
     url: "/api/proxy/og/games/2021/unity/dont-fall-io/index.html",
@@ -1587,13 +1384,6 @@ export const ONLINE_GAMES: GameItem[] = [
     url: "/api/proxy/og/games/2021/unity/agent-smith/index.html",
     description: "A free online top-down action shooter where you play as a covert operative hunting down targets marked across each mission map.",
     tags: ["Action", "3D", "Shooting", "Adventure"],
-  },
-  {
-    id: "og-pixel-driver",
-    name: "Pixel Driver",
-    url: "/api/proxy/ogc/games/2021/unity3/pixel-driver/index-og.html",
-    description: "A free online driving game, developed by FreezeNova, built for players who just want a simple pixel car and a colorful blocky city to roam.",
-    tags: ["Driving", "3D", "Racing"],
   },
   {
     id: "og-jacks-village",
@@ -1636,13 +1426,6 @@ export const ONLINE_GAMES: GameItem[] = [
     url: "/api/proxy/og/games/2021/2/baby-beauty-salon/index.html",
     description: "Before you take baby girls to the park, you need to prepare them.",
     tags: ["Casual"],
-  },
-  {
-    id: "og-hill-climb-cars",
-    name: "Hill Climb Cars",
-    url: "/api/proxy/og/games/2021/3/hill-climb-cars/index.html",
-    description: "A free online 2D driving game from FreezeNova where you steer a cute little car along winding roads lined with houses and shops, working your way…",
-    tags: ["Driving", "Racing"],
   },
   {
     id: "og-draw-here",
@@ -1825,13 +1608,6 @@ export const ONLINE_GAMES: GameItem[] = [
     url: "/api/proxy/og/games/2021/4/mr-space-bullet/index.html",
     description: "A 2D shooting game where you will be on a staircase in outer space. While trying to climb up, you will come across many aliens on your way.",
     tags: ["Action", "Shooting", "Space"],
-  },
-  {
-    id: "og-run-freezenova",
-    name: "Run FreezeNova",
-    url: "/api/proxy/ogc/games/2026/unity/run-3/game.html",
-    description: "A fast-paced arcade game where you help the FreezeNova mascot dodge through all the obstacles on his way in outer space.",
-    tags: ["Arcade", "3D", "Physics", "Skill"],
   },
   {
     id: "og-dino-chaos-idle",

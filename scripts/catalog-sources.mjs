@@ -15,9 +15,17 @@ export const CATALOG_SOURCES = [
   { name: "FREETOGAME_GAMES", path: "@/data/freetogameGames" },
 ];
 
-/** The esbuild stdin entry that prints every source as one JSON catalog. */
+/**
+ * The esbuild stdin entry that prints every source as one JSON catalog.
+ */
 export function catalogStdinCode() {
-  const imports = CATALOG_SOURCES.map(({ name, path }) => `import { ${name} } from "${path}";`);
+  const imports = CATALOG_SOURCES.map(
+    ({ name, path }) => `import { ${name} } from "${path}";`,
+  );
   const spread = CATALOG_SOURCES.map(({ name }) => `...${name}`).join(", ");
-  return [...imports, `process.stdout.write(JSON.stringify([${spread}]));`].join("\n");
+  return [
+    ...imports,
+    `const catalog = [${spread}];`,
+    "process.stdout.write(JSON.stringify(catalog));",
+  ].join("\n");
 }

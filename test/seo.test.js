@@ -491,7 +491,7 @@ test("the sitemap advertises a cover for every game page", () => {
   for (const image of images) {
     assert.match(image, /^https:\/\/mathclass\.uk\/covers\/[^/]+\.webp$/, `${image} is not a cover URL`);
   }
-  assert.ok(images.includes(`${SITE_URL}/covers/game-slope.webp`), "Slope's cover");
+  assert.ok(images.includes(`${SITE_URL}/covers/game-2048.webp`), "2048's cover");
   // The namespace is only added when an entry actually carries an image.
   assert.doesNotMatch(renderSitemap([{ loc: `${SITE_URL}/` }], "2026-01-01"), /xmlns:image/);
 });

@@ -184,7 +184,7 @@ const HOVER_QUERY = "(hover: hover) and (pointer: fine)";
 
 /**
  * Whether this device has a real pointer. Touch screens have no room for an
- * open rail, so the walkthrough only expands it on a desktop pointer.
+ * open rail, so the header shows a drawer there instead.
  */
 export function canHoverPointer() {
   if (typeof window === "undefined" || !window.matchMedia) return true;

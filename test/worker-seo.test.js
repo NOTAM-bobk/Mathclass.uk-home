@@ -95,12 +95,12 @@ test("the home page is indexable and carries both schema graphs", async () => {
 });
 
 test("a game page is a real landing page", async () => {
-  const response = await fetchPath("/game/game-slope");
+  const response = await fetchPath("/game/game-2048");
   assert.equal(response.status, 200);
   const body = await response.text();
-  assert.match(body, /<title>Slope – Play Unblocked Games Online \| mathclass\.uk<\/title>/);
-  assert.equal(canonicalOf(body), `${ORIGIN}/game/game-slope`);
-  assert.match(body, /<h1>Slope<\/h1>/);
+  assert.match(body, /<title>2048 Puzzle – Play Unblocked Games Online \| mathclass\.uk<\/title>/);
+  assert.equal(canonicalOf(body), `${ORIGIN}/game/game-2048`);
+  assert.match(body, /<h1>2048 Puzzle<\/h1>/);
   assert.match(body, /"@type":"VideoGame"/);
   assert.match(body, /"@type":"WebSite"/);
   assert.match(body, /"@type":"Organization"/);
@@ -109,7 +109,7 @@ test("a game page is a real landing page", async () => {
   // Home → genre → game.
   assert.match(body, /"@type":"BreadcrumbList"/);
   assert.match(body, /"position":3/);
-  assert.ok(body.includes('href="/genre/arcade"'), "the genre hub is linked");
+  assert.ok(body.includes('href="/genre/puzzle"'), "the genre hub is linked");
   assert.doesNotMatch(servedSeo(body), /games\.mathclass\.uk/, "the page names the old host");
   const words = visibleWords(prerenderOf(body));
   assert.ok(words >= 150 && words <= 200, `the game page has ${words} visible words`);

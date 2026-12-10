@@ -1,6 +1,8 @@
 // The hub Worker is the source of truth for chat, presence and play counts.
 // Call it directly so the app keeps working on any domain, including hosts
 // without the /api/hub rewrite.
+import { normalizeChatTime } from "./chatTime";
+
 const WORKER_ORIGIN = "https://polytrack-hub-api.sawyerbobk563.workers.dev";
 const HUB_API = `${WORKER_ORIGIN}/api`;
 const PROXY_API = "/api/hub";
@@ -52,7 +54,7 @@ function normalizeMessage(message: any): HubMessage {
   const image = resolveChatImage(message?.image);
   return {
     id: String(message?.id || ""),
-    createdAt: String(message?.createdAt || ""),
+    createdAt: normalizeChatTime(message?.createdAt),
     author: String(message?.author || "Guest"),
     text: String(message?.text || ""),
     ...(image ? { image } : {}),
@@ -100,15 +102,47 @@ export interface GameStats {
   id: string;
   name: string;
   url: string;
+  /** All clicks the hub has counted. */
   clicks: number;
+  /** Clicks in the last 24 hours, once the hub reports them. */
+  recentClicks?: number;
+}
+
+// The chat panel's first paint, its poll and the notification feed all read
+// the same rows, so one shared read serves them: a call inside the window
+// reuses the last answer, and two calls at once share one request instead of
+// starting a second. A bigger cached read already holds every row a smaller
+// one needs.
+const MESSAGE_CACHE_TTL_MS = 20_000;
+let messageCache: { at: number; limit: number; promise: Promise<HubMessage[]> } | null = null;
+
+/** Drops the cached log so the next read is fresh (after sending a message). */
+export function invalidateMessages(): void {
+  messageCache = null;
 }
 
 export async function loadMessages(limit = 50): Promise<HubMessage[]> {
   const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 100);
-  const response = await hubRequest(`/messages?limit=${safeLimit}`, { headers: { Accept: "application/json" } });
-  if (!response.ok) throw new Error("Message service unavailable");
-  const data = await response.json();
-  return Array.isArray(data.messages) ? data.messages.map(normalizeMessage) : [];
+  const now = Date.now();
+  if (
+    messageCache &&
+    now - messageCache.at < MESSAGE_CACHE_TTL_MS &&
+    messageCache.limit >= safeLimit
+  ) {
+    return messageCache.promise;
+  }
+  const promise = (async () => {
+    const response = await hubRequest(`/messages?limit=${safeLimit}`, { headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error("Message service unavailable");
+    const data = await response.json();
+    return Array.isArray(data.messages) ? data.messages.map(normalizeMessage) : [];
+  })();
+  messageCache = { at: now, limit: safeLimit, promise };
+  // A failed read is not cached, so the next caller retries.
+  promise.catch(() => {
+    if (messageCache?.promise === promise) messageCache = null;
+  });
+  return promise;
 }
 
 const CHAT_OWNER_KEY = "polytrack_chat_owner";
@@ -193,6 +227,8 @@ export async function sendMessage(author: string, text: string, image?: string):
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.message) throw new Error(data.error || "Message could not be sent");
+  // The log just grew, so the next read must not reuse the older copy.
+  invalidateMessages();
   return normalizeMessage(data.message);
 }
 
@@ -234,9 +270,12 @@ export async function loadPageViews(): Promise<number> {
 
 /**
  * Posts this tab's heartbeat and returns how many people are on the site now.
- * The hub counts every session that pinged inside its presence window.
+ * The hub counts every session that pinged inside its presence window, and it
+ * reports that window so the browser can beat at a rate that fits it.
  */
-export async function reportPresence(sessionId: string): Promise<number> {
+export async function reportPresence(
+  sessionId: string
+): Promise<{ online: number; windowSeconds: number }> {
   const response = await hubRequest(`/presence`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -245,12 +284,16 @@ export async function reportPresence(sessionId: string): Promise<number> {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error("Online counter unavailable");
-  return Number(data.online || 0);
+  return {
+    online: Number(data.online || 0),
+    windowSeconds: Number(data.windowSeconds || 0),
+  };
 }
 
-// Click counts change slowly and three places ask for them (catalog mount, a
-// closed game, and after a click), so one read a minute serves them all.
-const GAME_STATS_TTL_MS = 60_000;
+// Click counts change slowly and two places ask for them (catalog mount and a
+// closed game), so one read every five minutes serves both and the page asks
+// the Worker for fewer numbers.
+const GAME_STATS_TTL_MS = 300_000;
 let gameStatsCache: { at: number; promise: Promise<GameStats[]> } | null = null;
 
 /** Drops the cached counts so the next read is fresh (after a click). */

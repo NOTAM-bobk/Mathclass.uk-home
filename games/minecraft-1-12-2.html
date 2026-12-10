@@ -1,0 +1,201 @@
+<!doctype html>
+<!--
+  Minecraft 1.12.2 (Eaglercraft): thin wrapper around
+  games/minecraft-1-12-2/client.html. The client is the Eaglercraft 1.12.2
+  port (PeytonPlayz585's TeaVM/WebAssembly build by way of lax1dude's
+  EaglercraftX), shipped as one self-contained HTML file with the engine,
+  textures and sounds embedded. The browser file is the WASM-GC build of the
+  same 1.12.2 client: it is 24 MB instead of the 30 MB JavaScript build, which
+  keeps it inside Cloudflare's 25 MiB per-asset limit while still running
+  completely from this origin. It needs WebAssembly GC (Chrome 119+, Firefox
+  120+, Safari 18+).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Minecraft 1.12.2 (Eaglercraft) | mathclass.uk</title>
+    <!-- seo:game-meta:start -->
+<meta name="description" content="Play Minecraft 1.12.2 (Eaglercraft) unblocked in your browser. A free adventure game. Eaglercraft 1.12.2, the Minecraft 1.12.2 port running entirely in…">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <link rel="canonical" href="https://mathclass.uk/game/game-minecraft-1-12-2">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="mathclass.uk">
+    <meta property="og:title" content="Minecraft 1.12.2 (Eaglercraft) | mathclass.uk">
+    <meta property="og:description" content="Play Minecraft 1.12.2 (Eaglercraft) unblocked in your browser. A free adventure game. Eaglercraft 1.12.2, the Minecraft 1.12.2 port running entirely in…">
+    <meta property="og:url" content="https://mathclass.uk/game/game-minecraft-1-12-2">
+    <meta property="og:image" content="https://mathclass.uk/covers/game-minecraft-1-12-2.webp">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Minecraft 1.12.2 (Eaglercraft) | mathclass.uk">
+    <meta name="twitter:description" content="Play Minecraft 1.12.2 (Eaglercraft) unblocked in your browser. A free adventure game. Eaglercraft 1.12.2, the Minecraft 1.12.2 port running entirely in…">
+    <meta name="twitter:image" content="https://mathclass.uk/covers/game-minecraft-1-12-2.webp">
+<!-- seo:game-meta:end -->
+<meta name="description" content="Eaglercraft 1.12.2: the Minecraft 1.12.2 port running fully in your browser, with singleplayer worlds and multiplayer servers. No install, no account.">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22 shape-rendering=%22crispEdges%22%3E%3Crect width=%2264%22 height=%2264%22 fill=%22%237cbd4b%22/%3E%3Crect y=%2222%22 width=%2264%22 height=%2242%22 fill=%22%238b5a2b%22/%3E%3Crect x=%228%22 y=%2230%22 width=%228%22 height=%228%22 fill=%22%23794d24%22/%3E%3Crect x=%2236%22 y=%2242%22 width=%2212%22 height=%2212%22 fill=%22%23996a35%22/%3E%3C/svg%3E">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: #05070c; color: #e8eef8; }
+  body {
+    font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    flex: none;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 12px;
+    background: #101826;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    user-select: none;
+    z-index: 2;
+  }
+  /* Inside the hub launcher the app already renders its own title and back bar. */
+  html.embedded header { display: none !important; }
+  .nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #d4dbe6;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .nav-btn:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+  :focus-visible { outline: 2px solid #9be15d; outline-offset: 2px; }
+  .title-chip { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; font-weight: 600; }
+  .title-chip span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge {
+    flex: none;
+    padding: 2px 7px;
+    border-radius: 9999px;
+    background: rgba(155, 225, 93, 0.14);
+    color: #b6ee7f;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  #stage { position: relative; flex: 1; min-height: 0; background: #000; }
+  #client { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+  #boot {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: radial-gradient(120% 90% at 50% 30%, #16263c 0%, #0a1019 60%, #05070c 100%);
+    transition: opacity 0.4s ease, visibility 0.4s ease;
+  }
+  #boot.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+  .panel { width: min(26rem, 100%); text-align: center; }
+  h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.01em; }
+  .tagline { margin-top: 6px; color: #9fb0c7; font-size: 0.82rem; }
+  .spinner {
+    width: 34px;
+    height: 34px;
+    margin: 22px auto 0;
+    border: 3px solid rgba(255, 255, 255, 0.1);
+    border-top-color: #9be15d;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #status {
+    margin-top: 14px;
+    color: #9fb0c7;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .size-note { margin-top: 10px; color: #6f8299; font-size: 0.72rem; line-height: 1.6; }
+  .actions { margin-top: 16px; }
+  .actions a { color: #b6ee7f; font-size: 0.78rem; }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } #boot { transition: none; } }
+</style>
+<script>
+  // Direct tab visits keep this bar; the hub launcher has its own chrome.
+  if (window.self !== window.top) document.documentElement.classList.add("embedded");
+</script>
+</head>
+<body>
+<header>
+  <a href="/" class="nav-btn">← Back to Class</a>
+  <div class="title-chip">
+    <span>Minecraft 1.12.2</span>
+    <span class="badge">Eaglercraft</span>
+  </div>
+  <button type="button" id="fullscreen-btn" class="nav-btn" title="Toggle fullscreen">⛶ Fullscreen</button>
+</header>
+
+<div id="stage">
+  <div id="boot">
+    <div class="panel">
+      <h1>Minecraft 1.12.2</h1>
+      <p class="tagline">Eaglercraft 1.12.2 — the whole client runs in this page.</p>
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="status" role="status" aria-live="polite">Downloading the game…</p>
+      <p class="size-note">About 19&nbsp;MB the first time, then it is cached. Needs a browser with WebAssembly GC.</p>
+      <div class="actions"><a href="/games/minecraft-1-12-2/client.html" target="_blank" rel="noopener">Open the client on its own tab</a></div>
+    </div>
+  </div>
+
+  <iframe
+    id="client"
+    src="/games/minecraft-1-12-2/client.html"
+    title="Minecraft 1.12.2 (Eaglercraft)"
+    allowfullscreen
+    allow="fullscreen; gamepad; autoplay; clipboard-write"
+    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads allow-pointer-lock allow-orientation-lock allow-presentation"
+  ></iframe>
+</div>
+
+<script>
+  (function () {
+    var boot = document.getElementById("boot");
+    var frame = document.getElementById("client");
+    var status = document.getElementById("status");
+    var revealed = false;
+
+    // The frame's load event fires once the client document (24 MB) has arrived.
+    function reveal() {
+      if (revealed) return;
+      revealed = true;
+      boot.classList.add("gone");
+      boot.setAttribute("aria-hidden", "true");
+      // Take the loading screen out of the document so its spinner stops
+      // animating and costs nothing while the game runs.
+      setTimeout(function () { if (boot.parentNode) boot.parentNode.removeChild(boot); }, 500);
+      try { frame.focus(); } catch (e) {}
+    }
+
+    frame.addEventListener("load", function () {
+      status.textContent = "Starting…";
+      // Give the client a beat to paint its own loading screen before uncovering it.
+      setTimeout(reveal, 900);
+    });
+
+    document.getElementById("fullscreen-btn").addEventListener("click", function () {
+      var stage = document.getElementById("stage");
+      if (!document.fullscreenElement) {
+        (stage.requestFullscreen || stage.webkitRequestFullscreen || stage.msRequestFullscreen || function () {}).call(stage);
+      } else {
+        (document.exitFullscreen || document.webkitExitFullscreen || function () {}).call(document);
+      }
+    });
+  })();
+</script>
+</body>
+</html>

@@ -2,9 +2,12 @@ import * as React from "react";
 import { loadPageViews, recordPageView } from "@/lib/hubApi";
 import { useOnScreen } from "@/lib/useOnScreen";
 
-// The chip re-reads the total every fifteen minutes, so an open tab still
-// follows other visitors without a request from every tab every few minutes.
-const VIEW_REFRESH_MS = 900_000;
+// The chip re-reads the total once an hour: visits change slowly, and an open
+// tab does not need to follow every other visitor minute by minute.
+const VIEW_REFRESH_MS = 3_600_000;
+// A reveal only refreshes a number that is truly old, so scrolling the chip off
+// screen and back costs no request.
+const VIEW_STALE_MS = 600_000;
 
 // Seven-segment layout: each entry is a 7-bit mask, one bit per segment in SEGMENT_PATHS order.
 const SEGMENT_MAP: number[] = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111];
@@ -136,7 +139,7 @@ export function VisitorCounter() {
         })
         .catch(() => {});
     };
-    if (Date.now() - lastReadAtRef.current > 30_000) read();
+    if (Date.now() - lastReadAtRef.current > VIEW_STALE_MS) read();
     const refresh = window.setInterval(read, VIEW_REFRESH_MS);
     return () => {
       cancelled = true;

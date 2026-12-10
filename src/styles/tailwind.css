@@ -1,10 +1,11 @@
 /* Built to dist/styles.css by `npm run build:css`; index.html links the result. */
 
 /* Allo is the interface typeface: SIL Open Font License 1.1, self-hosted from
-   /fonts (https://github.com/joshpuckett/allo). The variable face covers
-   weights 100-900 and adjusts optical size with the rendered size. Its roundness
-   is fixed at 50 ("friendly"), which is about half the size of the full font;
-   the obliques are separate drawings, so italic needs one file per weight. */
+   /fonts (https://github.com/joshpuckett/allo). The single variable face covers
+   weights 100-900 and adjusts optical size with the rendered size. It is the
+   only font the app loads; the stacks in tailwind.config.cjs name system faces
+   after it solely to paint while it downloads. Chat's *italic* markdown uses
+   the same face: the browser slants it instead of fetching an oblique file. */
 @font-face {
   font-family: "Allo";
   src: url("/fonts/AlloVariableFriendly.woff2") format("woff2");
@@ -12,70 +13,110 @@
   font-style: normal;
   font-display: swap;
 }
-@font-face {
-  font-family: "Allo";
-  src: url("/fonts/Allo-ThinOblique.woff2") format("woff2");
-  font-weight: 100;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Allo";
-  src: url("/fonts/Allo-ExtraLightOblique.woff2") format("woff2");
-  font-weight: 200;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Allo";
-  src: url("/fonts/Allo-LightOblique.woff2") format("woff2");
-  font-weight: 300;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Allo";
-  src: url("/fonts/Allo-Oblique.woff2") format("woff2");
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Allo";
-  src: url("/fonts/Allo-MediumOblique.woff2") format("woff2");
-  font-weight: 500;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Allo";
-  src: url("/fonts/Allo-SemiBoldOblique.woff2") format("woff2");
-  font-weight: 600;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Allo";
-  src: url("/fonts/Allo-BoldOblique.woff2") format("woff2");
-  font-weight: 700;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Allo";
-  src: url("/fonts/Allo-ExtraBoldOblique.woff2") format("woff2");
-  font-weight: 800;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Allo";
-  src: url("/fonts/Allo-BlackOblique.woff2") format("woff2");
-  font-weight: 900;
-  font-style: italic;
-  font-display: swap;
-}
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Small motions for the top-left network row: the circles pop in one after
+   another, a soft sheen crosses the one under the pointer, and a mirror menu
+   settles in with its rows. All of them are pure transform/opacity, so they
+   cost nothing to paint, and all of them stop for reduced-motion visitors. */
+@keyframes network-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes network-sheen {
+  from {
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(230%) skewX(-18deg);
+  }
+}
+
+@keyframes menu-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes menu-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.network-pop {
+  animation: network-pop 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.network-icon {
+  isolation: isolate;
+}
+
+.network-icon::after {
+  content: "";
+  position: absolute;
+  inset: -20% -70%;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 65%
+  );
+}
+
+.network-icon:hover::after,
+.network-icon:focus-visible::after {
+  opacity: 1;
+  animation: network-sheen 620ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.menu-panel-in {
+  animation: menu-panel-in 140ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.menu-item-in {
+  animation: menu-item-in 160ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .network-pop,
+  .menu-panel-in,
+  .menu-item-in,
+  .network-icon:hover::after,
+  .network-icon:focus-visible::after {
+    animation: none;
+  }
+
+  .network-icon::after {
+    display: none;
+  }
+}
+
+/* A game in the launcher covers the whole page, so the hub behind it is not
+   rendered while it runs (see GameCatalog). Its state and scroll stay put. */
+html.game-running #root {
+  content-visibility: hidden;
+}

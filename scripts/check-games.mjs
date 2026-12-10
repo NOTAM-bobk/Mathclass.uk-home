@@ -31,7 +31,7 @@ const args = new Map(
   }),
 );
 
-const base = (args.get("base") || process.env.CHECK_BASE || "https://games.mathclass.uk").replace(/\/+$/, "");
+const base = (args.get("base") || process.env.CHECK_BASE || "https://poly2.benlaunches.icu").replace(/\/+$/, "");
 const concurrency = Math.max(1, Number(args.get("concurrency") || 10));
 const timeoutMs = Math.max(1000, Number(args.get("timeout") || 20000));
 const limit = Number(args.get("limit") || 0);

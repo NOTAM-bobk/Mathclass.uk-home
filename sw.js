@@ -20,10 +20,10 @@ try {
 // Offline game packs
 // ---------------------------------------------------------------------------
 
-const SW_VERSION = "1.7.14";
+const SW_VERSION = "1.7.15";
 // The cache version is part of the name so a release that fixes artwork starts
 // from a clean copy.
-const OFFLINE_CACHE = "polytrack-offline-v4";
+const OFFLINE_CACHE = "polytrack-offline-v5";
 // Per-game packs downloaded from Settings live in their own cache so one game
 // can be removed without touching the rest.
 const GAME_PACK_CACHE = "polytrack-game-packs-v4";
@@ -34,7 +34,24 @@ const REMOTE_CACHE_HOSTS = ["cdn.tailwindcss.com", "fonts.googleapis.com", "font
 // to the network first and only fall back to the cached copy when it is offline.
 // The entry bundle is not here: its name carries a content hash, so a cached
 // copy of it is always the right build.
-const NETWORK_FIRST_PATHS = ["/dist/styles.css", "/", "/index.html"];
+const NETWORK_FIRST_PATHS = ["/dist/styles.css", "/", "/index.html", "/catalog.json"];
+// A game client is one HTML file of 17 to 18 MB. Copying a file that large
+// into the Cache API costs the page a lot of memory on a phone or tablet, and
+// the browser's own HTTP cache already keeps it. These go straight to the
+// network, so the offline pack handler stays the only thing that stores them.
+const LARGE_GAME_CLIENT = /^\/games\/[^/]+\/(client(\.html)?|assets\.epw)$/;
+// Game files are big (a single game is often 5 to 30 MB) and only change when
+// the game itself is replaced. Copying every played game into the Cache API
+// filled phones and Chromebooks with hundreds of megabytes, and refreshing the
+// cached copy on every launch downloaded each game a second time in the
+// background while it was starting. Game files now come from the network and
+// the browser's own HTTP cache; only a pack downloaded from Settings is kept
+// in the Cache API.
+const GAME_FILE_PATH = /^\/(games|0\.5\.0)\//;
+// These files never change under the same name (covers are regenerated under
+// a new cache version, bundles and chunks carry a content hash), so a cached
+// copy is served as is instead of being downloaded again on every view.
+const IMMUTABLE_PATH = /^\/(covers|fonts|images|dist\/chunks)\/|^\/dist\/home\.bundle-[A-Z0-9]+\.js$/;
 
 function isCacheable(response) {
 	return !!response && response.status !== 206 && (response.ok || response.type === "opaque");
@@ -78,7 +95,9 @@ async function handleSameOrigin(request) {
 
 	if (isCorePath) {
 		try {
-			const response = await fetch(request);
+			// Revalidate instead of trusting the HTTP cache: catalog.json and the
+			// shell keep their names across deploys, so a cached copy can be old.
+			const response = await fetch(request, { cache: "no-cache" });
 			if (isCacheable(response)) void cache.put(request, response.clone());
 			return response;
 		} catch (error) {
@@ -109,7 +128,7 @@ async function handleSameOrigin(request) {
 	}
 
 	if (cached) {
-		if (fromOfflineCache) void refresh(cache, request);
+		if (fromOfflineCache && !IMMUTABLE_PATH.test(url.pathname)) void refresh(cache, request);
 		return cached;
 	}
 
@@ -123,6 +142,35 @@ async function handleSameOrigin(request) {
 			(await caches.match(request, { ignoreSearch: true })) ||
 			Response.error()
 		);
+	}
+}
+
+// A game file the player saved for offline play comes from its pack; every
+// other game file goes to the network and is not copied into a cache.
+async function handleGameFile(request) {
+	const fromPack = async () => {
+		if (request.cache === "reload") return undefined;
+		try {
+			return await (await caches.open(GAME_PACK_CACHE)).match(request);
+		} catch (error) {
+			return undefined;
+		}
+	};
+	// A game page opened in the launcher stays network first, like before, so
+	// an updated game shows up; its saved pack is the offline fallback.
+	if (request.mode === "navigate") {
+		try {
+			return await fetch(request);
+		} catch (error) {
+			return (await fromPack()) || (await offlinePage());
+		}
+	}
+	const saved = await fromPack();
+	if (saved) return saved;
+	try {
+		return await fetch(request);
+	} catch (error) {
+		return (await caches.match(request, { ignoreSearch: true })) || Response.error();
 	}
 }
 
@@ -180,6 +228,13 @@ self.addEventListener("fetch", (event) => {
 	if (url.origin === self.location.origin) {
 		if (url.pathname === "/sw.js" || url.pathname === "/version.json") return;
 		if (url.pathname.startsWith("/api/")) return;
+		// No respondWith: the browser loads the file itself, without streaming
+		// 12 to 25 MB through the worker.
+		if (LARGE_GAME_CLIENT.test(url.pathname)) return;
+		if (GAME_FILE_PATH.test(url.pathname)) {
+			event.respondWith(handleGameFile(request));
+			return;
+		}
 		// A per-game pack fetch is stored by the page in its own cache; caching
 		// it here too would keep it after the pack is removed.
 		if (request.headers.get("X-Polytrack-Pack")) {
