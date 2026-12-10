@@ -9,7 +9,8 @@
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
+    // A made-up URL gets the real 404 page, not a 200 copy of the homepage.
+    "not_found_handling": "404-page",
     // Only the routes below invoke the Worker. Every other request is answered
     // by the asset store, so a page load costs one invocation for the
     // navigation instead of one for every file it needs: covers, chunks,
@@ -27,10 +28,14 @@
       "/index.html",
       "/games",
       "/games/",
+      "/game",
       "/game/*",
+      "/genre",
+      "/genre/*",
       "/settings",
       "/settings/",
-      "/bug"
+      "/bug",
+      "/bug/"
     ]
   }
 }

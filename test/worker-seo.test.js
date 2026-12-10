@@ -198,3 +198,16 @@ test("sitemap and llms.txt are served from the repository", async () => {
   assert.equal(llms.status, 200);
   assert.match(await llms.text(), /^# mathclass\.uk/);
 });
+
+test("every host routes the app's own pages", () => {
+  const config = (file) => fs.readFileSync(path.join(root, file), "utf8");
+  // The home page and sitemap advertise the genre hubs, so each host has to
+  // send them to the app instead of answering 404.
+  assert.match(config("vercel.json"), /"source": "\/genre\/:path\+"/);
+  assert.match(config("netlify.toml"), /from = "\/genre\/\*"/);
+  assert.match(config("render.yaml"), /source: \/genre\/\*/);
+  const wrangler = config("wrangler.jsonc");
+  assert.match(wrangler, /"\/genre\/\*"/);
+  // A made-up path keeps a real 404, not a 200 copy of the home page.
+  assert.match(wrangler, /"not_found_handling": "404-page"/);
+});

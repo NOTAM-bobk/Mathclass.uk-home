@@ -3,12 +3,12 @@
   "heading": "Unblocked Games at School",
   "intro": [
     "mathclass.uk is a free browser game hub built for short breaks at school. Every game opens right here in the page you are already on: nothing to download, no account to make, and nothing to install on a Chromebook or a shared classroom laptop.",
-    "There are more than 1,500 games to pick from — quick arcade rounds, puzzles, driving and racing, two-player and multiplayer titles, plus classroom classics like Slope, BitLife, Retro Bowl and 2048. Search for a name, browse a genre, or hit shuffle and see what comes up."
+    "There are more than 700 games to pick from — quick arcade rounds, puzzles, driving and racing, two-player and multiplayer titles, plus classroom classics like Minecraft, BitLife, Retro Bowl and 2048. Search for a name, browse a genre, or hit shuffle and see what comes up."
   ],
   "faq": [
     {
       "q": "What are unblocked games?",
-      "a": "Unblocked games are browser games you can open in a normal tab without installing anything. mathclass.uk keeps more than 1,500 HTML5 games on one page, so a quick round fits inside a school break and nothing has to be added to the computer."
+      "a": "Unblocked games are browser games you can open in a normal tab without installing anything. mathclass.uk keeps more than 700 HTML5 games on one page, so a quick round fits inside a school break and nothing has to be added to the computer."
     },
     {
       "q": "Can I play these games at school?",
@@ -33,7 +33,7 @@
   ],
   "popularIds": [
     "game-minecraft-beta",
-    "game-slope",
+    "hf-slope-2",
     "game-bitlife",
     "game-retro-bowl",
     "game-basket-random",
@@ -54,7 +54,7 @@
     "game-papas-pizzeria",
     "game-bloons-td4",
     "game-fancy-pants-adventures",
-    "game-henry-stickmin-escaping-the-prison",
+    "game-henry-stickmin-prison",
     "game-super-mario-63",
     "game-real-pool-3d"
   ]

@@ -456,6 +456,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/genre",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/genre/:path+",
+      "destination": "/index.html"
+    },
+    {
       "source": "/bug",
       "destination": "/index.html"
     },

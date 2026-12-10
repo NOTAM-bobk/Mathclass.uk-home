@@ -125,11 +125,11 @@ Build scripts also accept optional, build-only variables such as `COVER_SCREENSH
 
 ## What the Cloudflare Worker does
 
-`wrangler.jsonc` deploys `worker.js` as the `polytrack` Worker, with the repository root as its static asset directory. `run_worker_first` lists only `/api/*` and the site routes (`/`, `/games`, `/game/*`, `/settings`, `/bug`); every other file is answered by the asset store without running the Worker. It is a full deployment, not a static mirror.
+`wrangler.jsonc` deploys `worker.js` as the `polytrack` Worker, with the repository root as its static asset directory. `run_worker_first` lists only `/api/*` and the site routes (`/`, `/games`, `/game/*`, `/genre/*`, `/settings`, `/bug`); every other file is answered by the asset store without running the Worker. It is a full deployment, not a static mirror.
 
 Only the listed routes count against the Workers request limit. A catalog page needs a few dozen files (covers, chunks, fonts, `catalog.json`), so running the Worker on all of them costs a few dozen requests per visit; with the list above a visit costs one. Keep new static files out of `run_worker_first`, and put `Cache-Control` for them in `_headers`, which Cloudflare applies to asset responses only.
 
-- **Site routes:** answers `/`, `/index.html`, `/games`, `/games/`, `/game/*`, `/settings`, `/bug` and the SPA fallback behind them. All other files, including the games, covers, fonts and chunks, come from the asset store.
+- **Site routes:** answers `/`, `/index.html`, `/games`, `/games/`, `/game/*`, `/genre/*`, `/settings`, `/bug` and the SPA routes behind them. All other files, including the games, covers, fonts and chunks, come from the asset store, and an unknown path gets `404.html` with a real 404.
 - **Per-domain HTML:** for the hostnames in `VERIFICATION_HOSTS`, rewrites the HTML response so BidVertiser sees only that domain's verification comment. The response is `no-store` because it depends on the hostname.
 - **Hub proxy:** forwards `/api/hub/*` to the D1-backed hub Worker at `https://polytrack-hub-api.sawyerbobk563.workers.dev`. That separate Worker owns chat, presence, page views, play counts, game clicks, bug reports, newsletter signups, game flags and the temporary checkout tables.
 - **Site APIs:** handles `/api/submissions`, `/api/gifs`, `/api/media/gifs`, `/api/media/gif`, `/api/media/ftg` and `/api/bidvertiser`. GIPHY and FreeToGame are served here directly, so the Worker does not depend on another deployment's origin.

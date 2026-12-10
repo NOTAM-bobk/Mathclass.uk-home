@@ -24,6 +24,12 @@ services:
         source: /game/*
         destination: /index.html
       - type: rewrite
+        source: /genre
+        destination: /index.html
+      - type: rewrite
+        source: /genre/*
+        destination: /index.html
+      - type: rewrite
         source: /bug
         destination: /index.html
       - type: rewrite

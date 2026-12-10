@@ -36,7 +36,7 @@ export const ROBOTS_INDEX =
 
 export const HOME_TITLE = "Unblocked Games at School – Play Free Online | mathclass.uk";
 export const HOME_DESCRIPTION =
-  "Play 1,500+ free unblocked games at school — action, puzzles, driving and classics like Slope and BitLife. No downloads, no sign-in, Chromebook-ready.";
+  "Play 700+ free unblocked games at school — action, puzzles, driving and classics like Minecraft and BitLife. No downloads, no sign-in, Chromebook-ready.";
 export const HOME_KEYWORDS =
   "unblocked games, unblocked games at school, unblocked games 66, free browser games, school games, chromebook games, play games at school, unblocked games for school";
 
@@ -381,9 +381,9 @@ export function genreCount(games, slug) {
 // Catalog helpers
 // --------------------------------------------------------------------------
 
-/** A page count such as "1,500+" from the number of indexable games. */
+/** A page count such as "700+" from the number of indexable games. */
 export function gameCountLabel(total) {
-  if (!Number.isFinite(total) || total <= 0) return "1,500+";
+  if (!Number.isFinite(total) || total <= 0) return "700+";
   // A catalog under 100 games would otherwise round down to "0+".
   if (total < 100) return String(total);
   return `${(Math.floor(total / 100) * 100).toLocaleString("en-US")}+`;
