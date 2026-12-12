@@ -166,18 +166,32 @@ html, body, canvas {
     <button type="button" class="ovo2-key" data-code="37" aria-label="Move left">&#9664;</button>
     <button type="button" class="ovo2-key" data-code="39" aria-label="Move right">&#9654;</button>
   </div>
-  <button type="button" class="ovo2-key ovo2-down" data-code="40" aria-label="Crouch">&#9660;</button>
-  <button type="button" class="ovo2-key ovo2-jump" data-code="38" aria-label="Jump">Jump</button>
+  <div class="ovo2-pad ovo2-pad--right">
+    <button type="button" class="ovo2-key ovo2-down" data-code="40" aria-label="Crouch">&#9660;</button>
+    <button type="button" class="ovo2-key ovo2-jump" data-code="38" aria-label="Jump">Jump</button>
+  </div>
+</div>
+<div id="ovo2-rotate" role="status">
+  <span>Turn your phone sideways for a bigger view.</span>
+  <button type="button" id="ovo2-rotate-close" aria-label="Dismiss this tip">&times;</button>
 </div>
 <style>
 #ovo2-touch-controls{display:none;position:fixed;inset:0;z-index:9999;pointer-events:none}
 body.ovo2-touch #ovo2-touch-controls{display:block}
 body.ovo2-touch #fsBtn{display:none}
-.ovo2-pad{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(18px,calc(env(safe-area-inset-bottom) + 8px));display:flex;gap:12px}
-.ovo2-key{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;border:2px solid rgba(255,255,255,.6);background:rgba(0,0,0,.45);color:#fff;border-radius:50%;width:64px;height:64px;padding:0;font:24px/1 system-ui,sans-serif}
-.ovo2-key.is-down{background:rgba(255,255,255,.8);color:#000}
-.ovo2-jump{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(24px,calc(env(safe-area-inset-bottom) + 14px));width:78px;height:78px;font-size:15px;font-weight:700}
-.ovo2-down{position:absolute;right:max(110px,calc(env(safe-area-inset-right) + 94px));bottom:max(31px,calc(env(safe-area-inset-bottom) + 21px));width:64px;height:64px;font-size:20px}
+.ovo2-pad{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(18px,calc(env(safe-area-inset-bottom) + 10px));display:flex;align-items:flex-end;gap:14px}
+.ovo2-pad--right{left:auto;right:max(16px,env(safe-area-inset-right))}
+.ovo2-key{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;border:2px solid rgba(255,255,255,.55);background:rgba(18,18,22,.55);color:#fff;border-radius:50%;width:64px;height:64px;padding:0;font:24px/1 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.ovo2-key.is-down{background:rgba(255,255,255,.85);color:#111}
+.ovo2-jump{width:76px;height:76px;font-size:15px;font-weight:700;letter-spacing:.02em}
+.ovo2-down{margin-bottom:6px}
+#ovo2-rotate{display:none}
+@media (orientation:portrait) and (max-width:640px){
+  body.ovo2-touch #ovo2-rotate{display:flex}
+}
+#ovo2-rotate{position:fixed;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom) + 10px) + 106px);transform:translateX(-50%);width:max-content;align-items:center;gap:8px;max-width:calc(100% - 32px);padding:8px 8px 8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(12,12,16,.88);color:#f2f2f5;font:12px/1.35 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:10000;pointer-events:auto}
+#ovo2-rotate.is-hidden{display:none!important}
+#ovo2-rotate button{border:0;background:transparent;color:#c9c9d1;font:18px/1 system-ui,sans-serif;padding:2px 6px;cursor:pointer}
 </style>
 <script>
 (function () {
@@ -185,6 +199,20 @@ body.ovo2-touch #fsBtn{display:none}
   var touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   if (!touch && !coarse) return;
   document.body.classList.add('ovo2-touch');
+  var hint = document.getElementById('ovo2-rotate');
+  var hintClose = document.getElementById('ovo2-rotate-close');
+  function dismissHint() {
+    if (!hint) return;
+    hint.classList.add('is-hidden');
+    try { sessionStorage.setItem('ovo2-rotate-dismissed', '1'); } catch (err) {}
+  }
+  if (hint) {
+    var seen = false;
+    try { seen = sessionStorage.getItem('ovo2-rotate-dismissed') === '1'; } catch (err) {}
+    if (seen) hint.classList.add('is-hidden');
+    if (hintClose) hintClose.addEventListener('click', dismissHint);
+    window.setTimeout(function () { hint.classList.add('is-hidden'); }, 20000);
+  }
   function send(type, code) {
     var ev = document.createEvent('Event');
     ev.initEvent(type, true, true);
