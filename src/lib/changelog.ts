@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.80";
+export const SITE_VERSION = "1.7.81";
 
 export interface ChangelogEntry {
   version: string;
@@ -12,12 +12,21 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "1.7.80",
+    version: "1.7.81",
     date: "December 2026",
     title: "Survival Race draws a smaller picture on a tablet, so the race runs smoother",
     changes: [
       "An iPad now draws about half a megapixel of Survival Race, whatever the size of its screen, and the browser stretches that picture to fill the screen. A tablet with a bigger screen gets a bigger cut.",
       "A phone keeps the same picture as before, and a desktop keeps its full sharpness.",
+    ],
+  },
+  {
+    version: "1.7.80",
+    date: "December 2026",
+    title: "Bob the Robber gets on-screen buttons for phones and iPads",
+    changes: [
+      "Bob the Robber needed arrow keys, a space bar and a mouse, so it did not move on a tablet or a phone. The game page now shows a direction pad, an action button and a pause button on touch screens, and the buttons send the same keys to the game.",
+      "Taps on the screen still work as clicks, so doors, tools and menus open as before.",
     ],
   },
   {
