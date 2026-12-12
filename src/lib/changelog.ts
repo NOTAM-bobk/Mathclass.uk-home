@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.95";
+export const SITE_VERSION = "1.7.96";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.7.96",
+    date: "December 2026",
+    title: "Search engines can find the hub again, with a title that says what it is",
+    changes: [
+      "The hub no longer asks search engines to stay away, so it can appear in results.",
+      "The title and description now say \"unblocked games\", and the page states its own address so the mirror hosts do not compete with it.",
+      "robots.txt now lists the new sitemap at /sitemap.xml.",
+    ],
+  },
   {
     version: "1.7.95",
     date: "December 2026",

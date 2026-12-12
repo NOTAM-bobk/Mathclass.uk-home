@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The hub is one page: the catalog, every shelf and every filter live on "/".
+     The per-game pages are listed in the mathclass.uk sitemap at
+     https://mathclass.uk/sitemap.xml. Keep this file valid and keep the
+     reference in robots.txt pointing at it. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://games.mathclass.uk/</loc>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>
