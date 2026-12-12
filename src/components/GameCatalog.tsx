@@ -169,6 +169,7 @@ const QUALITY_GAME_IDS = [
   "game-super-liquid-soccer",
   "og-dublix",
   "game-ovo",
+  "game-ovo-2",
   "game-chess",
   "game-run3",
   "game-bitlife",
@@ -190,6 +191,7 @@ const NATIVE_AD_AFTER_CARD = 6;
 // live on the hub, and the shelf keeps this order instead of sorting by plays so
 // a brand-new game is never buried at the end.
 const FRESH_RELEASES = [
+  { id: "game-ovo-2", date: "2026-12-12" },
   { id: "hf-baldis-basics", date: "2026-12-12" },
   { id: "game-bob-the-robber", date: "2026-12-12" },
   { id: "game-five-nights-at-epstein", date: "2026-12-12" },

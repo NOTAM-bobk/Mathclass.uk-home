@@ -82,6 +82,14 @@ export const DEFAULT_GAMES: GameItem[] = [
     mobile: true
   },
   {
+    id: "game-ovo-2",
+    name: "OvO 2",
+    url: "/games/ovo-2.html",
+    description: "The sequel to OvO: run, slide and wall-jump through fast parkour levels with tight controls.",
+    tags: ["Arcade", "Parkour", "Platformer", "Speedrun"],
+    mobile: true
+  },
+  {
     id: "game-stickman-hook",
     name: "Stickman Hook",
     url: "/games/stickman-hook.html",
