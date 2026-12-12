@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.83";
+export const SITE_VERSION = "1.7.84";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.7.84",
+    date: "December 2026",
+    title: "Smash Karts starts on tablets that block its ad helper",
+    changes: [
+      "The game asked a CDN for a small ad script. A tablet or a school network can block that CDN, and the game then stopped with a Unity error before the menu. The game page now fetches the script through this site, and it keeps a safe no-ad fallback if the script still does not arrive.",
+    ],
+  },
   {
     version: "1.7.83",
     date: "December 2026",
