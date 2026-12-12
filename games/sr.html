@@ -44,14 +44,33 @@
     streamingAssetsUrl: BASE + "/StreamingAssets"
   };
 
-  // A phone reports a pixel ratio of 2 or 3. Unity would then draw three times
-  // as many pixels across as the screen shows, which is the main reason the
-  // game stutters there. Draw at 1x on touch screens; desktop keeps its own
-  // ratio. The picture is a little softer and the frame rate is much steadier.
+  // A phone reports a pixel ratio of 2 or 3, so Unity would draw three times as
+  // many pixels as the screen shows. That is the main reason the game stutters
+  // on a phone or a tablet. Give a touch screen a pixel budget instead: a phone
+  // still draws one pixel per screen pixel, while an iPad, whose screen is 0.9
+  // to 1.4 megapixels, draws about half a megapixel. Unity then hands the
+  // browser a smaller canvas and the browser stretches it to the screen. The
+  // picture is a little softer and the frame rate is much steadier. A desktop
+  // keeps its own ratio.
+  var TOUCH_PIXEL_BUDGET = 500000;
+  var MIN_SCALE = 0.6;
   var touchScreen = (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
     Math.min(window.innerWidth || 0, window.innerHeight || 0) <= 820;
   config.matchWebGLToCanvasSize = true;
-  if (touchScreen) config.devicePixelRatio = 1;
+  if (touchScreen) {
+    var viewportPixels = Math.max(1, (window.innerWidth || 0)) * Math.max(1, (window.innerHeight || 0));
+    var scale = Math.min(1, Math.sqrt(TOUCH_PIXEL_BUDGET / viewportPixels));
+    config.devicePixelRatio = Math.max(MIN_SCALE, Math.round(scale * 100) / 100);
+  }
+  // Do not hold on to the drawing buffer after each frame, and do not spend
+  // fill rate on a multisample buffer. Unity's own default, stated here so it
+  // stays true if the loader changes.
+  config.webglContextAttributes = {
+    antialias: false,
+    preserveDrawingBuffer: false,
+    alpha: false,
+    powerPreference: "high-performance"
+  };
 
   var canvas = document.querySelector("#unity-canvas");
   var loading = document.querySelector("#loading");
