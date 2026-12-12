@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.97";
+export const SITE_VERSION = "1.7.98";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,18 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.7.98",
+    date: "December 2026",
+    title: "New top bar icons, a new Idle Breakout cover and Awesome Tanks 2",
+    changes: [
+      "Settings is now a gear at the right of the top bar, with no text. It opens the same panel.",
+      "A GitHub icon next to Settings opens the code repository in a new tab.",
+      "Awesome Tanks 2 joins Some Popular Games.",
+      "Idle Breakout has a new cover that shows its bricks, ball and paddle.",
+      "On a phone, the ad free popup has a small button that scrolls down to the $1 gift.",
+    ],
+  },
   {
     version: "1.7.97",
     date: "December 2026",

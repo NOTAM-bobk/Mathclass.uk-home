@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   BadgeCheck,
   Check,
+  ChevronDown,
   ExternalLink,
   FileText,
   Gift,
@@ -119,7 +120,12 @@ export function AdFreeButton() {
   // The 18+ offer opens a sponsor page that may show adult content, so the
   // visitor ticks this box before the button works.
   const [adultConfirmed, setAdultConfirmed] = React.useState(false);
+  // A phone shows the offers in a short scroll box, and the $1 gift sits at the
+  // bottom. The small down button appears while that gift is still below the fold.
+  const [giftBelow, setGiftBelow] = React.useState(false);
   const panelRef = React.useRef<HTMLDivElement>(null);
+  const offersScrollRef = React.useRef<HTMLDivElement>(null);
+  const giftRef = React.useRef<HTMLElement>(null);
 
   useDialogFocus({ active: isOpen, onClose: () => setIsOpen(false), panelRef });
 
@@ -195,6 +201,39 @@ export function AdFreeButton() {
   const hoursLeft = adFreeHoursLeftToday(new Date(now));
   const freeHoursUsed = hoursLeft <= 0;
   const formView = formOpen && !formUsed;
+
+  // Scroll the $1 gift into view and keep the small button in step with the
+  // box, so it leaves as soon as the gift reaches the screen.
+  React.useEffect(() => {
+    if (!isOpen || formView) {
+      setGiftBelow(false);
+      return;
+    }
+    const scroller = offersScrollRef.current;
+    if (!scroller) {
+      setGiftBelow(false);
+      return;
+    }
+    const update = () => {
+      const gift = giftRef.current;
+      if (!gift) {
+        setGiftBelow(false);
+        return;
+      }
+      const box = scroller.getBoundingClientRect();
+      const giftBox = gift.getBoundingClientRect();
+      const more =
+        scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight > 8;
+      setGiftBelow(more && giftBox.bottom > box.bottom - 8);
+    };
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      scroller.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [isOpen, formView, active, formUsed, freeHoursUsed]);
 
   return (
     <>
@@ -292,7 +331,10 @@ export function AdFreeButton() {
                   </p>
                 </div>
               ) : (
-                <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+                <div
+                  ref={offersScrollRef}
+                  className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5"
+                >
                   {active ? (
                     <section className="rounded-xl border border-emerald-400/25 bg-emerald-400/[0.07] p-4">
                       <p className="flex items-center gap-2 text-sm font-semibold text-emerald-200">
@@ -444,7 +486,10 @@ export function AdFreeButton() {
                         </OfferCard>
                       </div>
 
-                      <section className="mt-3 rounded-xl border border-white/[0.1] bg-white/[0.04] p-3.5">
+                      <section
+                        ref={giftRef}
+                        className="mt-3 rounded-xl border border-white/[0.1] bg-white/[0.04] p-3.5"
+                      >
                         <div className="flex flex-wrap items-center gap-2">
                           <Gift aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-300" />
                           <h3 className="text-sm font-semibold text-zinc-100">Go ad free forever</h3>
@@ -477,6 +522,21 @@ export function AdFreeButton() {
                     </>
                   )}
                 </div>
+              )}
+
+              {giftBelow && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    giftRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                  aria-label="Scroll down to the $1 gift"
+                  className="absolute bottom-16 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-amber-300 px-3 py-1.5 text-[11px] font-semibold text-zinc-950 shadow-[0_10px_26px_rgba(0,0,0,0.55)] transition-colors hover:bg-amber-200 active:scale-[0.98] sm:hidden"
+                >
+                  <Gift aria-hidden="true" className="h-3.5 w-3.5" />
+                  The $1 gift
+                  <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
+                </button>
               )}
 
               <footer className="shrink-0 border-t border-white/[0.07] px-4 py-2.5 text-center text-[10px] leading-relaxed text-zinc-500 sm:px-5">

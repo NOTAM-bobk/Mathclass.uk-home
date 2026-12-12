@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ExternalLink, Hourglass, Settings, Share2 } from "lucide-react";
+import { ExternalLink, Hourglass } from "lucide-react";
 import { NETWORK_GROUPS, NETWORK_SITES, type NetworkSite } from "@/lib/networkSites";
 import {
   NavigationMenu,
@@ -11,32 +11,6 @@ import {
   NavigationMenuPositioner,
   NavigationMenuTrigger,
 } from "./ui/navigation-menu";
-
-function MenuAction({
-  icon,
-  label,
-  note,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  note: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/[0.07] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-    >
-      <span className="mt-0.5 shrink-0 text-zinc-400">{icon}</span>
-      <span className="min-w-0">
-        <span className="block text-xs font-medium text-zinc-100">{label}</span>
-        <span className="mt-0.5 block text-[11px] leading-snug text-zinc-500">{note}</span>
-      </span>
-    </button>
-  );
-}
 
 /** One site inside a group panel: its logo, its name and its addresses. */
 function SiteBlock({ site }: { site: NetworkSite }) {
@@ -89,22 +63,10 @@ function SiteBlock({ site }: { site: NetworkSite }) {
 }
 
 // The top nav keeps three site menus: unblocked sites (games, movies and chat),
-// web proxy & VM, and AI. Settings sits first so the gear is always on screen,
-// even when a phone has to scroll the buttons sideways. Share lives in the
-// Settings panel so the header keeps one action next to the site menus.
-export function HeaderNetworkMenu({
-  onOpenSettings,
-  onShare,
-}: {
-  onOpenSettings: () => void;
-  onShare: () => void;
-}) {
-  const [openValue, setOpenValue] = React.useState<string | null>(null);
-
-  const runAndClose = (action: () => void) => {
-    setOpenValue(null);
-    action();
-  };
+// web proxy & VM, and AI. Settings and the GitHub link sit in the header's
+// right-hand group, so this menu holds only the sites.
+export function HeaderNetworkMenu() {
+    const [openValue, setOpenValue] = React.useState<string | null>(null);
 
   return (
     <NavigationMenu
@@ -113,30 +75,6 @@ export function HeaderNetworkMenu({
       onValueChange={setOpenValue}
     >
       <NavigationMenuList>
-        <NavigationMenuItem value="settings">
-          <NavigationMenuTrigger aria-label="Settings and share" title="Settings and share">
-            <Settings aria-hidden="true" className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">Settings</span>
-            <span className="sr-only md:hidden">Settings</span>
-          </NavigationMenuTrigger>
-          <NavigationMenuContent>
-            <div className="w-60">
-              <MenuAction
-                icon={<Settings aria-hidden="true" className="h-3.5 w-3.5" />}
-                label="Settings"
-                note="Site lock, panic key and more"
-                onClick={() => runAndClose(onOpenSettings)}
-              />
-              <MenuAction
-                icon={<Share2 aria-hidden="true" className="h-3.5 w-3.5" />}
-                label="Share this page"
-                note="Link, QR code or your device"
-                onClick={() => runAndClose(onShare)}
-              />
-            </div>
-          </NavigationMenuContent>
-        </NavigationMenuItem>
-
         {NETWORK_GROUPS.map((group) => {
           const sites = NETWORK_SITES.filter((site) => site.group === group.id);
           return (

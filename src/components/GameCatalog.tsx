@@ -153,6 +153,7 @@ const QUALITY_GAME_IDS = [
   "game-football-bros",
   "game-retro-bowl",
   "game-awsome-tanks",
+  "hf-awesometanks2",
   "game-drift-boss",
   "game-drive-mad",
   "game-krillion",
