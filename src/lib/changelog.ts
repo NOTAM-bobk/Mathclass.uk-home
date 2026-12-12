@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.79";
+export const SITE_VERSION = "1.7.80";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.7.80",
+    date: "December 2026",
+    title: "Survival Race draws a smaller picture on a tablet, so the race runs smoother",
+    changes: [
+      "An iPad now draws about half a megapixel of Survival Race, whatever the size of its screen, and the browser stretches that picture to fill the screen. A tablet with a bigger screen gets a bigger cut.",
+      "A phone keeps the same picture as before, and a desktop keeps its full sharpness.",
+    ],
+  },
   {
     version: "1.7.79",
     date: "December 2026",
