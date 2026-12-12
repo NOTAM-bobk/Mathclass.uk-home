@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.82";
+export const SITE_VERSION = "1.7.83";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.7.83",
+    date: "December 2026",
+    title: "Bob the Robber's direction buttons keep clear of wall buttons",
+    changes: [
+      "The four direction buttons sit in a small square at the bottom left, so the lift buttons on the left wall are free to tap. The action button moved up as well.",
+    ],
+  },
   {
     version: "1.7.82",
     date: "December 2026",
