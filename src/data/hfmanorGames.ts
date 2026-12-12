@@ -178,8 +178,8 @@ export const HFMANOR_GAMES: GameItem[] = [
   },
   {
     id: "hf-awesometanks2",
-    name: "Awesometanks2",
-    url: "/api/mp/awesometanks2/index.html",
+    name: "Awesome Tanks 2",
+    url: "/games/at.html",
     description: "Fast, arcade-style action you can play right here in the browser.",
     tags: ["Action","Arcade"],
   },
@@ -206,10 +206,10 @@ export const HFMANOR_GAMES: GameItem[] = [
   },
   {
     id: "hf-baldis-basics",
-    name: "Baldis Basics",
-    url: "/api/mp/baldis-basics/index.html",
-    description: "A free browser arcade game that loads right here — no download needed.",
-    tags: ["Arcade"],
+    name: "Baldi's Basics",
+    url: "/games/baldis-basics.html",
+    description: "Collect seven notebooks, answer Baldi's questions, and escape the school before he catches you.",
+    tags: ["Horror", "Survival", "School", "3D", "Indie"],
   },
   {
     id: "hf-balldodge",

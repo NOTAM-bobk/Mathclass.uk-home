@@ -135,6 +135,7 @@ const GENRE_SHELVES = [
 // games with the same plays keep the order they have here.
 const QUALITY_GAME_IDS = [
   "game-minecraft-1-8-wasm",
+  "hf-baldis-basics",
   "game-minecraft-1-12-2",
   "game-minecraft-beta",
   "game-openfront",
@@ -189,6 +190,7 @@ const NATIVE_AD_AFTER_CARD = 6;
 // live on the hub, and the shelf keeps this order instead of sorting by plays so
 // a brand-new game is never buried at the end.
 const FRESH_RELEASES = [
+  { id: "hf-baldis-basics", date: "2026-12-12" },
   { id: "game-bob-the-robber", date: "2026-12-12" },
   { id: "game-five-nights-at-epstein", date: "2026-12-12" },
   { id: "hf-idle-breakout", date: "2026-12-12" },

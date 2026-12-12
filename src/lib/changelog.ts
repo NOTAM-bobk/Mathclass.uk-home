@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.87";
+export const SITE_VERSION = "1.7.89";
 
 export interface ChangelogEntry {
   version: string;
@@ -12,13 +12,30 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "1.7.87",
+    version: "1.7.89",
     date: "December 2026",
     title: "A stronger hero, clearer shelf titles and calmer game cards",
     changes: [
       "The top game banner now uses the game art as its own background. On phones the title gets the full width, because the art sits behind it.",
       "Shelf titles are larger, so \"Top 10 today\", \"Some Popular Games\" and the genre rows are easy to find while you scroll.",
       "Game card marks share one dark pill instead of a row of separate circles. The Mobile tag moved onto the cover, so the title row shows the game name alone.",
+    ],
+  },
+  {
+    version: "1.7.88",
+    date: "December 2026",
+    title: "Baldi's Basics joins the hub",
+    changes: [
+      "Baldi's Basics is on Some Popular Games, and it leads Released this week with today's date.",
+      "The card opens the copy that lives on this site.",
+    ],
+  },
+  {
+    version: "1.7.87",
+    date: "December 2026",
+    title: "Awesome Tanks and Awesome Tanks 2 now open different games",
+    changes: [
+      "Both cards used to open Awesome Tanks 2. The Awesome Tanks card now opens the first game, and the Awesome Tanks 2 card opens the sequel.",
     ],
   },
   {
