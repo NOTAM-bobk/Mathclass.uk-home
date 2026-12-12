@@ -166,6 +166,7 @@ html, body, canvas {
     <button type="button" class="ovo2-key" data-code="37" aria-label="Move left">&#9664;</button>
     <button type="button" class="ovo2-key" data-code="39" aria-label="Move right">&#9654;</button>
   </div>
+  <button type="button" class="ovo2-key ovo2-down" data-code="40" aria-label="Crouch">&#9660;</button>
   <button type="button" class="ovo2-key ovo2-jump" data-code="38" aria-label="Jump">Jump</button>
 </div>
 <style>
@@ -176,6 +177,7 @@ body.ovo2-touch #fsBtn{display:none}
 .ovo2-key{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;border:2px solid rgba(255,255,255,.6);background:rgba(0,0,0,.45);color:#fff;border-radius:50%;width:64px;height:64px;padding:0;font:24px/1 system-ui,sans-serif}
 .ovo2-key.is-down{background:rgba(255,255,255,.8);color:#000}
 .ovo2-jump{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(24px,calc(env(safe-area-inset-bottom) + 14px));width:78px;height:78px;font-size:15px;font-weight:700}
+.ovo2-down{position:absolute;right:max(110px,calc(env(safe-area-inset-right) + 94px));bottom:max(31px,calc(env(safe-area-inset-bottom) + 21px));width:64px;height:64px;font-size:20px}
 </style>
 <script>
 (function () {
