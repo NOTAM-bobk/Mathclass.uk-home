@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.98";
+export const SITE_VERSION = "1.7.99";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.7.99",
+    date: "December 2026",
+    title: "The Settings gear joins the site menus",
+    changes: [
+      "The gear now sits at the right end of the site menu bar, next to AI.",
+      "Tap it to open Settings, Share this page or the GitHub repository.",
+    ],
+  },
   {
     version: "1.7.98",
     date: "December 2026",

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ExternalLink, Hourglass } from "lucide-react";
+import { ExternalLink, Github, Hourglass, Settings, Share2 } from "lucide-react";
 import { NETWORK_GROUPS, NETWORK_SITES, type NetworkSite } from "@/lib/networkSites";
 import {
   NavigationMenu,
@@ -11,6 +11,50 @@ import {
   NavigationMenuPositioner,
   NavigationMenuTrigger,
 } from "./ui/navigation-menu";
+
+function MenuAction({
+  icon,
+  label,
+  note,
+  onClick,
+  href,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  note: string;
+  onClick?: () => void;
+  href?: string;
+}) {
+  const className =
+    "flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/[0.07] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white";
+  const body = (
+    <>
+      <span className="mt-0.5 shrink-0 text-zinc-400">{icon}</span>
+      <span className="min-w-0">
+        <span className="block text-xs font-medium text-zinc-100">{label}</span>
+        <span className="mt-0.5 block text-[11px] leading-snug text-zinc-500">{note}</span>
+      </span>
+    </>
+  );
+  if (href) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        onClick={onClick}
+        className={className}
+      >
+        {body}
+      </a>
+    );
+  }
+  return (
+    <button type="button" onClick={onClick} className={className}>
+      {body}
+    </button>
+  );
+}
 
 /** One site inside a group panel: its logo, its name and its addresses. */
 function SiteBlock({ site }: { site: NetworkSite }) {
@@ -63,10 +107,21 @@ function SiteBlock({ site }: { site: NetworkSite }) {
 }
 
 // The top nav keeps three site menus: unblocked sites (games, movies and chat),
-// web proxy & VM, and AI. Settings and the GitHub link sit in the header's
-// right-hand group, so this menu holds only the sites.
-export function HeaderNetworkMenu() {
-    const [openValue, setOpenValue] = React.useState<string | null>(null);
+// web proxy & VM, and AI. The Settings gear sits at the right edge, attached to
+// AI, and it holds Settings, Share and the GitHub link.
+export function HeaderNetworkMenu({
+  onOpenSettings,
+  onShare,
+}: {
+  onOpenSettings: () => void;
+  onShare: () => void;
+}) {
+  const [openValue, setOpenValue] = React.useState<string | null>(null);
+
+  const runAndClose = (action: () => void) => {
+    setOpenValue(null);
+    action();
+  };
 
   return (
     <NavigationMenu
@@ -115,6 +170,39 @@ export function HeaderNetworkMenu() {
             </NavigationMenuItem>
           );
         })}
+
+        <NavigationMenuItem value="settings">
+          <NavigationMenuTrigger
+            aria-label="Settings, share and GitHub"
+            title="Settings, share and GitHub"
+            className="h-9 px-2.5"
+          >
+            <Settings aria-hidden="true" className="h-3.5 w-3.5" />
+          </NavigationMenuTrigger>
+          <NavigationMenuContent>
+            <div className="w-60">
+              <MenuAction
+                icon={<Settings aria-hidden="true" className="h-3.5 w-3.5" />}
+                label="Settings"
+                note="Site lock, panic key and more"
+                onClick={() => runAndClose(onOpenSettings)}
+              />
+              <MenuAction
+                icon={<Share2 aria-hidden="true" className="h-3.5 w-3.5" />}
+                label="Share this page"
+                note="Link, QR code or your device"
+                onClick={() => runAndClose(onShare)}
+              />
+              <MenuAction
+                icon={<Github aria-hidden="true" className="h-3.5 w-3.5" />}
+                label="GitHub"
+                note="Open the code repository"
+                href="https://github.com/Mathclass-network/math_class-games"
+                onClick={() => setOpenValue(null)}
+              />
+            </div>
+          </NavigationMenuContent>
+        </NavigationMenuItem>
       </NavigationMenuList>
 
       <NavigationMenuPositioner>

@@ -7,7 +7,7 @@ import { AdFreeButton } from "./components/AdFreeButton";
 import { HeaderNetworkMenu } from "./components/HeaderNetworkMenu";
 import { LiveMessageBoard } from "./components/LiveMessageBoard";
 import { VisitorCounter } from "./components/VisitorCounter";
-import { ShareButton } from "./components/ShareButton";
+import { ShareButton, SHARE_EVENT } from "./components/ShareButton";
 import { RANDOM_GAME_EVENT } from "./components/RandomGameButton";
 import { CommandPalette, type CommandPaletteItem } from "./components/CommandPalette";
 import { SiteLock } from "./components/SiteLock";
@@ -21,7 +21,6 @@ import {
   Flame,
   Gamepad2,
   Ghost,
-  Github,
   Heart,
   History,
   Footprints,
@@ -809,43 +808,24 @@ export function App() {
               </div>
             </div>
 
-            {/* Centre: the network menu, with Settings at its left edge. Phones
-                drop it to a second row so the three names are readable. */}
+            {/* Centre: the network menu, with the Settings gear at its right
+                edge. Phones drop it to a second row so the three names fit. */}
             <div
               className={`order-4 w-full min-w-0 items-center justify-start sm:order-3 sm:w-auto sm:flex-1 sm:justify-center ${
                 mobilePanel === "chat" ? "hidden md:flex" : "flex"
               }`}
             >
               <div className="flex w-full max-w-full items-center overflow-x-auto rounded-lg border border-white/[0.08] bg-white/[0.03] p-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:w-auto">
-                <HeaderNetworkMenu />
+                <HeaderNetworkMenu
+                  onOpenSettings={openSettings}
+                  onShare={() => window.dispatchEvent(new Event(SHARE_EVENT))}
+                />
               </div>
             </div>
 
             <div className="relative z-10 order-3 ml-auto flex shrink-0 items-center gap-1 sm:order-4 sm:gap-2">
               <AdFreeButton />
-              <ShareButton />
-              <a
-                href="https://github.com/Mathclass-network/math_class-games"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Open the GitHub repository"
-                title="Open the GitHub repository"
-                style={CHIP_STYLE}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full p-0 text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white active:scale-[0.98] sm:h-9 sm:w-9"
-              >
-                <Github aria-hidden="true" className="h-4 w-4" />
-              </a>
-              <button
-                type="button"
-                onClick={openSettings}
-                aria-label="Settings"
-                title="Settings"
-                aria-haspopup="dialog"
-                style={CHIP_STYLE}
-                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full p-0 text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white active:scale-[0.98] sm:h-9 sm:w-9"
-              >
-                <Settings aria-hidden="true" className="h-4 w-4" />
-              </button>
+              <ShareButton showButton={false} />
             </div>
           </div>
         </header>
