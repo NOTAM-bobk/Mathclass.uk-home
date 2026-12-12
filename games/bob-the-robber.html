@@ -43,7 +43,15 @@ body {
   function swap(u) {
     if (typeof u !== 'string' || u.indexOf('data:') === 0) return u;
     var k = key(u);
-    return Object.prototype.hasOwnProperty.call(ASSETS, k) ? ASSETS[k] : u;
+    if (Object.prototype.hasOwnProperty.call(ASSETS, k)) return ASSETS[k];
+    // The page lives in /games/, so the game asks for /games/assets/...
+    // while the keys start at assets/. Match the tail of the path too.
+    var i = k.indexOf('assets/');
+    if (i > 0) {
+      var t = k.slice(i);
+      if (Object.prototype.hasOwnProperty.call(ASSETS, t)) return ASSETS[t];
+    }
+    return u;
   }
   function patchSrc(proto) {
     var d = Object.getOwnPropertyDescriptor(proto, 'src');

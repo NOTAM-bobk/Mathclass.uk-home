@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.78";
+export const SITE_VERSION = "1.7.79";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.7.79",
+    date: "December 2026",
+    title: "A Bloons Tower Defense row, and Bob the Robber plays again",
+    changes: [
+      "The home page has a Bloons Tower Defense row: the first game, the second, the fourth and the fifth, in order.",
+      "Bloons Tower Defense 4 is on the Some Popular Games shelf. Only Up was already there.",
+      "Bob the Robber drew a black screen because the game asked this site for pictures and sounds at an address the page did not answer. The page now answers from the copies it carries, so the game starts.",
+    ],
+  },
   {
     version: "1.7.78",
     date: "December 2026",

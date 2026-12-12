@@ -164,6 +164,7 @@ const QUALITY_GAME_IDS = [
   "game-impossible-quiz",
   "game-age-of-war",
   "hf-bloons-tower-defense",
+  "game-bloons-td4",
   "game-super-liquid-soccer",
   "og-dublix",
   "game-ovo",
@@ -907,6 +908,37 @@ const DUCK_LIFE_COLLECTION: GameCollection = {
       id: "game-duck-life-5",
       name: "Duck Life 5: Treasure Hunt",
       blurb: "Sail for treasure, train the crew and race the rivals.",
+    },
+  ],
+};
+
+// The Bloons Tower Defense series, from the first game to the fifth. The hub
+// keeps every game here, so a card opens the copy it already hosts.
+const BLOONS_COLLECTION: GameCollection = {
+  headingId: "catalog-bloons-heading",
+  title: "Bloons Tower Defense collection",
+  hint: "Every Bloons game on this site",
+  icon: <Crosshair aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-400" />,
+  entries: [
+    {
+      id: "hf-bloons-tower-defense",
+      name: "Bloons Tower Defense",
+      blurb: "The first game: dart monkeys, tack shooters and the first bloon waves.",
+    },
+    {
+      id: "hf-bloons-tower-defense-2",
+      name: "Bloons Tower Defense 2",
+      blurb: "The second game: more towers, more tracks and tougher bloons.",
+    },
+    {
+      id: "game-bloons-td4",
+      name: "Bloons Tower Defense 4",
+      blurb: "The fourth game: new upgrades, new tracks and the bloon beacon.",
+    },
+    {
+      id: "hf-bloons-tower-defense-5",
+      name: "Bloons Tower Defense 5",
+      blurb: "The fifth game: heroes, specialty buildings and huge waves.",
     },
   ],
 };
@@ -2984,6 +3016,14 @@ export function GameCatalog({
           )}
 
           {!isFiltered && <BroGamesSection games={playableGames} onLaunch={launchGame} />}
+
+          {!isFiltered && (
+            <GameCollectionSection
+              collection={BLOONS_COLLECTION}
+              games={playableGames}
+              onLaunch={launchGame}
+            />
+          )}
 
           {/* The Moto X3M and Duck Life rows sit right above Driving, and the Duck
               Life row follows the Moto X3M one. When Driving has too few games for
