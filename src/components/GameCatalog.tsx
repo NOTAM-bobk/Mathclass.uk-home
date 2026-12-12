@@ -157,6 +157,7 @@ const QUALITY_GAME_IDS = [
   "game-krillion",
   "hf-idle-breakout",
   "game-five-nights-at-epstein",
+  "game-bob-the-robber",
   "game-moto-x3m",
   "game-monster-track",
   "game-duck-life-5",
@@ -187,6 +188,7 @@ const NATIVE_AD_AFTER_CARD = 6;
 // live on the hub, and the shelf keeps this order instead of sorting by plays so
 // a brand-new game is never buried at the end.
 const FRESH_RELEASES = [
+  { id: "game-bob-the-robber", date: "2026-12-12" },
   { id: "game-five-nights-at-epstein", date: "2026-12-12" },
   { id: "hf-idle-breakout", date: "2026-12-12" },
   { id: "game-football-bros", date: "2026-12-10" },
@@ -208,15 +210,12 @@ const FRESH_GAME_ID_SET: ReadonlySet<string> = new Set(
   FRESH_RELEASES.map((release) => release.id)
 );
 
-// The hero carousel leads with these five games, in this order. If none of them
+// The hero carousel leads with these three games, in this order. If none of them
 // is playable, it falls back to today's pick and the editor's picks.
 const HERO_GAME_IDS = [
-  "game-minecraft-1-8-wasm",
-  "game-drive-mad",
-  "game-retro-bowl",
-  "game-krillion",
-  "game-cookie-clicker",
-  "game-tiny-fishing",
+  "game-five-nights-at-epstein",
+  "hf-idle-breakout",
+  "game-impossible-quiz",
 ] as const;
 
 // Each genre gets its own accent colour so cards and chips read as distinct categories.

@@ -152,6 +152,13 @@ export const DEFAULT_GAMES: GameItem[] = [
     tags: ["Casual", "Simulation", "RPG", "Choice"]
   },
   {
+    id: "game-bob-the-robber",
+    name: "Bob the Robber",
+    url: "/games/bob-the-robber.html",
+    description: "Sneak past guards, pick locks and grab the loot as a gentleman thief who never gets caught.",
+    tags: ["Puzzle", "Stealth", "Adventure", "Escape"]
+  },
+  {
     id: "game-impossible-quiz",
     name: "Impossible Quiz",
     url: "/games/the-impossible-quiz.html",
