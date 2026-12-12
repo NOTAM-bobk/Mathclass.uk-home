@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.86";
+export const SITE_VERSION = "1.7.87";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.7.87",
+    date: "December 2026",
+    title: "A stronger hero, clearer shelf titles and calmer game cards",
+    changes: [
+      "The top game banner now uses the game art as its own background. On phones the title gets the full width, because the art sits behind it.",
+      "Shelf titles are larger, so \"Top 10 today\", \"Some Popular Games\" and the genre rows are easy to find while you scroll.",
+      "Game card marks share one dark pill instead of a row of separate circles. The Mobile tag moved onto the cover, so the title row shows the game name alone.",
+    ],
+  },
   {
     version: "1.7.86",
     date: "December 2026",

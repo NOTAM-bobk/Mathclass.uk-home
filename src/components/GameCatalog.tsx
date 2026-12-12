@@ -317,7 +317,7 @@ function TopTenChart({
       <div className="flex items-center gap-2">
         <h3
           id="top-ten-heading"
-          className="flex items-center gap-1.5 text-sm font-semibold text-zinc-200"
+          className="flex items-center gap-1.5 text-base font-semibold text-zinc-100"
         >
           {allTime ? (
             <Trophy aria-hidden="true" className="h-3.5 w-3.5 text-amber-300" />
@@ -431,7 +431,7 @@ function FreshReleasesRail({
       <div className="flex items-center gap-2">
         <h3
           id="fresh-releases-heading"
-          className="flex items-center gap-1.5 text-xs font-semibold text-zinc-200"
+          className="flex items-center gap-1.5 text-base font-semibold text-zinc-100"
         >
           <Rocket aria-hidden="true" className="h-3.5 w-3.5 text-zinc-400" />
           Released this week
@@ -639,7 +639,7 @@ function GameRail({
       <div className="flex items-center gap-2">
         <h3
           id={headingId}
-          className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-zinc-200"
+          className="flex min-w-0 items-center gap-1.5 text-base font-semibold text-zinc-100"
         >
           {Icon && <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-400" />}
           <span className="truncate">{title}</span>
@@ -765,7 +765,7 @@ function BroGamesSection({
       <div className="flex items-center gap-2">
         <h3
           id="catalog-bros-heading"
-          className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-zinc-200"
+          className="flex min-w-0 items-center gap-1.5 text-base font-semibold text-zinc-100"
         >
           <Trophy aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
           <span className="truncate">Bro games series</span>
@@ -968,7 +968,7 @@ function GameCollectionSection({
       <div className="flex items-center gap-2">
         <h3
           id={collection.headingId}
-          className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-zinc-200"
+          className="flex min-w-0 items-center gap-1.5 text-base font-semibold text-zinc-100"
         >
           {collection.icon}
           <span className="truncate">{collection.title}</span>
@@ -1532,6 +1532,9 @@ const RAIL_COVER_SIZES =
   "(min-width: 1280px) 13.5rem, (min-width: 1024px) 13rem, (min-width: 640px) 11.5rem, 8.5rem";
 const MOSAIC_COVER_SIZES = "(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw";
 const CLASSIC_COVER_SIZES = "(min-width: 1536px) 33vw, (min-width: 640px) 50vw, 100vw";
+// The hero backdrop covers the whole banner, so it asks for a larger file than
+// the small frame beside the title.
+const HERO_BACKDROP_SIZES = "(min-width: 1024px) 64rem, 100vw";
 
 const GameCard = React.memo(function GameCard({
   game,
@@ -1584,7 +1587,7 @@ const GameCard = React.memo(function GameCard({
     isVerified && {
       key: "verified",
       title: "Verified: checked by the site team",
-      node: <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5 text-amber-300" />,
+      node: <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5 text-zinc-200" />,
     },
     isEditorPick && {
       key: "pick",
@@ -1594,12 +1597,12 @@ const GameCard = React.memo(function GameCard({
     isPopular && {
       key: "popular",
       title: "Most played",
-      node: <Flame aria-hidden="true" className="h-3.5 w-3.5 text-amber-300" />,
+      node: <Flame aria-hidden="true" className="h-3.5 w-3.5 text-zinc-200" />,
     },
     isNotMobile && {
       key: "mobile",
       title: "Not optimized for mobile",
-      node: <Smartphone aria-hidden="true" className="h-3.5 w-3.5 text-amber-200" />,
+      node: <Smartphone aria-hidden="true" className="h-3.5 w-3.5 text-zinc-200" />,
     },
     isBuggy && {
       key: "bug",
@@ -1638,13 +1641,15 @@ const GameCard = React.memo(function GameCard({
           }
         />
 
+        {/* One glass pill holds every mark, so a game with five badges still
+            reads as one quiet label. Amber is kept for the editor's pick. */}
         {marks.length > 0 && (
-          <div className="absolute left-2 top-2 z-10 flex flex-wrap items-center gap-1">
+          <div className="absolute left-2 top-2 z-10 flex max-w-[calc(100%-1rem)] items-center gap-0.5 rounded-full border border-white/[0.08] bg-black/60 px-1.5 py-0.5">
             {marks.map((mark) => (
               <span
                 key={mark.key}
                 title={mark.title}
-                className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-black/55 backdrop-blur-sm"
+                className="inline-flex h-4 w-4 items-center justify-center [&>svg]:h-3.5 [&>svg]:w-3.5"
               >
                 {mark.node}
                 <span className="sr-only">{mark.title}</span>
@@ -1697,6 +1702,18 @@ const GameCard = React.memo(function GameCard({
             {formatPlays(plays)} plays
           </span>
         )}
+
+        {/* The mobile tag sits on the art, not on the title row, so the row
+            holds the game name alone. */}
+        {game.mobile && (
+          <span
+            title="Works on phones and tablets"
+            className="pointer-events-none absolute bottom-2 right-2 z-20 inline-flex items-center gap-1 rounded-full bg-black/65 px-1.5 py-[3px] text-[10px] font-medium leading-none text-emerald-300"
+          >
+            <Smartphone aria-hidden="true" className="h-2.5 w-2.5" />
+            Mobile
+          </span>
+        )}
       </div>
 
       <div className="flex min-w-0 items-center gap-2 px-3 py-2">
@@ -1706,14 +1723,6 @@ const GameCard = React.memo(function GameCard({
         >
           <HighlightText text={game.name} query={searchQuery} />
         </h4>
-        {game.mobile && (
-          <span
-            title="Works on phones and tablets"
-            className="shrink-0 rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300"
-          >
-            Mobile
-          </span>
-        )}
         {hiddenInfo && onRestoreHidden && (
           <button
             type="button"
@@ -2819,13 +2828,29 @@ export function GameCatalog({
                       }}
                       aria-hidden={!active}
                       tabIndex={active ? undefined : -1}
-                      className={`group col-start-1 row-start-1 min-w-0 transition-opacity duration-200 ease-out ${
+                      className={`group relative col-start-1 row-start-1 min-w-0 overflow-hidden transition-opacity duration-200 ease-out ${
                         active ? "z-10 opacity-100" : "pointer-events-none z-0 opacity-0"
                       }`}
                     >
-                      {/* The cover sits in its own frame beside the title, so the
-                          art keeps its 16:10 crop at every width. */}
-                      <div className="flex h-full">
+                      {/* The cover also fills the card as a dim backdrop, so the
+                          banner reads like a game shelf instead of a text box.
+                          The sharp frame beside the title stays on top. */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 overflow-hidden"
+                      >
+                        <div className="absolute inset-0 opacity-60 sm:scale-110 sm:blur-xl">
+                          <GameCoverArt
+                            game={game}
+                            accent={gameAccent(game)}
+                            eager={index === 0}
+                            sizes={HERO_BACKDROP_SIZES}
+                          />
+                        </div>
+                        <div className="absolute inset-0 bg-[#0d0d0f]/30" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#131315] via-[#151517]/85 to-[#151517]/45 sm:bg-gradient-to-r sm:from-[#151517] sm:via-[#151517]/85 sm:to-[#151517]/20" />
+                      </div>
+                      <div className="relative flex h-full">
                         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 p-4 sm:p-5">
                           <span className="inline-flex w-fit items-center gap-1.5 text-[11px] font-medium text-amber-300">
                             <Flame aria-hidden="true" className="h-3 w-3" />
@@ -2837,7 +2862,7 @@ export function GameCatalog({
                           >
                             {game.name}
                           </h2>
-                          <p className="line-clamp-2 max-w-[46ch] text-[13px] leading-relaxed text-zinc-400">
+                          <p className="line-clamp-2 max-w-[46ch] text-[13px] leading-relaxed text-zinc-300">
                             {game.description}
                           </p>
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-0.5">
@@ -2858,7 +2883,9 @@ export function GameCatalog({
                           </div>
                         </div>
 
-                        <div className="flex w-[34%] max-w-[19rem] shrink-0 items-center p-3 pl-0 sm:w-[38%]">
+                        {/* Phones let the backdrop carry the art, so the title
+                            gets the full width. Wider screens keep the frame. */}
+                        <div className="hidden w-[34%] max-w-[19rem] shrink-0 items-center p-3 pl-0 sm:flex sm:w-[38%]">
                           <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-black/30">
                             <GameCoverArt
                               game={game}
@@ -2930,7 +2957,7 @@ export function GameCatalog({
           {!isFiltered && recentGameItems.length > 0 && (
             <section aria-labelledby="catalog-recent-heading" className="flex flex-col gap-3">
               <div className="flex items-center gap-2">
-                <h3 id="catalog-recent-heading" className="text-xs font-semibold text-zinc-200">Recently played</h3>
+                <h3 id="catalog-recent-heading" className="text-base font-semibold text-zinc-100">Recently played</h3>
                 <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
               </div>
               <div className="relative">
@@ -2976,7 +3003,7 @@ export function GameCatalog({
               <div className="flex items-center gap-2">
                 <h3
                   id="catalog-quality-heading"
-                  className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-zinc-200"
+                  className="flex min-w-0 items-center gap-1.5 text-base font-semibold text-zinc-100"
                 >
                   <Sparkles aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
                   <span className="truncate">{CATEGORY_NAMES.quality}</span>
@@ -3097,7 +3124,7 @@ export function GameCatalog({
               className="flex flex-col gap-3"
             >
               <div className="flex items-center gap-2">
-                <h3 id="catalog-play-heading" className="text-xs font-semibold text-zinc-200">
+                <h3 id="catalog-play-heading" className="text-base font-semibold text-zinc-100">
                   {isFiltered ? "Filtered matches" : "All games"}
                 </h3>
                 <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
