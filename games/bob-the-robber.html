@@ -162,5 +162,68 @@ var PhaserSuperStorage;!function(a){var b;!function(a){var b=function(){function
   boot();
 })();
 </script>
+<div id="touch-game-controls" aria-hidden="true">
+  <div class="tgc-pad">
+    <button type="button" class="tgc-key tgc-up" data-key="38" aria-label="Move up">&#9650;</button>
+    <button type="button" class="tgc-key tgc-left" data-key="37" aria-label="Move left">&#9664;</button>
+    <button type="button" class="tgc-key tgc-right" data-key="39" aria-label="Move right">&#9654;</button>
+    <button type="button" class="tgc-key tgc-down" data-key="40" aria-label="Move down">&#9660;</button>
+  </div>
+  <div class="tgc-actions">
+    <button type="button" class="tgc-key tgc-pause" data-key="27" aria-label="Pause">&#10074;&#10074;</button>
+    <button type="button" class="tgc-key tgc-action" data-key="32" aria-label="Action">A</button>
+  </div>
+</div>
+<style>
+#touch-game-controls{display:none;position:fixed;inset:0;z-index:9999;pointer-events:none}
+body.tgc-on #touch-game-controls{display:block}
+.tgc-pad{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));width:156px;height:156px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:5px}
+.tgc-actions{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px}
+.tgc-key{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;border-radius:14px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.38);color:#fff;font:22px/1 system-ui,sans-serif;padding:0;padding-top:2px;backdrop-filter:blur(2px)}
+.tgc-key.is-down{background:rgba(255,255,255,.6);color:#000}
+.tgc-up{grid-area:1/2}.tgc-left{grid-area:2/1}.tgc-right{grid-area:2/3}.tgc-down{grid-area:3/2}
+.tgc-action{width:74px;height:74px;border-radius:50%;font-size:27px;font-weight:700}
+.tgc-pause{width:46px;height:46px;border-radius:50%;font-size:15px}
+</style>
+<script>
+(function () {
+  var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  var touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  if (!touch && !coarse) return;
+  document.body.classList.add('tgc-on');
+  function send(type, code) {
+    var ev = document.createEvent('Event');
+    ev.initEvent(type, true, true);
+    ev.keyCode = code;
+    ev.which = code;
+    window.dispatchEvent(ev);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.tgc-key'), function (btn) {
+    var code = Number(btn.getAttribute('data-key'));
+    var held = false;
+    function press(e) {
+      if (e.cancelable) e.preventDefault();
+      if (held) return;
+      held = true;
+      btn.classList.add('is-down');
+      if (btn.setPointerCapture && e.pointerId != null) {
+        try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      send('keydown', code);
+    }
+    function release() {
+      if (!held) return;
+      held = false;
+      btn.classList.remove('is-down');
+      send('keyup', code);
+    }
+    btn.addEventListener('pointerdown', press);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('lostpointercapture', release);
+    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  });
+})();
+</script>
 </body>
 </html>
