@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.82";
+export const SITE_VERSION = "1.7.95";
 
 export interface ChangelogEntry {
   version: string;
@@ -12,7 +12,7 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "1.7.82",
+    version: "1.7.95",
     date: "December 2026",
     title: "Survival Race draws less on a tablet, and steps down to a steady 30 frames when it must",
     changes: [
@@ -20,6 +20,116 @@ export const CHANGELOG: ChangelogEntry[] = [
       "If a tablet still cannot hold 40 frames a second, the page draws every second frame. The game keeps its speed, the picture stays even, and the iPad spends less power. A device that is fast enough keeps every frame.",
       "A laptop or desktop window no longer gets a tablet's small picture. The page now asks whether the screen is a touch screen, not how wide the window is.",
       "Taps on the game no longer select text, show a tap highlight or start a page zoom.",
+    ],
+  },
+  {
+    version: "1.7.94",
+    date: "December 2026",
+    title: "The Impossible Quiz 2 joins the hub",
+    changes: [
+      "The Impossible Quiz 2 is on Some Popular Games and leads Released this week with today's date.",
+    ],
+  },
+  {
+    version: "1.7.93",
+    date: "December 2026",
+    title: "OvO 2 gets a down button",
+    changes: [
+      "The touch controls now have a down button, so you can crouch and slide on a phone or tablet.",
+    ],
+  },
+  {
+    version: "1.7.92",
+    date: "December 2026",
+    title: "OvO 2 joins the hub",
+    changes: [
+      "OvO 2 is on Some Popular Games and leads Released this week with today's date.",
+      "The game page has left, right and jump buttons for phones and tablets.",
+    ],
+  },
+  {
+    version: "1.7.91",
+    date: "December 2026",
+    title: "The home page loads again",
+    changes: [
+      "Fixed a missing icon import that left the home page blank after the last update.",
+    ],
+  },
+  {
+    version: "1.7.90",
+    date: "December 2026",
+    title: "Four cards now say No mobile instead of Mobile",
+    changes: [
+      "Run 3, Slope 2, Snow Rider 3D and 1v1lol show an amber No mobile tag on the cover, because they do not play well on a touch screen.",
+      "OvO keeps its Mobile tag because its page now has on-screen buttons.",
+    ],
+  },
+  {
+    version: "1.7.89",
+    date: "December 2026",
+    title: "A stronger hero, clearer shelf titles and calmer game cards",
+    changes: [
+      "The top game banner now uses the game art as its own background. On phones the title gets the full width, because the art sits behind it.",
+      "Shelf titles are larger, so \"Top 10 today\", \"Some Popular Games\" and the genre rows are easy to find while you scroll.",
+      "Game card marks share one dark pill instead of a row of separate circles. The Mobile tag moved onto the cover, so the title row shows the game name alone.",
+    ],
+  },
+  {
+    version: "1.7.88",
+    date: "December 2026",
+    title: "Baldi's Basics joins the hub",
+    changes: [
+      "Baldi's Basics is on Some Popular Games, and it leads Released this week with today's date.",
+      "The card opens the copy that lives on this site.",
+    ],
+  },
+  {
+    version: "1.7.87",
+    date: "December 2026",
+    title: "Awesome Tanks and Awesome Tanks 2 now open different games",
+    changes: [
+      "Both cards used to open Awesome Tanks 2. The Awesome Tanks card now opens the first game, and the Awesome Tanks 2 card opens the sequel.",
+    ],
+  },
+  {
+    version: "1.7.86",
+    date: "December 2026",
+    title: "OvO gets on-screen buttons for phones and tablets",
+    changes: [
+      "OvO needed a keyboard, so it did not move on a touch screen. The game page now shows a left button, a right button and a Jump button, and the buttons send the same keys to the game.",
+      "The game card also carries the green Mobile tag.",
+    ],
+  },
+  {
+    version: "1.7.85",
+    date: "December 2026",
+    title: "More game cards carry the Mobile tag",
+    changes: [
+      "Run 3, Slope 2, Snow Rider 3D and 1v1lol now show the green Mobile tag, so you can see at a glance that they work on phones and tablets.",
+    ],
+  },
+  {
+    version: "1.7.84",
+    date: "December 2026",
+    title: "Smash Karts starts on tablets that block its ad helper",
+    changes: [
+      "The game asked a CDN for a small ad script. A tablet or a school network can block that CDN, and the game then stopped with a Unity error before the menu. The game page now fetches the script through this site, and it keeps a safe no-ad fallback if the script still does not arrive.",
+    ],
+  },
+  {
+    version: "1.7.83",
+    date: "December 2026",
+    title: "Bob the Robber's direction buttons keep clear of wall buttons",
+    changes: [
+      "The four direction buttons sit in a small square at the bottom left, so the lift buttons on the left wall are free to tap. The action button moved up as well.",
+    ],
+  },
+  {
+    version: "1.7.82",
+    date: "December 2026",
+    title: "Bob the Robber buttons move up and out of the game's way",
+    changes: [
+      "The direction pad and the action button sit above the bottom edge, so the game's own Skip button and the lift buttons on the walls stay reachable.",
     ],
   },
   {

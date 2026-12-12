@@ -13,6 +13,23 @@
 
 	<script src="/api/proxy/skc/sk/scripts/constants.js"></script>
 
+	<!-- The game's ad helpers come from a bunny.net CDN. A tablet or a school
+	     network can block that host, and then the Unity build stops at startup
+	     with "tryInitRewardedInterstitial is not defined". Load the helpers
+	     through this site's own proxy and keep no-ad fallbacks if they never
+	     arrive, so the game still starts. -->
+	<script>
+		adinplayDisplayScriptSrc = "/api/proxy/skc/sk/scripts/ads-adinplay-display.js";
+		adinplayVideoScriptSrc = "/api/proxy/skc/sk/scripts/ads-adinplay-video.js";
+		window.showInterstitial = window.showInterstitial || function () {
+			try { if (typeof interstitialError === "function") interstitialError(false); } catch (e) {}
+		};
+		window.tryInitRewardedInterstitial = window.tryInitRewardedInterstitial || function () {};
+		window.tryShowRewardedInterstitial = window.tryShowRewardedInterstitial || function () {
+			try { if (typeof interstitialNoFill === "function") interstitialNoFill(true); } catch (e) {}
+		};
+	</script>
+
 	<meta charset="utf-8">
 
 	<meta name="apple-mobile-web-app-title" content="Smash Karts">

@@ -78,7 +78,16 @@ export const DEFAULT_GAMES: GameItem[] = [
     name: "OvO",
     url: "/games/ov.html",
     description: "Fast-paced parkour speedrunning platformer: slide, dive, and wall-jump through puzzle stages.",
-    tags: ["Arcade", "Parkour", "Platformer", "Speedrun"]
+    tags: ["Arcade", "Parkour", "Platformer", "Speedrun"],
+    mobile: true
+  },
+  {
+    id: "game-ovo-2",
+    name: "OvO 2",
+    url: "/games/ovo-2.html",
+    description: "The sequel to OvO: run, slide and wall-jump through fast parkour levels with tight controls.",
+    tags: ["Arcade", "Parkour", "Platformer", "Speedrun"],
+    mobile: true
   },
   {
     id: "game-stickman-hook",
@@ -166,16 +175,24 @@ export const DEFAULT_GAMES: GameItem[] = [
     tags: ["Puzzle", "Quiz", "Trivia", "Challenge"]
   },
   {
+    id: "game-impossible-quiz-2",
+    name: "The Impossible Quiz 2",
+    url: "/games/impossible-quiz-2.html",
+    description: "The second batch of trick questions, unfair traps and answers that look right but are not.",
+    tags: ["Puzzle", "Quiz", "Trivia", "Challenge"]
+  },
+  {
     id: "game-run3",
     name: "Run 3",
     url: "/games/r3.html",
     description: "Jump around space tunnels, rotate gravity, and unlock alien runners across cosmic pathways.",
-    tags: ["Arcade", "Runner", "Platformer", "Space", "Physics"]
+    tags: ["Arcade", "Runner", "Platformer", "Space", "Physics"],
+    notMobile: true
   },
   {
     id: "game-awsome-tanks",
     name: "Awesome Tanks",
-    url: "/games/at.html",
+    url: "/games/awesome-tanks.html",
     description: "Command a tank, blast enemy strongholds, and buy heavy cannon and armor upgrades.",
     tags: ["Action", "Tanks", "Shooter", "Upgrades"]
   },
@@ -445,7 +462,8 @@ export const DEFAULT_GAMES: GameItem[] = [
     name: "Snow Rider 3D",
     url: "/games/snow-rider.html",
     description: "Sled down snowy slopes, dodge giant snowballs and yetis, and collect gifts to unlock new sleds.",
-    tags: ["Driving", "3D", "Winter", "Obstacles", "Skill"]
+    tags: ["Driving", "3D", "Winter", "Obstacles", "Skill"],
+    notMobile: true
   },
   {
     id: "game-only-up",

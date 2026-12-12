@@ -164,9 +164,9 @@ var PhaserSuperStorage;!function(a){var b;!function(a){var b=function(){function
 </script>
 <div id="touch-game-controls" aria-hidden="true">
   <div class="tgc-pad">
-    <button type="button" class="tgc-key tgc-up" data-key="38" aria-label="Move up">&#9650;</button>
     <button type="button" class="tgc-key tgc-left" data-key="37" aria-label="Move left">&#9664;</button>
     <button type="button" class="tgc-key tgc-right" data-key="39" aria-label="Move right">&#9654;</button>
+    <button type="button" class="tgc-key tgc-up" data-key="38" aria-label="Move up">&#9650;</button>
     <button type="button" class="tgc-key tgc-down" data-key="40" aria-label="Move down">&#9660;</button>
   </div>
   <div class="tgc-actions">
@@ -177,13 +177,13 @@ var PhaserSuperStorage;!function(a){var b;!function(a){var b=function(){function
 <style>
 #touch-game-controls{display:none;position:fixed;inset:0;z-index:9999;pointer-events:none}
 body.tgc-on #touch-game-controls{display:block}
-.tgc-pad{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));width:156px;height:156px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:5px}
-.tgc-actions{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px}
-.tgc-key{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;border-radius:14px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.38);color:#fff;font:22px/1 system-ui,sans-serif;padding:0;padding-top:2px;backdrop-filter:blur(2px)}
+.tgc-pad{position:absolute;left:max(8px,env(safe-area-inset-left));bottom:max(92px,calc(env(safe-area-inset-bottom) + 80px));width:96px;height:96px;display:flex;flex-wrap:wrap;gap:4px}
+.tgc-actions{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(120px,calc(env(safe-area-inset-bottom) + 108px));display:flex;flex-direction:column;align-items:center;gap:10px}
+.tgc-key{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;border-radius:14px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.38);color:#fff;font:18px/1 system-ui,sans-serif;padding:0;padding-top:2px;backdrop-filter:blur(2px)}
 .tgc-key.is-down{background:rgba(255,255,255,.6);color:#000}
-.tgc-up{grid-area:1/2}.tgc-left{grid-area:2/1}.tgc-right{grid-area:2/3}.tgc-down{grid-area:3/2}
-.tgc-action{width:74px;height:74px;border-radius:50%;font-size:27px;font-weight:700}
-.tgc-pause{width:46px;height:46px;border-radius:50%;font-size:15px}
+.tgc-pad .tgc-key{width:46px;height:46px;border-radius:50%}
+.tgc-action{width:64px;height:64px;border-radius:50%;font-size:24px;font-weight:700}
+.tgc-pause{width:40px;height:40px;border-radius:50%;font-size:13px}
 </style>
 <script>
 (function () {
