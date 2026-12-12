@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.95";
+export const SITE_VERSION = "1.7.97";
 
 export interface ChangelogEntry {
   version: string;
@@ -12,12 +12,33 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "1.7.95",
+    version: "1.7.97",
     date: "December 2026",
     title: "OvO 2 controls fit the phone",
     changes: [
       "The crouch and jump buttons now sit together in one row, so nothing overlaps and the row stays even on a small screen.",
       "In portrait on a phone, a short tip asks you to turn the phone sideways for a bigger view. You can close it.",
+    ],
+  },
+  {
+    version: "1.7.96",
+    date: "December 2026",
+    title: "Search engines can find the hub again, with a title that says what it is",
+    changes: [
+      "The hub no longer asks search engines to stay away, so it can appear in results.",
+      "The title and description now say \"unblocked games\", and the page states its own address so the mirror hosts do not compete with it.",
+      "robots.txt now lists the new sitemap at /sitemap.xml.",
+    ],
+  },
+  {
+    version: "1.7.95",
+    date: "December 2026",
+    title: "Survival Race draws less on a tablet, and steps down to a steady 30 frames when it must",
+    changes: [
+      "On a tablet, Survival Race now draws 360,000 pixels instead of 500,000, about three fifths of the last release. The browser stretches the picture to the screen, so it is a little softer and the game runs lighter. A phone keeps its picture.",
+      "If a tablet still cannot hold 40 frames a second, the page draws every second frame. The game keeps its speed, the picture stays even, and the iPad spends less power. A device that is fast enough keeps every frame.",
+      "A laptop or desktop window no longer gets a tablet's small picture. The page now asks whether the screen is a touch screen, not how wide the window is.",
+      "Taps on the game no longer select text, show a tap highlight or start a page zoom.",
     ],
   },
   {

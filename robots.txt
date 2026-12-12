@@ -1,11 +1,15 @@
-# This hub is not for search engines, automated crawlers or AI training.
-# Every agent, including the ones that claim to be a browser, is asked to stay
-# out, except for the homepage: site-verification services must be able to read
-# it. It still sends noindex, so it cannot be indexed.
+# The hub is a public games site, so search engines may index it. The API
+# routes and the private SPA screens stay out of the crawl: they answer no
+# page of their own and would only add duplicates.
 User-agent: *
-Allow: /$
-Allow: /index.html$
-Disallow: /
+Allow: /
+Disallow: /api/
+Disallow: /settings
+Disallow: /bug
+Disallow: /offline-packs.json
+Disallow: /catalog.json
+
+Sitemap: https://games.mathclass.uk/sitemap.xml
 
 # AI crawlers and training agents, listed explicitly so there is no ambiguity.
 User-agent: GPTBot
