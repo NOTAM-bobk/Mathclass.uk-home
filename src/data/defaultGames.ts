@@ -78,7 +78,8 @@ export const DEFAULT_GAMES: GameItem[] = [
     name: "OvO",
     url: "/games/ov.html",
     description: "Fast-paced parkour speedrunning platformer: slide, dive, and wall-jump through puzzle stages.",
-    tags: ["Arcade", "Parkour", "Platformer", "Speedrun"]
+    tags: ["Arcade", "Parkour", "Platformer", "Speedrun"],
+    mobile: true
   },
   {
     id: "game-stickman-hook",

@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.85";
+export const SITE_VERSION = "1.7.86";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.7.86",
+    date: "December 2026",
+    title: "OvO gets on-screen buttons for phones and tablets",
+    changes: [
+      "OvO needed a keyboard, so it did not move on a touch screen. The game page now shows a left button, a right button and a Jump button, and the buttons send the same keys to the game.",
+      "The game card also carries the green Mobile tag.",
+    ],
+  },
   {
     version: "1.7.85",
     date: "December 2026",
