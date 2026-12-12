@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.86";
+export const SITE_VERSION = "1.7.87";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.7.87",
+    date: "December 2026",
+    title: "Awesome Tanks and Awesome Tanks 2 now open different games",
+    changes: [
+      "Both cards used to open Awesome Tanks 2. The Awesome Tanks card now opens the first game, and the Awesome Tanks 2 card opens the sequel.",
+    ],
+  },
   {
     version: "1.7.86",
     date: "December 2026",

@@ -178,8 +178,8 @@ export const HFMANOR_GAMES: GameItem[] = [
   },
   {
     id: "hf-awesometanks2",
-    name: "Awesometanks2",
-    url: "/api/mp/awesometanks2/index.html",
+    name: "Awesome Tanks 2",
+    url: "/games/at.html",
     description: "Fast, arcade-style action you can play right here in the browser.",
     tags: ["Action","Arcade"],
   },

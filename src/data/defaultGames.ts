@@ -177,7 +177,7 @@ export const DEFAULT_GAMES: GameItem[] = [
   {
     id: "game-awsome-tanks",
     name: "Awesome Tanks",
-    url: "/games/at.html",
+    url: "/games/awesome-tanks.html",
     description: "Command a tank, blast enemy strongholds, and buy heavy cannon and armor upgrades.",
     tags: ["Action", "Tanks", "Shooter", "Upgrades"]
   },
