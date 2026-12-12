@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.81";
+export const SITE_VERSION = "1.7.82";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.7.82",
+    date: "December 2026",
+    title: "Survival Race draws less on a tablet, and steps down to a steady 30 frames when it must",
+    changes: [
+      "On a tablet, Survival Race now draws 360,000 pixels instead of 500,000, about three fifths of the last release. The browser stretches the picture to the screen, so it is a little softer and the game runs lighter. A phone keeps its picture.",
+      "If a tablet still cannot hold 40 frames a second, the page draws every second frame. The game keeps its speed, the picture stays even, and the iPad spends less power. A device that is fast enough keeps every frame.",
+      "A laptop or desktop window no longer gets a tablet's small picture. The page now asks whether the screen is a touch screen, not how wide the window is.",
+      "Taps on the game no longer select text, show a tap highlight or start a page zoom.",
+    ],
+  },
   {
     version: "1.7.81",
     date: "December 2026",
