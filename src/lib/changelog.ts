@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.93";
+export const SITE_VERSION = "1.7.94";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.7.94",
+    date: "December 2026",
+    title: "The Impossible Quiz 2 joins the hub",
+    changes: [
+      "The Impossible Quiz 2 is on Some Popular Games and leads Released this week with today's date.",
+    ],
+  },
   {
     version: "1.7.93",
     date: "December 2026",

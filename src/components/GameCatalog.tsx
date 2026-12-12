@@ -163,6 +163,7 @@ const QUALITY_GAME_IDS = [
   "game-monster-track",
   "game-duck-life-5",
   "game-impossible-quiz",
+  "game-impossible-quiz-2",
   "game-age-of-war",
   "hf-bloons-tower-defense",
   "game-bloons-td4",
@@ -191,6 +192,7 @@ const NATIVE_AD_AFTER_CARD = 6;
 // live on the hub, and the shelf keeps this order instead of sorting by plays so
 // a brand-new game is never buried at the end.
 const FRESH_RELEASES = [
+  { id: "game-impossible-quiz-2", date: "2026-12-12" },
   { id: "game-ovo-2", date: "2026-12-12" },
   { id: "hf-baldis-basics", date: "2026-12-12" },
   { id: "game-bob-the-robber", date: "2026-12-12" },

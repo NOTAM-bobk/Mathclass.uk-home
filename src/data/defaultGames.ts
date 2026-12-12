@@ -175,6 +175,13 @@ export const DEFAULT_GAMES: GameItem[] = [
     tags: ["Puzzle", "Quiz", "Trivia", "Challenge"]
   },
   {
+    id: "game-impossible-quiz-2",
+    name: "The Impossible Quiz 2",
+    url: "/games/impossible-quiz-2.html",
+    description: "The second batch of trick questions, unfair traps and answers that look right but are not.",
+    tags: ["Puzzle", "Quiz", "Trivia", "Challenge"]
+  },
+  {
     id: "game-run3",
     name: "Run 3",
     url: "/games/r3.html",
