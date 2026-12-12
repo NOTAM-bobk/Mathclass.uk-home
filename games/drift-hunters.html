@@ -1,43 +1,158 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Drift Hunters</title>
 <style>
+  * { box-sizing: border-box; }
   html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: #09090b;
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: #0d0e11; color: #eef1f5;
+    font-family: "Segoe UI", Helvetica, Arial, sans-serif;
   }
-  body {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  #gameContainer, canvas { width: 100% !important; height: 100% !important; display: block; }
+  #gameContainer { position: absolute; inset: 0; }
+
+  #loader {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px; text-align: center; padding: 24px;
+    background:
+      radial-gradient(120% 90% at 50% 0%, #20242c 0%, #12141a 55%, #0a0b0e 100%);
+    transition: opacity .5s ease;
   }
-  body > iframe {
-    width: min(100vw, calc(100vh * 16 / 9));
-    height: min(100vh, calc(100vw * 9 / 16));
+  #loader.hidden { opacity: 0; pointer-events: none; }
+  #loader h1 {
+    margin: 0; font-size: clamp(28px, 6vw, 46px); letter-spacing: .22em;
+    font-weight: 800; text-transform: uppercase;
+    background: linear-gradient(180deg, #ffffff, #9aa5b6);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  #loader .sub { font-size: 13px; letter-spacing: .28em; text-transform: uppercase; color: #6f7a8c; }
+  #bar { width: min(420px, 78vw); height: 6px; border-radius: 4px; background: #232830; overflow: hidden; }
+  #barFill { height: 100%; width: 0%; background: linear-gradient(90deg, #ff7a18, #ffb347); transition: width .25s ease; }
+  #status { font-size: 13px; color: #8b95a7; min-height: 18px; }
+  #keys { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; font-size: 12px; color: #7d8798; }
+  kbd {
+    display: inline-block; padding: 2px 7px; margin-right: 4px; border-radius: 4px;
+    border: 1px solid #333a45; background: #1a1e25; color: #cfd7e3; font: inherit; font-size: 11px;
+  }
+  #hint {
+    position: fixed; left: 0; right: 0; bottom: 14px; z-index: 10; text-align: center;
+    font-size: 12px; letter-spacing: .08em; color: #aab4c4;
+    text-shadow: 0 1px 3px rgba(0,0,0,.9); pointer-events: none;
+    transition: opacity .8s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #fs {
+    position: fixed; bottom: 12px; left: 12px; z-index: 10; cursor: pointer;
+    padding: 7px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,.18);
+    background: rgba(12,14,18,.55); color: #dbe3ee; font: inherit; font-size: 12px; letter-spacing: .1em;
+    opacity: 0; transition: opacity .3s ease;
+  }
+  #loader.hidden ~ #fs { opacity: 1; }
+  #fs:hover { background: rgba(30,34,42,.85); }
+  #error {
+    position: fixed; inset: 0; z-index: 30; display: none; place-items: center;
+    background: #0d0e11; padding: 28px; text-align: center; line-height: 1.6; color: #ffb3a7;
   }
 </style>
 </head>
 <body>
-<!-- Drift Hunters runs from the azgames.io build inside this 16:9 frame. -->
-<iframe src="https://azgames.io/drift-hunters.embed" width="100%" height="100%"
-        frameborder="0" allowfullscreen scrolling="no"
-        style="border:0; aspect-ratio:16/9"
-        allow="autoplay; fullscreen; gamepad; encrypted-media"></iframe>
+
+<div id="gameContainer"></div>
+
+<div id="loader">
+  <h1>Drift Hunters</h1>
+  <div class="sub">Garage loading</div>
+  <div id="bar"><div id="barFill"></div></div>
+  <div id="status">Starting the engine…</div>
+  <div id="keys">
+    <span><kbd>W</kbd><kbd>S</kbd> throttle / brake</span>
+    <span><kbd>A</kbd><kbd>D</kbd> steer</span>
+    <span><kbd>Space</kbd> handbrake</span>
+    <span><kbd>C</kbd> camera</span>
+    <span><kbd>Shift</kbd><kbd>Ctrl</kbd> gears</span>
+  </div>
+</div>
+
+<button id="fs" type="button">FULLSCREEN</button>
+<div id="hint">Click the game once so the keyboard works</div>
+
+<div id="error">
+  <div>
+    <strong>The game could not start.</strong><br>
+    Keep this page and the <code>drift-hunters</code> folder together, then open it again.
+  </div>
+</div>
+
+<script src="drift-hunters/UnityLoader2019.js"></script>
 <script>
-(function() {
-  const PANIC_KEY = "polytrack_panic_url";
-  const DEFAULT_PANIC = "https://classroom.google.com";
-  window.addEventListener("keydown", (e) => {
-    if (e.key === "]" && !e.metaKey && !e.ctrlKey) {
-      window.location.replace(localStorage.getItem(PANIC_KEY) || DEFAULT_PANIC);
+(function () {
+  var loader = document.getElementById('loader');
+  var barFill = document.getElementById('barFill');
+  var status = document.getElementById('status');
+  var hintEl = document.getElementById('hint');
+  var game = null;
+
+  function setProgress(p) {
+    var pct = Math.max(0, Math.min(1, p || 0));
+    barFill.style.width = (pct * 100).toFixed(1) + '%';
+    if (pct > 0 && pct < 1) status.textContent = 'Loading the cars and tracks… ' + Math.round(pct * 100) + '%';
+  }
+
+  window.UnityProgress = function (instance, progress) {
+    setProgress(progress);
+    if (progress === 1) {
+      status.textContent = 'Ready';
+      setTimeout(function () { loader.classList.add('hidden'); }, 350);
+      setTimeout(function () { hintEl.classList.add('gone'); }, 9000);
     }
+  };
+
+  function fail() {
+    document.getElementById('error').style.display = 'grid';
+  }
+
+  try {
+    game = UnityLoader.instantiate('gameContainer', 'drift-hunters/dh.json', {
+      onProgress: window.UnityProgress
+    });
+  } catch (e) {
+    fail();
+    return;
+  }
+
+  // The loader reports progress through the global function too; poll as a fallback.
+  var polls = 0;
+  var timer = setInterval(function () {
+    polls++;
+    if (!game) { clearInterval(timer); fail(); return; }
+    var p = game.progress;
+    if (typeof p === 'number' && p > 0) setProgress(p);
+    if (document.querySelector('#gameContainer canvas') && (p === 1 || polls > 240)) {
+      clearInterval(timer);
+      setProgress(1);
+    }
+    if (polls > 1200) clearInterval(timer);
+  }, 500);
+
+  document.getElementById('fs').addEventListener('click', function () {
+    var el = document.documentElement;
+    if (document.fullscreenElement) { document.exitFullscreen(); return; }
+    if (el.requestFullscreen) el.requestFullscreen();
+  });
+
+  // Keep keyboard input on the game canvas after a click anywhere.
+  document.addEventListener('mousedown', function () {
+    var c = document.querySelector('#gameContainer canvas');
+    if (c) c.focus();
+    hintEl.classList.add('gone');
+  });
+
+  window.addEventListener('error', function (ev) {
+    if (ev && ev.message && /unity|wasm|asm/i.test(ev.message)) fail();
   });
 })();
 </script>
