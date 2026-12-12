@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.88";
+export const SITE_VERSION = "1.7.89";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.7.89",
+    date: "December 2026",
+    title: "Four cards now say No mobile instead of Mobile",
+    changes: [
+      "Run 3, Slope 2, Snow Rider 3D and 1v1lol show an amber No mobile tag, because they do not play well on a touch screen.",
+      "OvO keeps its Mobile tag because its page now has on-screen buttons.",
+    ],
+  },
   {
     version: "1.7.88",
     date: "December 2026",

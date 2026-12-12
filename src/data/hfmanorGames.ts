@@ -48,7 +48,7 @@ export const HFMANOR_GAMES: GameItem[] = [
     url: "https://polytrack.sawyerbobk563.workers.dev/api/mp/1v1lol/1v1-lol-3.html",
     description: "A free browser arcade game that loads right here — no download needed.",
     tags: ["Arcade"],
-    mobile: true,
+    notMobile: true,
   },
   {
     id: "hf-1v1space",
@@ -1571,7 +1571,7 @@ export const HFMANOR_GAMES: GameItem[] = [
     url: "/api/mp/slope-2/index.html",
     description: "A free browser arcade game that loads right here — no download needed.",
     tags: ["Arcade"],
-    mobile: true,
+    notMobile: true,
   },
   {
     id: "hf-slope-ball",

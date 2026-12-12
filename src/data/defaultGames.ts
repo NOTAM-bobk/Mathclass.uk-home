@@ -172,7 +172,7 @@ export const DEFAULT_GAMES: GameItem[] = [
     url: "/games/r3.html",
     description: "Jump around space tunnels, rotate gravity, and unlock alien runners across cosmic pathways.",
     tags: ["Arcade", "Runner", "Platformer", "Space", "Physics"],
-    mobile: true
+    notMobile: true
   },
   {
     id: "game-awsome-tanks",
@@ -448,7 +448,7 @@ export const DEFAULT_GAMES: GameItem[] = [
     url: "/games/snow-rider.html",
     description: "Sled down snowy slopes, dodge giant snowballs and yetis, and collect gifts to unlock new sleds.",
     tags: ["Driving", "3D", "Winter", "Obstacles", "Skill"],
-    mobile: true
+    notMobile: true
   },
   {
     id: "game-only-up",

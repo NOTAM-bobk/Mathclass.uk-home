@@ -1,6 +1,6 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Play, Gamepad2, CheckCircle2, Clock3, RotateCcw, X, Flame, Sparkles, Rocket, Check, Heart, Bug, BadgeCheck, Ban, Star, Smartphone, ArrowLeft, ExternalLink, EyeOff, AlertTriangle, ChevronLeft, ChevronRight, LayoutGrid, Zap, Car, Trophy, Puzzle, Coffee, Users, Crosshair, Swords, Hourglass, Wrench, Layers, Compass, Boxes, Footprints, Ghost } from "lucide-react";
+import { Play, Gamepad2, CheckCircle2, Clock3, RotateCcw, X, Flame, Sparkles, Rocket, Check, Heart, Bug, BadgeCheck, Ban, Star, ArrowLeft, ExternalLink, EyeOff, AlertTriangle, ChevronLeft, ChevronRight, LayoutGrid, Zap, Car, Trophy, Puzzle, Coffee, Users, Crosshair, Swords, Hourglass, Wrench, Layers, Compass, Boxes, Footprints, Ghost } from "lucide-react";
 import { loadBuggyGameIds, onBuggyGamesChange } from "@/lib/buggyGames";
 import { loadVerifiedGameIds, onVerifiedGamesChange } from "@/lib/verifiedGames";
 import { loadNotMobileGameIds, onNotMobileGamesChange } from "@/lib/notMobileGames";
@@ -1598,11 +1598,6 @@ const GameCard = React.memo(function GameCard({
       title: "Most played",
       node: <Flame aria-hidden="true" className="h-3.5 w-3.5 text-amber-300" />,
     },
-    isNotMobile && {
-      key: "mobile",
-      title: "Not optimized for mobile",
-      node: <Smartphone aria-hidden="true" className="h-3.5 w-3.5 text-amber-200" />,
-    },
     isBuggy && {
       key: "bug",
       title: "Known bug or issue reported",
@@ -1714,6 +1709,14 @@ const GameCard = React.memo(function GameCard({
             className="shrink-0 rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300"
           >
             Mobile
+          </span>
+        )}
+        {(game.notMobile || isNotMobile) && (
+          <span
+            title="Not optimized for mobile"
+            className="shrink-0 rounded-full bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300"
+          >
+            No mobile
           </span>
         )}
         {hiddenInfo && onRestoreHidden && (
