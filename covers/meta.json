@@ -518,7 +518,7 @@
 "game-age-of-war": {
 "src": "/covers/game-age-of-war.webp",
 "width": 512,
-"height": 512,
+"height": 320,
 "srcset": "/covers/game-age-of-war-128.webp 128w, /covers/game-age-of-war-256.webp 256w, /covers/game-age-of-war.webp 512w"
 },
 "game-awsome-tanks": {
@@ -1952,7 +1952,7 @@
 "hf-idle-breakout": {
 "src": "/covers/hf-idle-breakout.webp",
 "width": 512,
-"height": 277,
+"height": 406,
 "srcset": "/covers/hf-idle-breakout-128.webp 128w, /covers/hf-idle-breakout-256.webp 256w, /covers/hf-idle-breakout.webp 512w"
 },
 "hf-idle-shark": {
