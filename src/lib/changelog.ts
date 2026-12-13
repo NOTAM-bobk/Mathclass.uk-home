@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.8.2";
+export const SITE_VERSION = "1.8.3";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.8.3",
+    date: "December 2026",
+    title: "Baldi's Basics loads again",
+    changes: [
+      "The Baldi's Basics card opens the working game again.",
+      "The new Unity page stays in the repo, but it needs its Build folder before it can run.",
+    ],
+  },
   {
     version: "1.8.2",
     date: "December 2026",
