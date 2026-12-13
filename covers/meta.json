@@ -518,14 +518,14 @@
 "game-age-of-war": {
 "src": "/covers/game-age-of-war.webp",
 "width": 512,
-"height": 384,
+"height": 512,
 "srcset": "/covers/game-age-of-war-128.webp 128w, /covers/game-age-of-war-256.webp 256w, /covers/game-age-of-war.webp 512w"
 },
 "game-awsome-tanks": {
 "src": "/covers/game-awsome-tanks.webp",
-"width": 760,
-"height": 570,
-"srcset": "/covers/game-awsome-tanks-128.webp 128w, /covers/game-awsome-tanks-256.webp 256w, /covers/game-awsome-tanks.webp 760w"
+"width": 512,
+"height": 299,
+"srcset": "/covers/game-awsome-tanks-128.webp 128w, /covers/game-awsome-tanks-256.webp 256w, /covers/game-awsome-tanks.webp 512w"
 },
 "game-bad-ice-cream": {
 "src": "/covers/game-bad-ice-cream.webp",
@@ -548,7 +548,7 @@
 "game-basketball-legends": {
 "src": "/covers/game-basketball-legends.webp",
 "width": 512,
-"height": 320,
+"height": 512,
 "srcset": "/covers/game-basketball-legends-128.webp 128w, /covers/game-basketball-legends-256.webp 256w, /covers/game-basketball-legends.webp 512w"
 },
 "game-basketball-stars": {
@@ -578,7 +578,7 @@
 "game-bloons-td4": {
 "src": "/covers/game-bloons-td4.webp",
 "width": 512,
-"height": 320,
+"height": 248,
 "srcset": "/covers/game-bloons-td4-128.webp 128w, /covers/game-bloons-td4-256.webp 256w, /covers/game-bloons-td4.webp 512w"
 },
 "game-bloxorz": {
@@ -781,9 +781,9 @@
 },
 "game-krillion": {
 "src": "/covers/game-krillion.webp",
-"width": 256,
-"height": 256,
-"srcset": "/covers/game-krillion-128.webp 128w, /covers/game-krillion.webp 256w"
+"width": 512,
+"height": 269,
+"srcset": "/covers/game-krillion-128.webp 128w, /covers/game-krillion-256.webp 256w, /covers/game-krillion.webp 512w"
 },
 "game-learn-to-fly": {
 "src": "/covers/game-learn-to-fly.webp",
@@ -847,9 +847,9 @@
 },
 "game-ovo": {
 "src": "/covers/game-ovo.webp",
-"width": 760,
-"height": 570,
-"srcset": "/covers/game-ovo-128.webp 128w, /covers/game-ovo-256.webp 256w, /covers/game-ovo.webp 760w"
+"width": 512,
+"height": 288,
+"srcset": "/covers/game-ovo-128.webp 128w, /covers/game-ovo-256.webp 256w, /covers/game-ovo.webp 512w"
 },
 "game-ovo-2": {
 "src": "/covers/game-ovo-2.webp",
@@ -866,7 +866,7 @@
 "game-paper-io-2": {
 "src": "/covers/game-paper-io-2.webp",
 "width": 512,
-"height": 320,
+"height": 269,
 "srcset": "/covers/game-paper-io-2-128.webp 128w, /covers/game-paper-io-2-256.webp 256w, /covers/game-paper-io-2.webp 512w"
 },
 "game-portal-flash": {
@@ -1309,9 +1309,9 @@
 },
 "hf-awesometanks2": {
 "src": "/covers/hf-awesometanks2.webp",
-"width": 289,
-"height": 358,
-"srcset": "/covers/hf-awesometanks2-128.webp 128w, /covers/hf-awesometanks2-256.webp 256w, /covers/hf-awesometanks2.webp 289w"
+"width": 512,
+"height": 299,
+"srcset": "/covers/hf-awesometanks2-128.webp 128w, /covers/hf-awesometanks2-256.webp 256w, /covers/hf-awesometanks2.webp 512w"
 },
 "hf-bacon-may-die": {
 "src": "/covers/hf-bacon-may-die.webp",
