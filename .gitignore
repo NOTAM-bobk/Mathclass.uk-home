@@ -11,3 +11,7 @@ scripts/game-check-report.json
 !.env.example
 # Local MCP server config; it holds API keys and must not be committed.
 .agents/mcp.json
+
+# Local screenshots and logs
+.tmp/
+.tmp-server.log

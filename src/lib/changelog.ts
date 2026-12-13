@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.8.4";
+export const SITE_VERSION = "1.8.5";
 
 export interface ChangelogEntry {
   version: string;
@@ -12,12 +12,22 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "1.8.4",
+    version: "1.8.5",
     date: "December 2026",
     title: "Baldi's Basics: the decompile is back",
     changes: [
       "The Baldi's Basics card opens the fan-made decompile version again.",
-      "The newer local page and the older local copy stay in the repo, but the card no longer uses them.",
+      "The newer local page stays in the repo for when its build files arrive.",
+    ],
+  },
+  {
+    version: "1.8.4",
+    date: "December 2026",
+    title: "Real artwork on the popular games",
+    changes: [
+      "Nine games in Some Popular Games now show their own official key art instead of a menu screenshot or a plain tile.",
+      "The new covers are Minecraft Beta, Paper.io 2, Awesome Tanks, Awesome Tanks 2, Age of War, Bloons TD 4, OvO, Krillion and Basketball Legends.",
+      "Every cover is stored in the repo, so the cards need no outside image host.",
     ],
   },
   {
