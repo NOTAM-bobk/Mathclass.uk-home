@@ -1,6 +1,6 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Play, Gamepad2, CheckCircle2, Clock3, RotateCcw, X, Flame, Sparkles, Rocket, Check, Heart, Bug, BadgeCheck, Ban, Star, ArrowLeft, ExternalLink, EyeOff, AlertTriangle, ChevronLeft, ChevronRight, LayoutGrid, Zap, Car, Trophy, Puzzle, Coffee, Users, Crosshair, Swords, Hourglass, Wrench, Layers, Compass, Boxes, Footprints, Ghost, Smartphone } from "lucide-react";
+import { Play, Gamepad2, CheckCircle2, Clock3, RotateCcw, X, Flame, Sparkles, Rocket, Check, Heart, Bug, BadgeCheck, Ban, Star, ArrowLeft, ExternalLink, EyeOff, AlertTriangle, ChevronLeft, ChevronRight, LayoutGrid, Zap, Car, Trophy, Puzzle, Coffee, Users, Crosshair, Swords, Hourglass, Wrench, Layers, Compass, Boxes, Footprints, Ghost, Smartphone, Crown } from "lucide-react";
 import { loadBuggyGameIds, onBuggyGamesChange } from "@/lib/buggyGames";
 import { loadVerifiedGameIds, onVerifiedGamesChange } from "@/lib/verifiedGames";
 import { loadNotMobileGameIds, onNotMobileGamesChange } from "@/lib/notMobileGames";
@@ -337,6 +337,18 @@ function ScrollEdgeBlur() {
   );
 }
 
+// The chart's rank badge: gold, silver and bronze for the top three, and a
+// quiet dark pill for places four to ten.
+const TOP_TEN_BADGES = [
+  "border-amber-200/70 bg-gradient-to-b from-amber-100 to-amber-400 text-amber-950 shadow-[0_4px_14px_rgba(251,191,36,0.45)]",
+  "border-zinc-100/60 bg-gradient-to-b from-zinc-50 to-zinc-300 text-zinc-900 shadow-[0_4px_14px_rgba(228,228,231,0.28)]",
+  "border-orange-200/60 bg-gradient-to-b from-orange-100 to-orange-400 text-orange-950 shadow-[0_4px_14px_rgba(251,146,60,0.32)]",
+];
+
+function topTenBadge(index: number) {
+  return TOP_TEN_BADGES[index] ?? "border-white/10 bg-black/65 text-zinc-200 backdrop-blur";
+}
+
 // The same ranked row backs the Trending page and the home-page chart.
 function TopTenChart({
   games,
@@ -359,17 +371,18 @@ function TopTenChart({
       <div className="flex items-center gap-2">
         <h3
           id="top-ten-heading"
-          className="flex items-center gap-1.5 text-base font-semibold text-zinc-100"
+          className="flex items-center gap-2 text-base font-semibold text-zinc-100"
         >
-          {allTime ? (
-            <Trophy aria-hidden="true" className="h-3.5 w-3.5 text-amber-300" />
-          ) : (
-            <span aria-hidden="true" className="text-sm leading-none">🔥</span>
-          )}
+          <span
+            aria-hidden="true"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-amber-400/15 text-xs leading-none ring-1 ring-inset ring-amber-300/30"
+          >
+            {allTime ? <Trophy className="h-3.5 w-3.5 text-amber-300" /> : "🔥"}
+          </span>
           {title}
         </h3>
         <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
-        <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
+        <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-300 ring-1 ring-inset ring-amber-300/20">
           {badge}
         </span>
       </div>
@@ -379,38 +392,57 @@ function TopTenChart({
         </p>
       ) : (
       <div className="relative">
-      <div
-        ref={scrollerRef}
-        className="-mx-1 flex snap-x gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {games.map((game, index) => (
-          <a
-            key={game.id}
-            href={game.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(event) => onLaunch(game, event)}
-            aria-label={`Number ${index + 1}: ${game.name}`}
-            className="group flex shrink-0 snap-start items-stretch gap-1 rounded-xl transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          >
-                          <span
-                aria-hidden="true"
-                className="flex w-11 items-end justify-center pb-6 text-4xl font-semibold leading-none tabular-nums text-white/20 transition-colors group-hover:text-amber-300/80"
+        <div
+          ref={scrollerRef}
+          className="-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {games.map((game, index) => {
+            const plays = totalPlays(game);
+            const first = index === 0;
+            return (
+              <a
+                key={game.id}
+                href={game.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(event) => onLaunch(game, event)}
+                aria-label={`Number ${index + 1}: ${game.name}`}
+                className={`group relative flex w-[7.75rem] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border bg-[#1b1b1b] transition duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-[9rem] ${
+                  first
+                    ? "border-amber-300/45 shadow-[0_10px_30px_-14px_rgba(251,191,36,0.6)] hover:border-amber-300/80"
+                    : "border-white/[0.07] hover:border-white/20"
+                }`}
               >
-              {index + 1}
-            </span>
-            <span className="relative block aspect-[3/4] w-24 overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.03] transition-colors group-hover:border-amber-300/40">
-              <GameCoverArt game={game} accent={gameAccent(game)} compact />
-              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/75 to-transparent px-1.5 pb-1.5 pt-5">
-                <span className="line-clamp-2 text-xs font-semibold leading-tight text-white">
-                  {game.name}
+                <span className="relative block aspect-[3/4] w-full overflow-hidden bg-white/[0.03]">
+                  <GameCoverArt game={game} accent={gameAccent(game)} compact />
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`absolute left-1.5 top-1.5 inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-lg border px-1 text-[11px] font-bold leading-none tabular-nums ${topTenBadge(index)}`}
+                  >
+                    {first && <Crown className="h-3 w-3" />}
+                    {index + 1}
+                  </span>
                 </span>
-              </span>
-            </span>
-          </a>
-        ))}
-      </div>
-      <ScrollEdgeBlur />
+                <span className="flex flex-1 flex-col px-2 pb-2 pt-1.5">
+                  <span className="line-clamp-2 text-xs font-semibold leading-tight text-white transition-colors group-hover:text-amber-100">
+                    {game.name}
+                  </span>
+                  {plays > 0 && (
+                    <span className="mt-auto inline-flex items-center gap-1 pt-1 text-[10px] font-medium text-zinc-400">
+                      <Flame aria-hidden="true" className="h-3 w-3 text-amber-300/90" />
+                      {formatPlays(plays)} {plays === 1 ? "play" : "plays"}
+                    </span>
+                  )}
+                </span>
+              </a>
+            );
+          })}
+        </div>
+        <ScrollEdgeBlur />
       </div>
       )}
     </section>
