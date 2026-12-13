@@ -3,7 +3,7 @@
   "name": "math_games",
   "short_name": "math_games",
   "lang": "en",
-  "description": "math_games is a free browser game hub: quick games for a study break, no sign-in and no downloads.",
+  "description": "math_games gives students free math class courses, lessons and educational games, with no sign-in and no downloads.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

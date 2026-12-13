@@ -1,4 +1,4 @@
-# The hub is a public games site, so search engines may index it. The API
+# The hub is a public learning site for students, so search engines may index it. The API
 # routes and the private SPA screens stay out of the crawl: they answer no
 # page of their own and would only add duplicates.
 User-agent: *

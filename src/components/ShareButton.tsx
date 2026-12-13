@@ -129,7 +129,7 @@ export function ShareButton({ showButton = true }: { showButton?: boolean } = {}
   const handleNativeShare = async () => {
     if (!canUseNativeShare) return;
     try {
-      await navigator.share({ title: document.title, text: "Free browser games for study breaks", url });
+      await navigator.share({ title: document.title, text: "Free math class courses and educational games for students", url });
       setIsOpen(false);
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) setState("error");
