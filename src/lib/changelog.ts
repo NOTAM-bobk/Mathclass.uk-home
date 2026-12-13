@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.3";
+export const SITE_VERSION = "1.9.4";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.4",
+    date: "December 2026",
+    title: "Top 10 back to small cards with big rank numbers",
+    changes: [
+      "The Top 10 cards are smaller again, and each one sits next to a large rank number that turns gold, silver or bronze at the top three places.",
+      "The play count moved onto the card art, so the row reads as one chart.",
+      "The fire mark beside the title is plain again, with no box around it.",
+    ],
+  },
   {
     version: "1.9.3",
     date: "December 2026",
