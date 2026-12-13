@@ -56,7 +56,7 @@ function MenuAction({
   );
 }
 
-/** One site inside a group panel: its logo, its name and its addresses. */
+/** One site inside a group panel: its name, its one line and its addresses. */
 function SiteBlock({ site }: { site: NetworkSite }) {
   // A site with one address shows that address; mirrors keep their names.
   const links = site.menu ?? [
@@ -65,21 +65,9 @@ function SiteBlock({ site }: { site: NetworkSite }) {
 
   return (
     <div className="px-2 py-2 [&+&]:border-t [&+&]:border-white/[0.06]">
-      <div className="flex items-start gap-2 pb-1.5">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-inset ring-white/10">
-          <img
-            src={site.logo}
-            alt=""
-            aria-hidden="true"
-            draggable={false}
-            loading="lazy"
-            className="h-full w-full object-cover"
-          />
-        </span>
-        <span className="min-w-0">
-          <span className="block text-xs font-semibold text-zinc-100">{site.label}</span>
-          <span className="mt-0.5 block text-[11px] leading-snug text-zinc-500">{site.blurb}</span>
-        </span>
+      <div className="min-w-0 pb-1.5">
+        <span className="block text-xs font-semibold text-zinc-100">{site.label}</span>
+        <span className="mt-0.5 block text-[11px] leading-snug text-zinc-500">{site.blurb}</span>
       </div>
       <ul className="grid gap-0.5">
         {links.map((link) => (

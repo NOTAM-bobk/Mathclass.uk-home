@@ -2006,9 +2006,36 @@ export function GameCatalog({
     } catch {}
   }, []);
 
+  // The two soft bands over the list's edges only show while there is more to
+  // scroll that way, so a list that fits the screen keeps clean edges.
+  const [scrollEdges, setScrollEdges] = React.useState({ top: false, bottom: false });
+
+  const updateScrollEdges = React.useCallback(() => {
+    const element = catalogScrollRef.current;
+    if (!element) return;
+    const remaining = element.scrollHeight - element.clientHeight - element.scrollTop;
+    const top = element.scrollTop > 2;
+    const bottom = remaining > 2;
+    setScrollEdges((previous) =>
+      previous.top === top && previous.bottom === bottom ? previous : { top, bottom }
+    );
+  }, []);
+
+  React.useEffect(() => {
+    updateScrollEdges();
+    const element = catalogScrollRef.current;
+    if (!element) return;
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateScrollEdges) : null;
+    observer?.observe(element);
+    return () => observer?.disconnect();
+  }, [updateScrollEdges]);
+
   const handleCatalogScroll = React.useCallback(
-    (event: React.UIEvent<HTMLDivElement>) => rememberCatalogScroll(event.currentTarget.scrollTop),
-    [rememberCatalogScroll]
+    (event: React.UIEvent<HTMLDivElement>) => {
+      rememberCatalogScroll(event.currentTarget.scrollTop);
+      updateScrollEdges();
+    },
+    [rememberCatalogScroll, updateScrollEdges]
   );
 
   const markCatalogScrollTouched = React.useCallback(() => {
@@ -2791,448 +2818,463 @@ export function GameCatalog({
         </div>
       </div>
 
-      {/* Game list */}
-      <div
-        ref={catalogScrollRef}
-        onScroll={handleCatalogScroll}
-        onWheel={markCatalogScrollTouched}
-        onTouchStart={markCatalogScrollTouched}
-        onKeyDown={markCatalogScrollTouched}
-        className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4"
-        style={{
-          background: "rgba(0, 0, 0, 0.18)",
-          boxShadow: "inset 0 1px 4px rgba(0, 0, 0, 0.3)",
-        }}
-      >
-        <div className="flex flex-col gap-8">
-          {/* The top games carousel scrolls with the catalog, just below the filters. */}
-          {!isFiltered && heroGames.length > 0 && (
-            <section aria-labelledby="top-game-heading" className="flex flex-col gap-3">
-              <div
-                role="group"
-                aria-roledescription="carousel"
-                onMouseEnter={() => setHeroPaused(true)}
-                onMouseLeave={() => setHeroPaused(false)}
-                onFocusCapture={() => setHeroPaused(true)}
-                onBlurCapture={() => setHeroPaused(false)}
-                onTouchStart={onHeroTouchStart}
-                onTouchMove={onHeroTouchMove}
-                onTouchEnd={onHeroTouchEnd}
-                onTouchCancel={onHeroTouchCancel}
-                style={{ touchAction: "pan-y" }}
-                className="relative grid overflow-hidden rounded-2xl border border-white/[0.07] bg-[#1b1b1b]"
-              >
-                {heroGames.map((game, index) => {
-                  const active = index === heroIndex % heroGames.length;
-                  const heroCategory = gameCategory(game);
-                  const HeroCategoryIcon = CATEGORY_ICONS[heroCategory] ?? Gamepad2;
-                  return (
-                    <a
-                      key={game.id}
-                      href={game.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(event) => {
-                        if (Date.now() < heroIgnoreClickUntil.current) {
-                          event.preventDefault();
-                          return;
-                        }
-                        launchGame(game, event);
-                      }}
-                      aria-hidden={!active}
-                      tabIndex={active ? undefined : -1}
-                      className={`group relative col-start-1 row-start-1 min-w-0 overflow-hidden transition-opacity duration-200 ease-out ${
-                        active ? "z-10 opacity-100" : "pointer-events-none z-0 opacity-0"
-                      }`}
-                    >
-                      {/* The cover also fills the card as a dim backdrop, so the
-                          banner reads like a game shelf instead of a text box.
-                          The sharp frame beside the title stays on top. */}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 overflow-hidden"
+      {/* Game list. The list scrolls inside this wrapper so the two blur bands
+          can sit over its clipped top and bottom edges. */}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div
+          ref={catalogScrollRef}
+          onScroll={handleCatalogScroll}
+          onWheel={markCatalogScrollTouched}
+          onTouchStart={markCatalogScrollTouched}
+          onKeyDown={markCatalogScrollTouched}
+          className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4"
+          style={{
+            background: "rgba(0, 0, 0, 0.18)",
+            boxShadow: "inset 0 1px 4px rgba(0, 0, 0, 0.3)",
+          }}
+        >
+          <div className="flex flex-col gap-8">
+            {/* The top games carousel scrolls with the catalog, just below the filters. */}
+            {!isFiltered && heroGames.length > 0 && (
+              <section aria-labelledby="top-game-heading" className="flex flex-col gap-3">
+                <div
+                  role="group"
+                  aria-roledescription="carousel"
+                  onMouseEnter={() => setHeroPaused(true)}
+                  onMouseLeave={() => setHeroPaused(false)}
+                  onFocusCapture={() => setHeroPaused(true)}
+                  onBlurCapture={() => setHeroPaused(false)}
+                  onTouchStart={onHeroTouchStart}
+                  onTouchMove={onHeroTouchMove}
+                  onTouchEnd={onHeroTouchEnd}
+                  onTouchCancel={onHeroTouchCancel}
+                  style={{ touchAction: "pan-y" }}
+                  className="relative grid overflow-hidden rounded-2xl border border-white/[0.07] bg-[#1b1b1b]"
+                >
+                  {heroGames.map((game, index) => {
+                    const active = index === heroIndex % heroGames.length;
+                    const heroCategory = gameCategory(game);
+                    const HeroCategoryIcon = CATEGORY_ICONS[heroCategory] ?? Gamepad2;
+                    return (
+                      <a
+                        key={game.id}
+                        href={game.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(event) => {
+                          if (Date.now() < heroIgnoreClickUntil.current) {
+                            event.preventDefault();
+                            return;
+                          }
+                          launchGame(game, event);
+                        }}
+                        aria-hidden={!active}
+                        tabIndex={active ? undefined : -1}
+                        className={`group relative col-start-1 row-start-1 min-w-0 overflow-hidden transition-opacity duration-200 ease-out ${
+                          active ? "z-10 opacity-100" : "pointer-events-none z-0 opacity-0"
+                        }`}
                       >
-                        <div className="absolute inset-0 opacity-60 sm:scale-110 sm:blur-xl">
-                          <GameCoverArt
-                            game={game}
-                            accent={gameAccent(game)}
-                            eager={index === 0}
-                            sizes={HERO_BACKDROP_SIZES}
-                          />
-                        </div>
-                        <div className="absolute inset-0 bg-[#0d0d0f]/30" />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#131315] via-[#151517]/85 to-[#151517]/45 sm:bg-gradient-to-r sm:from-[#151517] sm:via-[#151517]/85 sm:to-[#151517]/20" />
-                      </div>
-                      <div className="relative flex h-full">
-                        <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 p-4 sm:p-5">
-                          <span className="inline-flex w-fit items-center gap-1.5 text-[11px] font-medium text-amber-300">
-                            <Flame aria-hidden="true" className="h-3 w-3" />
-                            {isEditorPick(game) ? "Editor's pick" : "Popular game"}
-                          </span>
-                          <h2
-                            id={active ? "top-game-heading" : undefined}
-                            className="line-clamp-2 text-[22px] font-semibold leading-[1.15] text-white sm:text-[28px] lg:text-[30px]"
-                          >
-                            {game.name}
-                          </h2>
-                          <p className="line-clamp-2 max-w-[46ch] text-[13px] leading-relaxed text-zinc-300">
-                            {game.description}
-                          </p>
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-0.5">
-                            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[12px] font-semibold text-zinc-950 transition-colors group-hover:bg-zinc-200">
-                              <Play aria-hidden="true" className="h-3 w-3 fill-current" />
-                              Play
-                            </span>
-                            <span className="flex min-w-0 items-center gap-1.5 font-mono text-[11px] tabular-nums text-zinc-500">
-                              <HeroCategoryIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                              <span className="truncate">{CATEGORY_NAMES[heroCategory]}</span>
-                              {totalPlays(game) > 0 && (
-                                <>
-                                  <span aria-hidden="true">·</span>
-                                  <span className="truncate">{formatPlays(totalPlays(game))} plays</span>
-                                </>
-                              )}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Phones let the backdrop carry the art, so the title
-                            gets the full width. Wider screens keep the frame. */}
-                        <div className="hidden w-[34%] max-w-[19rem] shrink-0 items-center p-3 pl-0 sm:flex sm:w-[38%]">
-                          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-black/30">
+                        {/* The cover also fills the card as a dim backdrop, so the
+                            banner reads like a game shelf instead of a text box.
+                            The sharp frame beside the title stays on top. */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 overflow-hidden"
+                        >
+                          <div className="absolute inset-0 opacity-60 sm:scale-110 sm:blur-xl">
                             <GameCoverArt
                               game={game}
                               accent={gameAccent(game)}
                               eager={index === 0}
-                              sizes="(min-width: 1024px) 20rem, 34vw"
+                              sizes={HERO_BACKDROP_SIZES}
                             />
                           </div>
+                          <div className="absolute inset-0 bg-[#0d0d0f]/30" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#131315] via-[#151517]/85 to-[#151517]/45 sm:bg-gradient-to-r sm:from-[#151517] sm:via-[#151517]/85 sm:to-[#151517]/20" />
                         </div>
-                      </div>
-                    </a>
-                  );
-                })}
-              </div>
+                        <div className="relative flex h-full">
+                          <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 p-4 sm:p-5">
+                            <span className="inline-flex w-fit items-center gap-1.5 text-[11px] font-medium text-amber-300">
+                              <Flame aria-hidden="true" className="h-3 w-3" />
+                              {isEditorPick(game) ? "Editor's pick" : "Popular game"}
+                            </span>
+                            <h2
+                              id={active ? "top-game-heading" : undefined}
+                              className="line-clamp-2 text-[22px] font-semibold leading-[1.15] text-white sm:text-[28px] lg:text-[30px]"
+                            >
+                              {game.name}
+                            </h2>
+                            <p className="line-clamp-2 max-w-[46ch] text-[13px] leading-relaxed text-zinc-300">
+                              {game.description}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-0.5">
+                              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[12px] font-semibold text-zinc-950 transition-colors group-hover:bg-zinc-200">
+                                <Play aria-hidden="true" className="h-3 w-3 fill-current" />
+                                Play
+                              </span>
+                              <span className="flex min-w-0 items-center gap-1.5 font-mono text-[11px] tabular-nums text-zinc-500">
+                                <HeroCategoryIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                                <span className="truncate">{CATEGORY_NAMES[heroCategory]}</span>
+                                {totalPlays(game) > 0 && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="truncate">{formatPlays(totalPlays(game))} plays</span>
+                                  </>
+                                )}
+                              </span>
+                            </div>
+                          </div>
 
-              {heroGames.length > 1 && (
-                <div
-                  role="group"
-                  aria-label="Choose the top game"
-                  className="flex items-center justify-center gap-1.5"
-                >
-                  {heroGames.map((game, index) => {
-                    const active = index === heroIndex % heroGames.length;
-                    return (
-                      <button
-                        key={game.id}
-                        type="button"
-                        aria-label={`Show ${game.name}`}
-                        aria-pressed={active}
-                        title={game.name}
-                        onClick={() => selectHeroGame(index)}
-                        className="group/dot flex h-6 w-6 cursor-pointer items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={`block rounded-full transition-[width,background-color] duration-150 ease-out ${
-                            active
-                              ? "h-1 w-5 bg-amber-300"
-                              : "h-1 w-1.5 bg-white/20 group-hover/dot:bg-white/40"
-                          }`}
-                        />
-                      </button>
+                          {/* Phones let the backdrop carry the art, so the title
+                              gets the full width. Wider screens keep the frame. */}
+                          <div className="hidden w-[34%] max-w-[19rem] shrink-0 items-center p-3 pl-0 sm:flex sm:w-[38%]">
+                            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-black/30">
+                              <GameCoverArt
+                                game={game}
+                                accent={gameAccent(game)}
+                                eager={index === 0}
+                                sizes="(min-width: 1024px) 20rem, 34vw"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </a>
                     );
                   })}
                 </div>
-              )}
-            </section>
-          )}
 
-          {catalogLoading && games.length === 0 && (
-            <div
-              role="status"
-              className="flex items-center gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3.5 py-3 text-xs text-zinc-400"
-            >
-              <span
-                aria-hidden="true"
-                className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-white/15 border-t-white/80"
-              />
-              <span>Loading the game catalog…</span>
-            </div>
-          )}
-
-          {catalogError && (
-            <p role="alert" className="rounded-xl border border-red-500/25 bg-red-500/10 px-3.5 py-3 text-xs text-red-300">
-              {catalogError}
-            </p>
-          )}
-
-          {!isFiltered && recentGameItems.length > 0 && (
-            <section aria-labelledby="catalog-recent-heading" className="flex flex-col gap-3">
-              <div className="flex items-center gap-2">
-                <h3 id="catalog-recent-heading" className="text-base font-semibold text-zinc-100">Recently played</h3>
-                <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
-              </div>
-              <div className="relative">
-              <div className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:thin]">
-                {recentGameItems.map((game) => (
-                  <a key={game.id} href={game.url} target="_blank" rel="noopener noreferrer" onClick={(event) => launchGame(game, event)} className="group flex w-44 shrink-0 items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.035] p-2.5 text-left transition hover:border-white/[0.16] hover:bg-white/[0.07]">
-                    <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-inset ring-white/[0.08]">
-                      <GameCoverArt game={game} accent={gameAccent(game)} compact />
-                    </span>
-                    <span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-zinc-100">{game.name}</span><span className="mt-0.5 block text-[11px] text-zinc-500">Play again</span></span>
-                    <Play className="h-3.5 w-3.5 shrink-0 text-zinc-500 transition group-hover:text-zinc-200" />
-                  </a>
-                ))}
-              </div>
-              <ScrollEdgeBlur />
-              </div>
-            </section>
-          )}
-
-          <SponsoredLink className="px-1" />
-
-          {!isFiltered && (
-            <TopTenChart
-              games={todayGames}
-              onLaunch={launchGame}
-              title={todayGamesAreRecent ? "Top 10 today" : "Top 10 all time"}
-              badge={todayGamesAreRecent ? "Past 24 hours" : "Most played"}
-            />
-          )}
-
-          {selectedCategory === "trending" && !searching && trendingGames.length > 0 && (
-            <TopTenChart
-              games={trendingGames}
-              onLaunch={launchGame}
-              title="Top 10 all time"
-              badge="Most played"
-              allTime
-            />
-          )}
-
-          {!isFiltered && qualityGames.length > 0 && (
-            <section aria-labelledby="catalog-quality-heading" className="flex flex-col gap-2">
-              <div className="flex items-center gap-2">
-                <h3
-                  id="catalog-quality-heading"
-                  className="flex min-w-0 items-center gap-1.5 text-base font-semibold text-zinc-100"
-                >
-                  <Sparkles aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
-                  <span className="truncate">{CATEGORY_NAMES.quality}</span>
-                </h3>
-                <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
-                  {qualityGames.length}
-                </span>
-                <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
-                <button
-                  type="button"
-                  onClick={() => seeAllCategory("quality")}
-                  aria-label={`See all ${qualityGames.length} ${CATEGORY_NAMES.quality} games`}
-                  className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-                >
-                  See all
-                  <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              {/* The hand-picked list reads down the page in tight rows, so it
-                  scrolls up and down with the catalog instead of sideways. */}
-              <div className="grid grid-cols-2 items-start gap-2 sm:grid-cols-3 xl:grid-cols-4">
-                {qualityGames.slice(0, NATIVE_AD_AFTER_CARD).map((game) => renderGameCard(game, "rail"))}
-                {!adFree && (
-                  <NativeAdCard className="self-stretch" />
+                {heroGames.length > 1 && (
+                  <div
+                    role="group"
+                    aria-label="Choose the top game"
+                    className="flex items-center justify-center gap-1.5"
+                  >
+                    {heroGames.map((game, index) => {
+                      const active = index === heroIndex % heroGames.length;
+                      return (
+                        <button
+                          key={game.id}
+                          type="button"
+                          aria-label={`Show ${game.name}`}
+                          aria-pressed={active}
+                          title={game.name}
+                          onClick={() => selectHeroGame(index)}
+                          className="group/dot flex h-6 w-6 cursor-pointer items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`block rounded-full transition-[width,background-color] duration-150 ease-out ${
+                              active
+                                ? "h-1 w-5 bg-amber-300"
+                                : "h-1 w-1.5 bg-white/20 group-hover/dot:bg-white/40"
+                            }`}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
-                {qualityGames.slice(NATIVE_AD_AFTER_CARD).map((game) => renderGameCard(game, "rail"))}
-              </div>
-            </section>
-          )}
-
-          {!isFiltered && freshReleases.length > 0 && (
-            <FreshReleasesRail
-              releases={freshReleases}
-              onSeeAll={() => seeAllCategory("fresh")}
-              onLaunch={launchGame}
-            />
-          )}
-
-          {!isFiltered && <BroGamesSection games={playableGames} onLaunch={launchGame} />}
-
-          {!isFiltered && (
-            <GameCollectionSection
-              collection={BLOONS_COLLECTION}
-              games={playableGames}
-              onLaunch={launchGame}
-            />
-          )}
-
-          {/* The Moto X3M and Duck Life rows sit right above Driving, and the Duck
-              Life row follows the Moto X3M one. When Driving has too few games for
-              a shelf of its own, the rows lead the genre shelves. */}
-          {!isFiltered &&
-            genreShelves.length > 0 &&
-            !genreShelves.some((shelf) => shelf.id === "driving") && (
-              <>
-                <GameCollectionSection
-                  collection={MOTO_X3M_COLLECTION}
-                  games={playableGames}
-                  onLaunch={launchGame}
-                />
-                <GameCollectionSection
-                  collection={DUCK_LIFE_COLLECTION}
-                  games={playableGames}
-                  onLaunch={launchGame}
-                />
-              </>
+              </section>
             )}
 
-          {!isFiltered && genreShelves.length > 0 && (
-            <div className="flex flex-col gap-8">
-              {genreShelves.map((shelf, index) => (
-                <React.Fragment key={shelf.id}>
-                  {shelf.id === "driving" && (
-                    <>
-                      <GameCollectionSection
-                        collection={MOTO_X3M_COLLECTION}
-                        games={playableGames}
-                        onLaunch={launchGame}
-                      />
-                      <GameCollectionSection
-                        collection={DUCK_LIFE_COLLECTION}
-                        games={playableGames}
-                        onLaunch={launchGame}
-                      />
-                    </>
-                  )}
-                  <GameRail
-                    id={shelf.id}
-                    title={shelf.title}
-                    icon={shelf.icon}
-                    total={shelf.total}
-                    games={shelf.games}
-                    onSeeAll={() => seeAllCategory(shelf.id)}
-                    renderGame={(game) => renderGameCard(game, "rail")}
-                  />
-                </React.Fragment>
-              ))}
-            </div>
-          )}
-
-          {!isFiltered && playableGames.length > 0 && !showAllGames && (
-            <div className="flex flex-col items-center gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setShowAllGames(true)}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.04] px-4 py-2 text-xs font-semibold text-zinc-200 transition-colors hover:border-white/20 hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            {catalogLoading && games.length === 0 && (
+              <div
+                role="status"
+                className="flex items-center gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3.5 py-3 text-xs text-zinc-400"
               >
-                <LayoutGrid aria-hidden="true" className="h-3.5 w-3.5" />
-                Browse all {playableGames.length} games
-              </button>
-            </div>
-          )}
+                <span
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-white/15 border-t-white/80"
+                />
+                <span>Loading the game catalog…</span>
+              </div>
+            )}
 
-          {playableGames.length > 0 && (isFiltered || showAllGames) && (
-            <section
-              ref={allGamesSectionRef}
-              aria-labelledby="catalog-play-heading"
-              className="flex flex-col gap-3"
-            >
-              <div className="flex items-center gap-2">
-                <h3 id="catalog-play-heading" className="text-base font-semibold text-zinc-100">
-                  {isFiltered ? "Filtered matches" : "All games"}
-                </h3>
-                <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
-                {!isFiltered && showAllGames && (
+            {catalogError && (
+              <p role="alert" className="rounded-xl border border-red-500/25 bg-red-500/10 px-3.5 py-3 text-xs text-red-300">
+                {catalogError}
+              </p>
+            )}
+
+            {!isFiltered && recentGameItems.length > 0 && (
+              <section aria-labelledby="catalog-recent-heading" className="flex flex-col gap-3">
+                <div className="flex items-center gap-2">
+                  <h3 id="catalog-recent-heading" className="text-base font-semibold text-zinc-100">Recently played</h3>
+                  <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
+                </div>
+                <div className="relative">
+                <div className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:thin]">
+                  {recentGameItems.map((game) => (
+                    <a key={game.id} href={game.url} target="_blank" rel="noopener noreferrer" onClick={(event) => launchGame(game, event)} className="group flex w-44 shrink-0 items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.035] p-2.5 text-left transition hover:border-white/[0.16] hover:bg-white/[0.07]">
+                      <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-inset ring-white/[0.08]">
+                        <GameCoverArt game={game} accent={gameAccent(game)} compact />
+                      </span>
+                      <span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-zinc-100">{game.name}</span><span className="mt-0.5 block text-[11px] text-zinc-500">Play again</span></span>
+                      <Play className="h-3.5 w-3.5 shrink-0 text-zinc-500 transition group-hover:text-zinc-200" />
+                    </a>
+                  ))}
+                </div>
+                <ScrollEdgeBlur />
+                </div>
+              </section>
+            )}
+
+            <SponsoredLink className="px-1" />
+
+            {!isFiltered && (
+              <TopTenChart
+                games={todayGames}
+                onLaunch={launchGame}
+                title={todayGamesAreRecent ? "Top 10 today" : "Top 10 all time"}
+                badge={todayGamesAreRecent ? "Past 24 hours" : "Most played"}
+              />
+            )}
+
+            {selectedCategory === "trending" && !searching && trendingGames.length > 0 && (
+              <TopTenChart
+                games={trendingGames}
+                onLaunch={launchGame}
+                title="Top 10 all time"
+                badge="Most played"
+                allTime
+              />
+            )}
+
+            {!isFiltered && qualityGames.length > 0 && (
+              <section aria-labelledby="catalog-quality-heading" className="flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  <h3
+                    id="catalog-quality-heading"
+                    className="flex min-w-0 items-center gap-1.5 text-base font-semibold text-zinc-100"
+                  >
+                    <Sparkles aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                    <span className="truncate">{CATEGORY_NAMES.quality}</span>
+                  </h3>
+                  <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
+                    {qualityGames.length}
+                  </span>
+                  <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
                   <button
                     type="button"
-                    onClick={() => setShowAllGames(false)}
-                    className="shrink-0 cursor-pointer rounded-full px-1.5 py-0.5 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                    onClick={() => seeAllCategory("quality")}
+                    aria-label={`See all ${qualityGames.length} ${CATEGORY_NAMES.quality} games`}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
                   >
-                    Back to categories
+                    See all
+                    <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
                   </button>
-                )}
-                <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
-                  {playableGames.length}
-                </span>
-              </div>
-              <div className={cardLayout === "mosaic" ? MOSAIC_GRID_CLASS : CLASSIC_GRID_CLASS}>
-              {sortedPlayableGames.slice(0, Math.min(NATIVE_AD_AFTER_CARD, allGamesLimit)).map((game) => (
-                <React.Fragment key={game.id}>
-                  {renderGameCard(game)}
-                </React.Fragment>
-              ))}
-              {/* The second sponsor card. It runs in its own frame, because the
-                  network's container id can appear only once in the page. */}
-              {!adFree && <NativeAdCard framed className="self-stretch" />}
-              {sortedPlayableGames.slice(NATIVE_AD_AFTER_CARD, allGamesLimit).map((game) => (
-                <React.Fragment key={game.id}>
-                  {renderGameCard(game)}
-                </React.Fragment>
-              ))}
-              </div>
-              {/* The grid pages itself in: this sentinel asks for the next
-                  batch as the reader reaches the end of the rendered cards. */}
-              {sortedPlayableGames.length > allGamesLimit && (
-                <div ref={allGamesSentinelRef} aria-hidden="true" className="h-px w-full" />
-              )}
-            </section>
-          )}
+                </div>
+                {/* The hand-picked list reads down the page in tight rows, so it
+                    scrolls up and down with the catalog instead of sideways. */}
+                <div className="grid grid-cols-2 items-start gap-2 sm:grid-cols-3 xl:grid-cols-4">
+                  {qualityGames.slice(0, NATIVE_AD_AFTER_CARD).map((game) => renderGameCard(game, "rail"))}
+                  {!adFree && (
+                    <NativeAdCard className="self-stretch" />
+                  )}
+                  {qualityGames.slice(NATIVE_AD_AFTER_CARD).map((game) => renderGameCard(game, "rail"))}
+                </div>
+              </section>
+            )}
 
-          {filteredGames.length === 0 && (
-            <div className="flex flex-col items-center gap-2 py-12 text-center">
-              {selectedCategory === "hidden" ? (
+            {!isFiltered && freshReleases.length > 0 && (
+              <FreshReleasesRail
+                releases={freshReleases}
+                onSeeAll={() => seeAllCategory("fresh")}
+                onLaunch={launchGame}
+              />
+            )}
+
+            {!isFiltered && <BroGamesSection games={playableGames} onLaunch={launchGame} />}
+
+            {!isFiltered && (
+              <GameCollectionSection
+                collection={BLOONS_COLLECTION}
+                games={playableGames}
+                onLaunch={launchGame}
+              />
+            )}
+
+            {/* The Moto X3M and Duck Life rows sit right above Driving, and the Duck
+                Life row follows the Moto X3M one. When Driving has too few games for
+                a shelf of its own, the rows lead the genre shelves. */}
+            {!isFiltered &&
+              genreShelves.length > 0 &&
+              !genreShelves.some((shelf) => shelf.id === "driving") && (
                 <>
-                  <CheckCircle2 className="h-8 w-8 text-amber-300/50" aria-hidden="true" />
-                  <p className="text-sm font-medium text-zinc-300">No hidden games</p>
-                  <p className="max-w-[20rem] text-xs leading-relaxed text-zinc-500">
-                    Every game passed the broken-game check. Games are hidden when they 404, error out, load blank, or fail inside the launcher.
-                  </p>
-                </>
-              ) : selectedCategory === "recent" ? (
-                <>
-                  <Clock3 className="h-8 w-8 text-zinc-600" aria-hidden="true" />
-                  <p className="text-sm font-medium text-zinc-300">No recently played games yet</p>
-                  <p className="max-w-[18rem] text-xs leading-relaxed text-zinc-500">
-                    Games you open show up here for the next week, so you can jump back in.
-                  </p>
-                </>
-              ) : selectedCategory === "favorites" ? (
-                <>
-                  <Heart className="h-8 w-8 text-amber-400/50" aria-hidden="true" />
-                  <p className="text-sm font-medium text-zinc-300">
-                    No favorite games yet
-                  </p>
-                  <p className="max-w-[18rem] text-xs leading-relaxed text-zinc-500">
-                    Click the heart on any game card to bookmark your favorites for quick access!
-                  </p>
-                </>
-              ) : (
-                <>
-                  <Gamepad2 className="h-8 w-8 text-zinc-600" aria-hidden="true" />
-                  <p className="text-sm font-medium text-zinc-300">
-                    {selectedCategory === OFFLINE_CATEGORY
-                      ? "No games downloaded for offline"
-                      : "No games match your filters"}
-                  </p>
-                  <p className="max-w-[16rem] text-xs leading-relaxed text-zinc-500">
-                    {selectedCategory === OFFLINE_CATEGORY
-                      ? "Open Settings › Offline mode while connected and download a game to play it here."
-                      : searchQuery
-                        ? `No games found for "${searchQuery}" in ${selectedCategory}.`
-                        : "No games found in this category."}
-                  </p>
+                  <GameCollectionSection
+                    collection={MOTO_X3M_COLLECTION}
+                    games={playableGames}
+                    onLaunch={launchGame}
+                  />
+                  <GameCollectionSection
+                    collection={DUCK_LIFE_COLLECTION}
+                    games={playableGames}
+                    onLaunch={launchGame}
+                  />
                 </>
               )}
-              <button
-                type="button"
-                onClick={resetAllFilters}
-                className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-zinc-100"
+
+            {!isFiltered && genreShelves.length > 0 && (
+              <div className="flex flex-col gap-8">
+                {genreShelves.map((shelf, index) => (
+                  <React.Fragment key={shelf.id}>
+                    {shelf.id === "driving" && (
+                      <>
+                        <GameCollectionSection
+                          collection={MOTO_X3M_COLLECTION}
+                          games={playableGames}
+                          onLaunch={launchGame}
+                        />
+                        <GameCollectionSection
+                          collection={DUCK_LIFE_COLLECTION}
+                          games={playableGames}
+                          onLaunch={launchGame}
+                        />
+                      </>
+                    )}
+                    <GameRail
+                      id={shelf.id}
+                      title={shelf.title}
+                      icon={shelf.icon}
+                      total={shelf.total}
+                      games={shelf.games}
+                      onSeeAll={() => seeAllCategory(shelf.id)}
+                      renderGame={(game) => renderGameCard(game, "rail")}
+                    />
+                  </React.Fragment>
+                ))}
+              </div>
+            )}
+
+            {!isFiltered && playableGames.length > 0 && !showAllGames && (
+              <div className="flex flex-col items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAllGames(true)}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.04] px-4 py-2 text-xs font-semibold text-zinc-200 transition-colors hover:border-white/20 hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <LayoutGrid aria-hidden="true" className="h-3.5 w-3.5" />
+                  Browse all {playableGames.length} games
+                </button>
+              </div>
+            )}
+
+            {playableGames.length > 0 && (isFiltered || showAllGames) && (
+              <section
+                ref={allGamesSectionRef}
+                aria-labelledby="catalog-play-heading"
+                className="flex flex-col gap-3"
               >
-                <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                Reset filters
-              </button>
-            </div>
-          )}
+                <div className="flex items-center gap-2">
+                  <h3 id="catalog-play-heading" className="text-base font-semibold text-zinc-100">
+                    {isFiltered ? "Filtered matches" : "All games"}
+                  </h3>
+                  <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
+                  {!isFiltered && showAllGames && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllGames(false)}
+                      className="shrink-0 cursor-pointer rounded-full px-1.5 py-0.5 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                    >
+                      Back to categories
+                    </button>
+                  )}
+                  <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
+                    {playableGames.length}
+                  </span>
+                </div>
+                <div className={cardLayout === "mosaic" ? MOSAIC_GRID_CLASS : CLASSIC_GRID_CLASS}>
+                {sortedPlayableGames.slice(0, Math.min(NATIVE_AD_AFTER_CARD, allGamesLimit)).map((game) => (
+                  <React.Fragment key={game.id}>
+                    {renderGameCard(game)}
+                  </React.Fragment>
+                ))}
+                {/* The second sponsor card. It runs in its own frame, because the
+                    network's container id can appear only once in the page. */}
+                {!adFree && <NativeAdCard framed className="self-stretch" />}
+                {sortedPlayableGames.slice(NATIVE_AD_AFTER_CARD, allGamesLimit).map((game) => (
+                  <React.Fragment key={game.id}>
+                    {renderGameCard(game)}
+                  </React.Fragment>
+                ))}
+                </div>
+                {/* The grid pages itself in: this sentinel asks for the next
+                    batch as the reader reaches the end of the rendered cards. */}
+                {sortedPlayableGames.length > allGamesLimit && (
+                  <div ref={allGamesSentinelRef} aria-hidden="true" className="h-px w-full" />
+                )}
+              </section>
+            )}
+
+            {filteredGames.length === 0 && (
+              <div className="flex flex-col items-center gap-2 py-12 text-center">
+                {selectedCategory === "hidden" ? (
+                  <>
+                    <CheckCircle2 className="h-8 w-8 text-amber-300/50" aria-hidden="true" />
+                    <p className="text-sm font-medium text-zinc-300">No hidden games</p>
+                    <p className="max-w-[20rem] text-xs leading-relaxed text-zinc-500">
+                      Every game passed the broken-game check. Games are hidden when they 404, error out, load blank, or fail inside the launcher.
+                    </p>
+                  </>
+                ) : selectedCategory === "recent" ? (
+                  <>
+                    <Clock3 className="h-8 w-8 text-zinc-600" aria-hidden="true" />
+                    <p className="text-sm font-medium text-zinc-300">No recently played games yet</p>
+                    <p className="max-w-[18rem] text-xs leading-relaxed text-zinc-500">
+                      Games you open show up here for the next week, so you can jump back in.
+                    </p>
+                  </>
+                ) : selectedCategory === "favorites" ? (
+                  <>
+                    <Heart className="h-8 w-8 text-amber-400/50" aria-hidden="true" />
+                    <p className="text-sm font-medium text-zinc-300">
+                      No favorite games yet
+                    </p>
+                    <p className="max-w-[18rem] text-xs leading-relaxed text-zinc-500">
+                      Click the heart on any game card to bookmark your favorites for quick access!
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <Gamepad2 className="h-8 w-8 text-zinc-600" aria-hidden="true" />
+                    <p className="text-sm font-medium text-zinc-300">
+                      {selectedCategory === OFFLINE_CATEGORY
+                        ? "No games downloaded for offline"
+                        : "No games match your filters"}
+                    </p>
+                    <p className="max-w-[16rem] text-xs leading-relaxed text-zinc-500">
+                      {selectedCategory === OFFLINE_CATEGORY
+                        ? "Open Settings › Offline mode while connected and download a game to play it here."
+                        : searchQuery
+                          ? `No games found for "${searchQuery}" in ${selectedCategory}.`
+                          : "No games found in this category."}
+                    </p>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-zinc-100"
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  Reset filters
+                </button>
+              </div>
+            )}
+          </div>
         </div>
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 top-0 z-10 h-7 bg-gradient-to-b from-[#171717] via-[#171717]/70 to-transparent backdrop-blur-[2px] transition-opacity duration-200 [mask-image:linear-gradient(to_bottom,black,transparent)] [-webkit-mask-image:linear-gradient(to_bottom,black,transparent)] ${
+            scrollEdges.top ? "opacity-100" : "opacity-0"
+          }`}
+        />
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-7 bg-gradient-to-t from-[#171717] via-[#171717]/70 to-transparent backdrop-blur-[2px] transition-opacity duration-200 [mask-image:linear-gradient(to_top,black,transparent)] [-webkit-mask-image:linear-gradient(to_top,black,transparent)] ${
+            scrollEdges.bottom ? "opacity-100" : "opacity-0"
+          }`}
+        />
       </div>
 
       {/* The sponsor banner pops up now and then at the bottom left of the
