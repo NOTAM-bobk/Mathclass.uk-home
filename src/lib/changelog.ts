@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.5";
+export const SITE_VERSION = "1.9.6";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.6",
+    date: "December 2026",
+    title: "Shelves open on their first card after a reload",
+    changes: [
+      "The Top 10 and the other sideways rows reset to their first card once the games load, so a saved sideways offset no longer hides the leaders.",
+    ],
+  },
   {
     version: "1.9.5",
     date: "December 2026",

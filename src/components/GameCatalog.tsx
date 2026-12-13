@@ -368,7 +368,7 @@ function TopTenChart({
   allTime?: boolean;
 }) {
   const scrollerRef = React.useRef<HTMLDivElement>(null);
-  useStartAtFront(scrollerRef);
+  useStartAtFront(scrollerRef, games.length);
 
   return (
     <section aria-labelledby="top-ten-heading" className="flex flex-col gap-3">
@@ -502,7 +502,7 @@ function FreshReleasesRail({
   onLaunch: (game: GameItem, event: React.MouseEvent) => void;
 }) {
   const scrollerRef = React.useRef<HTMLDivElement>(null);
-  useStartAtFront(scrollerRef);
+  useStartAtFront(scrollerRef, releases.length);
   const week = releaseWeekNumber();
 
   return (
@@ -568,7 +568,12 @@ function FreshReleasesRail({
  * shelf arrive a moment after its first paint. A shelf therefore opens at its
  * first card and holds it until the reader moves the shelf.
  */
-function useStartAtFront(ref: React.RefObject<HTMLDivElement | null>) {
+function useStartAtFront(
+  ref: React.RefObject<HTMLDivElement | null>,
+  // Shelves mount empty and fill when the feed arrives; the count re-attaches
+  // the reset to that first batch, so a restored sideways offset cannot win.
+  itemCount = 0
+) {
   const stopRef = React.useRef<() => void>(() => {});
 
   React.useLayoutEffect(() => {
@@ -612,10 +617,10 @@ function useStartAtFront(ref: React.RefObject<HTMLDivElement | null>) {
       element.removeEventListener("pointerdown", stop);
       element.removeEventListener("keydown", stop);
       element.removeEventListener("focusin", stop);
-      window.removeEventListener("load", reset);
-      window.removeEventListener("pageshow", reset);
+          window.removeEventListener("load", reset);
+    window.removeEventListener("pageshow", reset);
     };
-  }, [ref]);
+  }, [ref, itemCount]);
 
   // The shelf's own arrow buttons move it too, and that move must stick.
   return React.useCallback(() => stopRef.current(), []);
@@ -643,7 +648,7 @@ function GameRail({
   renderGame: (game: GameItem) => React.ReactNode;
 }) {
   const scrollerRef = React.useRef<HTMLDivElement>(null);
-  const holdAtFront = useStartAtFront(scrollerRef);
+  const holdAtFront = useStartAtFront(scrollerRef, games.length);
   const [edges, setEdges] = React.useState({ left: false, right: false });
   // A shelf starts with one screenful of cards; reaching its far edge appends
   // another batch to the same row without leaving the home page.
