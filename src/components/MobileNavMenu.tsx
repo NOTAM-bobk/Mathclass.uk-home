@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ExternalLink, Github, Search, Settings, Share2, X } from "lucide-react";
+import { Bug, ExternalLink, Github, Lightbulb, Search, Settings, Share2, X } from "lucide-react";
 import { NETWORK_GROUPS, NETWORK_SITES } from "@/lib/networkSites";
 import { AdFreeButton } from "./AdFreeButton";
 
@@ -17,12 +17,16 @@ export function MobileNavMenu({
   onSearchChange,
   onOpenSettings,
   onShare,
+  onReportBug,
+  onSuggestGame,
   onClose,
 }: {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   onOpenSettings: () => void;
   onShare: () => void;
+  onReportBug: () => void;
+  onSuggestGame: () => void;
   onClose: () => void;
 }) {
   return (
@@ -89,6 +93,14 @@ export function MobileNavMenu({
         <button type="button" onClick={onShare} className={ROW}>
           <Share2 aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
           <span>Share this page</span>
+        </button>
+        <button type="button" onClick={onReportBug} className={ROW}>
+          <Bug aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
+          <span>Report a bug</span>
+        </button>
+        <button type="button" onClick={onSuggestGame} className={ROW}>
+          <Lightbulb aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
+          <span>Suggest a game</span>
         </button>
         <a href={REPO_URL} target="_blank" rel="noreferrer" className={ROW}>
           <Github aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />

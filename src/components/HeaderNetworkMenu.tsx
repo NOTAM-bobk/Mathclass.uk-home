@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ExternalLink, Github, Hourglass, Settings, Share2 } from "lucide-react";
+import { Bug, ExternalLink, Github, Hourglass, Lightbulb, Settings, Share2 } from "lucide-react";
 import { NETWORK_GROUPS, NETWORK_SITES, type NetworkSite } from "@/lib/networkSites";
 import {
   NavigationMenu,
@@ -96,13 +96,18 @@ function SiteBlock({ site }: { site: NetworkSite }) {
 
 // The top nav keeps three site menus: unblocked sites (games, movies and chat),
 // web proxy & VM, and AI. The Settings gear sits at the right edge, attached to
-// AI, and it holds Settings, Share and the GitHub link.
+// AI, and it holds Settings, Share, the report and suggestion forms, and the
+// GitHub link.
 export function HeaderNetworkMenu({
   onOpenSettings,
   onShare,
+  onReportBug,
+  onSuggestGame,
 }: {
   onOpenSettings: () => void;
   onShare: () => void;
+  onReportBug: () => void;
+  onSuggestGame: () => void;
 }) {
   const [openValue, setOpenValue] = React.useState<string | null>(null);
 
@@ -180,6 +185,18 @@ export function HeaderNetworkMenu({
                 label="Share this page"
                 note="Link, QR code or your device"
                 onClick={() => runAndClose(onShare)}
+              />
+              <MenuAction
+                icon={<Bug aria-hidden="true" className="h-3.5 w-3.5" />}
+                label="Report a bug"
+                note="A game or page that does not work"
+                onClick={() => runAndClose(onReportBug)}
+              />
+              <MenuAction
+                icon={<Lightbulb aria-hidden="true" className="h-3.5 w-3.5" />}
+                label="Suggest a game"
+                note="Tell us a game to add"
+                onClick={() => runAndClose(onSuggestGame)}
               />
               <MenuAction
                 icon={<Github aria-hidden="true" className="h-3.5 w-3.5" />}

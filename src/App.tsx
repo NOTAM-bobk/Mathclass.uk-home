@@ -115,6 +115,8 @@ export function App() {
   const [bugReportSourcePath, setBugReportSourcePath] = React.useState("/");
   // A game the reporter was playing; the form fills this in for them.
   const [bugReportGame, setBugReportGame] = React.useState("");
+  // The same form takes a bug report or a game idea.
+  const [bugReportMode, setBugReportMode] = React.useState<"bug" | "suggestion">("bug");
   const [changelogOpen, setChangelogOpen] = React.useState(false);
   const [sideChatEnabled, setSideChatEnabled] = React.useState(() => localStorage.getItem("polytrack_side_chat_enabled") !== "false");
   // Settings > Show side navigation hides the left rail when turned off.
@@ -344,7 +346,8 @@ export function App() {
   const bugReturnUrlRef = React.useRef("/");
   const settingsReturnUrlRef = React.useRef("/");
 
-  const openBugReport = React.useCallback((gameName?: string) => {
+  const openBugReport = React.useCallback((gameName?: string, mode: "bug" | "suggestion" = "bug") => {
+    setBugReportMode(mode);
     // Tablets open the report form in a new tab instead of the in-page dialog,
     // so the report can be filled in next to the page it is about.
     if (isTabletViewport) {
@@ -826,6 +829,8 @@ export function App() {
                 <HeaderNetworkMenu
                   onOpenSettings={openSettings}
                   onShare={() => window.dispatchEvent(new Event(SHARE_EVENT))}
+                  onReportBug={() => openBugReport()}
+                  onSuggestGame={() => openBugReport(undefined, "suggestion")}
                 />
               </div>
             </div>
@@ -923,6 +928,14 @@ export function App() {
               onShare={() => {
                 setMobileNavOpen(false);
                 window.dispatchEvent(new Event(SHARE_EVENT));
+              }}
+              onReportBug={() => {
+                setMobileNavOpen(false);
+                openBugReport();
+              }}
+              onSuggestGame={() => {
+                setMobileNavOpen(false);
+                openBugReport(undefined, "suggestion");
               }}
               onClose={() => setMobileNavOpen(false)}
             />
@@ -1041,6 +1054,7 @@ export function App() {
         isOpen={bugModalOpen}
         sourcePath={bugReportSourcePath}
         initialGame={bugReportGame}
+        mode={bugReportMode}
         onClose={closeBugReport}
       />
 
