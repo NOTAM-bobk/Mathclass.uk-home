@@ -3442,26 +3442,11 @@ export function GameCatalog({
               aria-label={`${launcherGame.name} game`}
             >
               <div
-                className="flex shrink-0 items-center gap-2 border-b border-white/[0.1] bg-[#171717] px-2 pb-2 sm:px-3"
+                className="flex shrink-0 items-center gap-1.5 border-b border-white/[0.1] bg-[#171717] px-2 pb-2 sm:gap-2 sm:px-3"
                 style={{ paddingTop: "calc(0.5rem + env(safe-area-inset-top))" }}
               >
-                <button
-                  ref={launcherBackRef}
-                  type="button"
-                  onClick={closeLauncher}
-                  className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold text-zinc-950 transition-colors hover:bg-zinc-100 active:scale-[0.98]"
-                >
-                  <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-                  <span>Back to class</span>
-                </button>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-xs font-semibold text-zinc-100 sm:text-sm">
-                    {launcherGame.name}
-                  </div>
-                  <div className="hidden truncate text-[11px] text-zinc-500 sm:block">
-                    Playing inside the hub
-                  </div>
-                </div>
+                {/* The game actions lead the bar: favorite, reload, new tab,
+                    then the report link. */}
                 <button
                   type="button"
                   onClick={() => toggleFavorite(launcherGame.id)}
@@ -3483,17 +3468,6 @@ export function GameCatalog({
                     }`}
                   />
                 </button>
-                <a
-                  href={buildInGameReportUrl(launcherGame.name)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Report a bug with ${launcherGame.name}`}
-                  title="Report a bug"
-                  className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white active:scale-95 sm:px-2.5"
-                >
-                  <Bug aria-hidden="true" className="h-4 w-4 text-amber-400" />
-                  <span className="hidden sm:inline">Report bug</span>
-                </a>
                 <button
                   type="button"
                   onClick={() => {
@@ -3515,11 +3489,36 @@ export function GameCatalog({
                   onClick={dismissLauncher}
                   aria-label="Open game in a new tab"
                   title="Open game in a new tab"
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white sm:px-2.5"
                 >
                   <ExternalLink aria-hidden="true" className="h-4 w-4" />
                   <span className="hidden sm:inline">New tab</span>
                 </a>
+                <a
+                  href={buildInGameReportUrl(launcherGame.name)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Report a bug with ${launcherGame.name}`}
+                  title="Report a bug"
+                  className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white active:scale-95 sm:px-2.5"
+                >
+                  <Bug aria-hidden="true" className="h-4 w-4 text-amber-400" />
+                  <span className="hidden sm:inline">Report bug</span>
+                </a>
+                <div className="min-w-0 flex-1 pl-1">
+                  <div className="truncate text-xs font-semibold text-zinc-100 sm:text-sm">
+                    {launcherGame.name}
+                  </div>
+                </div>
+                <button
+                  ref={launcherBackRef}
+                  type="button"
+                  onClick={closeLauncher}
+                  className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold text-zinc-950 transition-colors hover:bg-zinc-100 active:scale-[0.98]"
+                >
+                  <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+                  <span>Back to class</span>
+                </button>
               </div>
 
               <div className="relative min-h-0 flex-1 bg-black">
