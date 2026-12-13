@@ -1127,9 +1127,9 @@ export const HFMANOR_GAMES: GameItem[] = [
   {
     id: "hf-monkey-mart",
     name: "Monkey Mart",
-    url: "/api/mp/MonkeyMart/index.html",
-    description: "A free browser arcade game that loads right here — no download needed.",
-    tags: ["Arcade"],
+    url: "/games/monkey-mart.html",
+    description: "Grow bananas, stock the shelves and hire helper monkeys to build a busy little supermarket tycoon.",
+    tags: ["Arcade", "Tycoon", "Simulation", "Management"],
   },
   {
     id: "hf-monster-tracks",

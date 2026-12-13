@@ -158,6 +158,7 @@ const QUALITY_GAME_IDS = [
   "game-drive-mad",
   "game-krillion",
   "hf-idle-breakout",
+  "hf-monkey-mart",
   "game-five-nights-at-epstein",
   "game-bob-the-robber",
   "game-moto-x3m",
@@ -193,6 +194,7 @@ const NATIVE_AD_AFTER_CARD = 6;
 // live on the hub, and the shelf keeps this order instead of sorting by plays so
 // a brand-new game is never buried at the end.
 const FRESH_RELEASES = [
+  { id: "hf-monkey-mart", date: "2026-12-13" },
   { id: "game-impossible-quiz-2", date: "2026-12-12" },
   { id: "game-ovo-2", date: "2026-12-12" },
   { id: "hf-baldis-basics", date: "2026-12-12" },

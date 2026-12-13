@@ -219,10 +219,12 @@
   window.GameAnalytics = quietStats;
   window.gameanalytics = { GameAnalytics: quietStats };
 </script>
-<script src="monkey-mart/dmloader.js"></script>
+<script src="/api/mp/MonkeyMart/dmloader.js"></script>
 <script>
 (function () {
-  var BASE = "monkey-mart/";
+  // The game files live on the site's own mirror route, so the page needs no
+  // files beside it and makes no call to another host.
+  var BASE = "/api/mp/MonkeyMart/";
 
   // A clean progress report, shown in our own loading screen.
   var fill = document.getElementById("bar-fill");
@@ -241,7 +243,8 @@
   var extra_params = {
     archive_location_filter: function (path) { return BASE + "archive" + path; },
     engine_arguments: ["--verify-graphics-calls=false"],
-    custom_heap_size: 134217728,
+    // The same heap the publisher's own page asks for.
+    custom_heap_size: 67108864,
     full_screen_container: "#canvas-container",
     disable_context_menu: true
   };
