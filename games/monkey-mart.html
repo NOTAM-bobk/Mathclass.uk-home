@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Monkey Mart</title>
+<style>
+  :root { --green: #00bb61; --leaf: #0a8a40; --banana: #ffe333; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #053a26; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #fff;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+    position: fixed;
+    inset: 0;
+  }
+  #game {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: var(--green);
+  }
+  #canvas-container { position: relative; }
+  #canvas {
+    display: block;
+    outline: none;
+    border: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  #canvas:focus, #canvas:active { outline: none; }
+
+  /* loading screen */
+  #loader {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    background:
+      radial-gradient(circle at 50% 22%, #14d97a 0%, var(--green) 45%, #05773f 100%);
+    transition: opacity .45s ease, visibility .45s ease;
+  }
+  #loader.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  #loader h1 {
+    margin: 0;
+    font-size: clamp(28px, 7vw, 54px);
+    letter-spacing: .5px;
+    text-shadow: 0 4px 0 rgba(0,0,0,.18);
+  }
+  #loader h1 span { color: var(--banana); }
+  #loader p { margin: 0; font-size: 14px; opacity: .85; }
+  #bar {
+    width: min(420px, 76vw);
+    height: 16px;
+    border-radius: 999px;
+    background: rgba(0,0,0,.28);
+    overflow: hidden;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,.35);
+  }
+  #bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--banana), #ffb52e);
+    transition: width .2s ease;
+  }
+  #bar-label { font-size: 13px; letter-spacing: .08em; opacity: .8; }
+
+  /* fullscreen button */
+  #fs {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    z-index: 12;
+    display: none;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 14px;
+    font: inherit;
+    font-size: 13px;
+    color: #fff;
+    background: rgba(0,0,0,.42);
+    border: 1px solid rgba(255,255,255,.22);
+    border-radius: 10px;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+  }
+  #fs.show { display: inline-flex; }
+  #fs:hover { background: rgba(0,0,0,.6); }
+  #fs svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+  #fs:fullscreen { display: none; }
+
+  #error {
+    display: none;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 20;
+    max-width: 90vw;
+    padding: 18px 22px;
+    border-radius: 12px;
+    background: #7a1d1d;
+    color: #fff;
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div id="game">
+  <div id="canvas-container">
+    <canvas id="canvas" tabindex="1" width="960" height="640"></canvas>
+  </div>
+</div>
+
+<div id="loader">
+  <h1>Monkey <span>Mart</span></h1>
+  <div id="bar"><div id="bar-fill"></div></div>
+  <div id="bar-label">LOADING 0%</div>
+  <p>Grow, stock and serve. Move with WASD or the arrow keys.</p>
+</div>
+
+<button id="fs" type="button" aria-label="Fullscreen">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M16 21h3a2 2 0 0 0 2-2v-3M8 21H5a2 2 0 0 1-2-2v-3"/></svg>
+  Fullscreen
+</button>
+
+<div id="error"></div>
+
+<script>
+  // The build asks the publisher toolkit for ad breaks and stats.
+  // This page has no ads, so the toolkit answers at once and does nothing.
+  window.PokiSDK = {
+    init: function () { return Promise.resolve(); },
+    setDebug: function () {}, captureError: function () {},
+    isAdBlocked: function () { return false; },
+    getURLParam: function () { return null; },
+    shareableURL: function () { return location.href; },
+    commercialBreak: function () { return Promise.resolve(); },
+    rewardedBreak: function () { return Promise.resolve(false); },
+    gameplayStart: function () {}, gameplayStop: function () {},
+    gameLoadingStart: function () {}, gameLoadingProgress: function () {},
+    gameLoadingFinished: function () {}
+  };
+</script>
+<script>
+  // The build refuses to run outside the publisher's site and asks for its
+  // page address. These small local helpers make it think it is on a local
+  // page. No network calls are made and no ads are loaded.
+  document.xURL = "https://poki.com/";
+
+  var originalEval = eval;
+  eval = function () {
+    arguments[0] = arguments[0]
+      .replace("aHR0cHM6Ly9wb2tpLmNvbS9zaXRlbG9jaw==", "I3ViZzIzNQ==")
+      .replace("'location'", "'xlocation'")
+      .replace("] = _0x3296f7;", "]==_0x3296f7;")
+      .replace("] = window[_0xcdc9(", "]==window[_0xcdc9(");
+    return originalEval.apply(this, arguments);
+  };
+
+  window.xlocation = new Proxy(location, {
+    get: function (target, property) {
+      if (property === "host" || property === "hostname") return "localhost";
+      if (property === "href" || property === "origin") return "https://localhost/";
+      var value = target[property];
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+    set: function () { return true; }
+  });
+
+  // Drop every network call to ad and stats servers.
+  var realFetch = window.fetch;
+  if (realFetch) {
+    window.fetch = function (input) {
+      var url = typeof input === "string" ? input : (input && input.url) || "";
+      if (/poki\.io|ubg235\.com|googletagmanager|google-analytics|gameanalytics|doubleclick/.test(url)) {
+        return Promise.resolve(new Response("", { status: 204 }));
+      }
+      return realFetch.apply(this, arguments);
+    };
+  }
+
+  window.xwindow = new Proxy(window, {
+    get: function (target, property) {
+      if (property === "location") return window.xlocation;
+      var value = target[property];
+      return typeof value === "function" ? value.bind(target) : value;
+    }
+  });
+</script>
+<script>
+  // The build calls a stats library while it starts. This page sends no stats,
+  // so here is a quiet stand-in with the same function names.
+  var quietStats = new Proxy({}, {
+    get: function (target, key) {
+      if (key === "isRemoteConfigsReady") return function () { return false; };
+      if (key === "getRemoteConfigsValueAsString") return function (k, d) { return d === undefined ? "" : d; };
+      if (key === "getRemoteConfigsContentAsString") return function () { return ""; };
+      if (key === "getABTestingVariantId") return function () { return ""; };
+      if (key in target) return target[key];
+      return function () {};
+    }
+  });
+  window.GameAnalytics = quietStats;
+  window.gameanalytics = { GameAnalytics: quietStats };
+</script>
+<script src="monkey-mart/dmloader.js"></script>
+<script>
+(function () {
+  var BASE = "monkey-mart/";
+
+  // A clean progress report, shown in our own loading screen.
+  var fill = document.getElementById("bar-fill");
+  var label = document.getElementById("bar-label");
+  var loader = document.getElementById("loader");
+  var fsBtn = document.getElementById("fs");
+
+  Progress.addListener(function (pct) {
+    if (isNaN(pct)) return;
+    var p = Math.max(0, Math.min(100, Math.round(pct)));
+    fill.style.width = p + "%";
+    label.textContent = "LOADING " + p + "%";
+
+  });
+
+  var extra_params = {
+    archive_location_filter: function (path) { return BASE + "archive" + path; },
+    engine_arguments: ["--verify-graphics-calls=false"],
+    custom_heap_size: 134217728,
+    full_screen_container: "#canvas-container",
+    disable_context_menu: true
+  };
+
+  Module["INITIAL_MEMORY"] = extra_params.custom_heap_size;
+
+  Module["locateFile"] = function (path) {
+    if (path === "dmengine.wasm" || path === "dmengine_release.wasm" || path === "dmengine_headless.wasm") {
+      return BASE + "MonkeyMart.wasm";
+    }
+    return path;
+  };
+
+  Module["onRuntimeInitialized"] = function () {
+    Module.runApp("canvas", extra_params);
+  };
+
+  var resizing = false;
+  function sizeCanvas() {
+    if (resizing) return;
+    var canvas = document.getElementById("canvas");
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    canvas.width = w;
+    canvas.height = h;
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
+    // Tell the engine that the window size changed.
+    resizing = true;
+    try { window.dispatchEvent(new Event("resize")); } catch (e) {}
+    resizing = false;
+  }
+  sizeCanvas();
+  window.addEventListener("resize", sizeCanvas);
+  window.addEventListener("orientationchange", sizeCanvas);
+  window.addEventListener("keydown", function (e) {
+    if ([32, 37, 38, 39, 40].indexOf(e.keyCode) > -1) e.preventDefault();
+  }, false);
+
+  fsBtn.addEventListener("click", function () {
+    var el = document.getElementById("canvas-container");
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else if (el.requestFullscreen) {
+      el.requestFullscreen();
+    } else if (el.webkitRequestFullscreen) {
+      el.webkitRequestFullscreen();
+    }
+    setTimeout(sizeCanvas, 400);
+  });
+  document.addEventListener("fullscreenchange", function () { setTimeout(sizeCanvas, 150); });
+
+  // The Defold engine keeps live-update cache files in the browser storage.
+  // Old cache entries can stop the game from starting, so clear them first.
+  function sha1Hex(str) {
+    function hex(v) { var s = "", t; for (t = 7; t >= 0; t--) s += "0123456789abcdef".charAt((v >> (4 * t)) & 15); return s; }
+    function add(a, b) { var t = (65535 & a) + (65535 & b); return ((a >> 16) + (b >> 16) + (t >> 16) << 16) | (65535 & t); }
+    function rol(v, n) { return (v << n) | (v >>> (32 - n)); }
+    function f(t, b, c, d) { return t < 20 ? (b & c) | (~b & d) : t < 40 ? b ^ c ^ d : t < 60 ? (b & c) | (b & d) | (c & d) : b ^ c ^ d; }
+    function k(t) { return t < 20 ? 1518500249 : t < 40 ? 1859775393 : t < 60 ? -1894007588 : -899497514; }
+    var words = [], i, len = str.length;
+    for (i = 0; i < len; i++) words[i >> 2] |= str.charCodeAt(i) << (24 - (i % 4) * 8);
+    words[i >> 2] |= 128 << (24 - (i % 4) * 8);
+    var n = ((len + 8 >> 6) + 1) * 16;
+    words[n - 1] = 8 * len;
+    var h0 = 1732584193, h1 = -271733879, h2 = -1732584194, h3 = 271733878, h4 = -1009589776;
+    for (var block = 0; block < words.length; block += 16) {
+      var w = new Array(80), a = h0, b = h1, c = h2, d = h3, e = h4, t;
+      for (t = 0; t < 80; t++) {
+        w[t] = t < 16 ? (words[block + t] | 0) : rol(w[t - 3] ^ w[t - 8] ^ w[t - 14] ^ w[t - 16], 1);
+        var tmp = add(add(rol(a, 5), f(t, b, c, d)), add(add(e, w[t]), k(t)));
+        e = d; d = c; c = rol(b, 30); b = a; a = tmp;
+      }
+      h0 = add(h0, a); h1 = add(h1, b); h2 = add(h2, c); h3 = add(h3, d); h4 = add(h4, e);
+    }
+    return hex(h0) + hex(h1) + hex(h2) + hex(h3) + hex(h4);
+  }
+
+  // The build can finish downloading its files before the engine is ready.
+  // In that case the engine waits for a start that never comes, so we watch
+  // for the loaded files and start the game once, ourselves.
+  var started = false;
+  function startGame() {
+    if (started) return;
+    started = true;
+
+    // Clear old live-update cache files. They can stop the game from starting.
+    try {
+      var dir = DMSYS.GetUserPersistentDataRoot();
+      var resDir = sha1Hex("MonkeyMart");
+      ["liveupdate.arcd", "liveupdate.arci", "liveupdate.arci.tmp", "liveupdate.mounts"].forEach(function (name) {
+        try { FS.unlink(dir + "/." + resDir + "/" + name); } catch (e) {}
+      });
+    } catch (e) {}
+
+    loader.classList.add("hidden");
+    fsBtn.classList.add("show");
+    document.getElementById("canvas").focus();
+
+    try { if (Module.preloadAll) Module.preloadAll(); } catch (e) {}
+    try {
+      if (Module.callMain) {
+        Module.callMain(Module.arguments);
+      } else {
+        Module.noInitialRun = false;
+      }
+      // Make sure the engine picks up the current window size once it runs.
+      setTimeout(function () { window.dispatchEvent(new Event("resize")); }, 800);
+      setTimeout(function () { window.dispatchEvent(new Event("resize")); }, 2500);
+      if (window.ResizeObserver) {
+        new ResizeObserver(function () { sizeCanvas(); }).observe(document.getElementById("game"));
+      }
+    } catch (e) {
+      var box = document.getElementById("error");
+      box.style.display = "block";
+      box.textContent = "The game could not start. Reload the page to try again.";
+    }
+  }
+
+  var watch = setInterval(function () {
+    if (typeof Module !== "undefined" && Module._archiveLoaded) {
+      clearInterval(watch);
+      setTimeout(startGame, 200);
+    }
+  }, 250);
+
+  // Show a message if the build cannot load.
+  window.addEventListener("error", function (e) {
+    if (!e || !e.message) return;
+    if (/Error loading/i.test(e.message)) {
+      var box = document.getElementById("error");
+      box.style.display = "block";
+      box.textContent = "The game could not load. Check your connection and reload the page.";
+    }
+  });
+
+  EngineLoader.load("canvas", BASE + "MonkeyMart");
+})();
+</script>
+</body>
+</html>
