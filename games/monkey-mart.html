@@ -237,7 +237,7 @@
     var p = Math.max(0, Math.min(100, Math.round(pct)));
     fill.style.width = p + "%";
     label.textContent = "LOADING " + p + "%";
-
+    if (p >= 100) setTimeout(revealGame, 500);
   });
 
   var extra_params = {
@@ -260,6 +260,8 @@
 
   Module["onRuntimeInitialized"] = function () {
     Module.runApp("canvas", extra_params);
+    // The engine starts by itself here. Only the loading screen needs hiding.
+    setTimeout(revealGame, 1200);
   };
 
   var resizing = false;
@@ -323,13 +325,12 @@
     return hex(h0) + hex(h1) + hex(h2) + hex(h3) + hex(h4);
   }
 
-  // The build can finish downloading its files before the engine is ready.
-  // In that case the engine waits for a start that never comes, so we watch
-  // for the loaded files and start the game once, ourselves.
-  var started = false;
-  function startGame() {
-    if (started) return;
-    started = true;
+  // The engine starts with the runtime. Starting it again here would abort,
+  // so this only clears old cache files and lifts the loading screen.
+  var revealed = false;
+  function revealGame() {
+    if (revealed) return;
+    revealed = true;
 
     // Clear old live-update cache files. They can stop the game from starting.
     try {
@@ -342,34 +343,15 @@
 
     loader.classList.add("hidden");
     fsBtn.classList.add("show");
-    document.getElementById("canvas").focus();
+    try { document.getElementById("canvas").focus(); } catch (e) {}
 
-    try { if (Module.preloadAll) Module.preloadAll(); } catch (e) {}
-    try {
-      if (Module.callMain) {
-        Module.callMain(Module.arguments);
-      } else {
-        Module.noInitialRun = false;
-      }
-      // Make sure the engine picks up the current window size once it runs.
-      setTimeout(function () { window.dispatchEvent(new Event("resize")); }, 800);
-      setTimeout(function () { window.dispatchEvent(new Event("resize")); }, 2500);
-      if (window.ResizeObserver) {
-        new ResizeObserver(function () { sizeCanvas(); }).observe(document.getElementById("game"));
-      }
-    } catch (e) {
-      var box = document.getElementById("error");
-      box.style.display = "block";
-      box.textContent = "The game could not start. Reload the page to try again.";
+    // Make sure the engine picks up the current window size once it runs.
+    setTimeout(function () { window.dispatchEvent(new Event("resize")); }, 800);
+    setTimeout(function () { window.dispatchEvent(new Event("resize")); }, 2500);
+    if (window.ResizeObserver) {
+      new ResizeObserver(function () { sizeCanvas(); }).observe(document.getElementById("game"));
     }
   }
-
-  var watch = setInterval(function () {
-    if (typeof Module !== "undefined" && Module._archiveLoaded) {
-      clearInterval(watch);
-      setTimeout(startGame, 200);
-    }
-  }, 250);
 
   // Show a message if the build cannot load.
   window.addEventListener("error", function (e) {

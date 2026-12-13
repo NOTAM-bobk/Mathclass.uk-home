@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.8.1";
+export const SITE_VERSION = "1.8.2";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.8.2",
+    date: "December 2026",
+    title: "Monkey Mart starts cleanly",
+    changes: [
+      "The game page now lets the game start on its own, so the loading screen lifts and play begins.",
+    ],
+  },
   {
     version: "1.8.1",
     date: "December 2026",
