@@ -5,6 +5,7 @@ import { GameCatalog, initialCategory, initialSearchQuery, type CategoryId } fro
 import { SideNav, SideNavDrawer, canHoverPointer, type SideNavSection } from "./components/SideNav";
 import { AdFreeButton } from "./components/AdFreeButton";
 import { HeaderNetworkMenu } from "./components/HeaderNetworkMenu";
+import { MobileNavMenu } from "./components/MobileNavMenu";
 import { LiveMessageBoard } from "./components/LiveMessageBoard";
 import { VisitorCounter } from "./components/VisitorCounter";
 import { ShareButton, SHARE_EVENT } from "./components/ShareButton";
@@ -692,7 +693,7 @@ export function App() {
               aria-expanded={mobileNavOpen}
               title="Browse games"
               style={CHIP_STYLE}
-              className={`order-1 ${hasFinePointer ? "hidden" : "inline-flex"} h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full p-0 text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white active:scale-[0.98]`}
+              className="order-1 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full p-0 text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white active:scale-[0.98] sm:hidden"
             >
               {/* Two rules, the lower one shorter: the open-navigation glyph. */}
               <span aria-hidden="true" className="flex w-4 flex-col gap-[4px]">
@@ -701,11 +702,17 @@ export function App() {
               </span>
             </button>
 
+            {/* A phone shows only the menu button and the site name here. All
+                the other controls live inside that menu. */}
+            <span className="order-2 min-w-0 truncate pl-1 font-mono text-[13px] font-semibold tracking-tight text-zinc-100 sm:hidden">
+              mathclass
+            </span>
+
             {/* The search bar leads the nav, so the field is the first thing on
-                the left. Phones keep the button that opens the same field. */}
+                the left. Phones keep the search inside the hamburger menu. */}
             <div
               className={`order-2 min-w-0 shrink-0 ${
-                mobilePanel === "chat" ? "hidden md:block" : ""
+                mobilePanel === "chat" ? "hidden md:block" : "hidden sm:block"
               }`}
             >
               <div ref={searchMenuRef} className="relative w-9 sm:w-[11rem] xl:w-[16rem]">
@@ -809,10 +816,10 @@ export function App() {
             </div>
 
             {/* Centre: the network menu, with the Settings gear at its right
-                edge. Phones drop it to a second row so the three names fit. */}
+                edge. A phone shows these links inside the hamburger menu. */}
             <div
-              className={`order-4 w-full min-w-0 items-center justify-start sm:order-3 sm:w-auto sm:flex-1 sm:justify-center ${
-                mobilePanel === "chat" ? "hidden md:flex" : "flex"
+              className={`order-4 hidden w-full min-w-0 items-center justify-start sm:order-3 sm:flex sm:w-auto sm:flex-1 sm:justify-center ${
+                mobilePanel === "chat" ? "md:flex" : ""
               }`}
             >
               <div className="flex w-full max-w-full items-center overflow-x-auto rounded-lg border border-white/[0.08] bg-white/[0.03] p-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:w-auto">
@@ -823,7 +830,7 @@ export function App() {
               </div>
             </div>
 
-            <div className="relative z-10 order-3 ml-auto flex shrink-0 items-center gap-1 sm:order-4 sm:gap-2">
+            <div className="relative z-10 order-3 ml-auto hidden shrink-0 items-center gap-1 sm:order-4 sm:flex sm:gap-2">
               <AdFreeButton />
               <ShareButton showButton={false} />
             </div>
@@ -905,6 +912,21 @@ export function App() {
           open={mobileNavOpen}
           sections={sideNavSections}
           onClose={() => setMobileNavOpen(false)}
+          top={
+            <MobileNavMenu
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              onOpenSettings={() => {
+                setMobileNavOpen(false);
+                openSettings();
+              }}
+              onShare={() => {
+                setMobileNavOpen(false);
+                window.dispatchEvent(new Event(SHARE_EVENT));
+              }}
+              onClose={() => setMobileNavOpen(false)}
+            />
+          }
         />
 
         {/* The community chat on its own, centred and much wider than its column. */}
