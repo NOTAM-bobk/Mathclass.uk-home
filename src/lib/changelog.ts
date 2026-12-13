@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.8.6";
+export const SITE_VERSION = "1.8.9";
 
 export interface ChangelogEntry {
   version: string;
@@ -12,12 +12,39 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "1.8.6",
+    version: "1.8.9",
     date: "December 2026",
     title: "Real game icons on seven popular cards",
     changes: [
       "Awesome Tanks, Moto X3M, Dune Dash, Age of War, Only Up, Idle Breakout and Awesome Tanks 2 now show each game's own official cover art instead of a screenshot or lookalike art.",
       "Every new cover is stored in the repo, so the cards still need no outside image host.",
+    ],
+  },
+  {
+    version: "1.8.8",
+    date: "December 2026",
+    title: "Play now when the bottom left box has no ad",
+    changes: [
+      "If the bottom left box loads no ad, it now says Play now and opens a quick game link in a new tab.",
+      "The link under the game list now reads Download now.",
+    ],
+  },
+  {
+    version: "1.8.7",
+    date: "December 2026",
+    title: "A picture on every shelf heading",
+    changes: [
+      "Each shelf heading now leads with its own emoji: 📈 for Some Popular Games, 🔫 for Action, and a picture for every other genre.",
+      "The Bro games, Bloons, Moto X3M and Duck Life rows have their own emoji too.",
+    ],
+  },
+  {
+    version: "1.8.6",
+    date: "December 2026",
+    title: "Soft edges on the game list and a cleaner site menu",
+    changes: [
+      "The game list now blurs the row at its top and bottom edge as you scroll, and the blur goes away when there is nothing more in that direction.",
+      "The site menus in the header show each site's name and one line about it, without the app icon.",
     ],
   },
   {
