@@ -331,6 +331,28 @@ export function LiveMessageBoard({
     setVisibleCount((count) => count + OLDER_PAGE_SIZE);
   }, [messages.length, visibleCount]);
 
+  // The two soft bands over the log's edges, shown only while there is more to
+  // scroll that way.
+  const [scrollEdges, setScrollEdges] = React.useState({ top: false, bottom: false });
+
+  const updateScrollEdges = React.useCallback(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const remaining = el.scrollHeight - el.clientHeight - el.scrollTop;
+    const top = el.scrollTop > 2;
+    const bottom = remaining > 2;
+    setScrollEdges((previous) =>
+      previous.top === top && previous.bottom === bottom ? previous : { top, bottom }
+    );
+  }, []);
+
+  // A new message, an older page or a window resize all move the log's edges.
+  React.useEffect(() => {
+    updateScrollEdges();
+    window.addEventListener("resize", updateScrollEdges);
+    return () => window.removeEventListener("resize", updateScrollEdges);
+  }, [updateScrollEdges, messages.length, visibleCount, loading]);
+
   // Handle scroll detection
   const handleScroll = React.useCallback(() => {
     const el = scrollContainerRef.current;
@@ -342,9 +364,10 @@ export function LiveMessageBoard({
     if (!scrolledUp) {
       setUnreadCount(0);
     }
+    updateScrollEdges();
     // Reaching the top of the log loads the next page of older messages.
     if (el.scrollTop <= 24) loadOlderMessages();
-  }, [loadOlderMessages]);
+  }, [loadOlderMessages, updateScrollEdges]);
 
   const refreshMessages = React.useCallback(async (mode: "full" | "poll" = "full") => {
     if (mode === "full") setRefreshing(true);
@@ -800,6 +823,20 @@ export function LiveMessageBoard({
           })}
           <div ref={messagesEndRef} className="h-1" />
         </div>
+
+        {/* Soft blur over the clipped top and bottom edges of the log. */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 top-0 z-10 h-6 bg-gradient-to-b from-[#171717] via-[#171717]/70 to-transparent backdrop-blur-[2px] transition-opacity duration-200 [mask-image:linear-gradient(to_bottom,black,transparent)] [-webkit-mask-image:linear-gradient(to_bottom,black,transparent)] ${
+            scrollEdges.top ? "opacity-100" : "opacity-0"
+          }`}
+        />
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-6 bg-gradient-to-t from-[#171717] via-[#171717]/70 to-transparent backdrop-blur-[2px] transition-opacity duration-200 [mask-image:linear-gradient(to_top,black,transparent)] [-webkit-mask-image:linear-gradient(to_top,black,transparent)] ${
+            scrollEdges.bottom ? "opacity-100" : "opacity-0"
+          }`}
+        />
 
         {/* Floating "Scroll to latest" button when scrolled up */}
         {isScrolledUp && (
