@@ -207,7 +207,7 @@ export const HFMANOR_GAMES: GameItem[] = [
   {
     id: "hf-baldis-basics",
     name: "Baldi's Basics",
-    url: "/games/baldis-basics.html",
+    url: "/api/mp/baldis-basics/index.html",
     description: "Collect seven notebooks, answer Baldi's questions, and escape the school before he catches you.",
     tags: ["Horror", "Survival", "School", "3D", "Indie"],
   },

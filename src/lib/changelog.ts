@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.8.3";
+export const SITE_VERSION = "1.8.4";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.8.4",
+    date: "December 2026",
+    title: "Baldi's Basics: the decompile is back",
+    changes: [
+      "The Baldi's Basics card opens the fan-made decompile version again.",
+      "The newer local page and the older local copy stay in the repo, but the card no longer uses them.",
+    ],
+  },
   {
     version: "1.8.3",
     date: "December 2026",
