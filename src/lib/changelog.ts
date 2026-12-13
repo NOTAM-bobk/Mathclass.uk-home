@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.8.9";
+export const SITE_VERSION = "1.9.0";
 
 export interface ChangelogEntry {
   version: string;
@@ -12,12 +12,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "1.8.9",
+    version: "1.9.0",
     date: "December 2026",
     title: "Real game icons on seven popular cards",
     changes: [
       "Awesome Tanks, Moto X3M, Dune Dash, Age of War, Only Up, Idle Breakout and Awesome Tanks 2 now show each game's own official cover art instead of a screenshot or lookalike art.",
       "Every new cover is stored in the repo, so the cards still need no outside image host.",
+    ],
+  },
+  {
+    version: "1.8.9",
+    date: "December 2026",
+    title: "Soft edges on the chat too",
+    changes: [
+      "The chat log now blurs its top and bottom edge as you scroll, like the game list.",
     ],
   },
   {
