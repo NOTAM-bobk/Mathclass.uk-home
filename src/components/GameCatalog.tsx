@@ -31,6 +31,7 @@ import { isProxiedFreetogameUrl, proxiedFreetogameUrl } from "@/lib/freetogame";
 import { detectOffline, loadDownloadedPackIds, onDownloadedPacksChange } from "@/lib/gamePacks";
 import type { GameItem } from "@/data/gameItem";
 import { buildInGameReportUrl } from "@/lib/siteMeta";
+import { SITE_VERSION } from "@/lib/changelog";
 
 export type { GameItem } from "@/data/gameItem";
 
@@ -1067,7 +1068,7 @@ function GameCollectionSection({
           >
             <span className="relative block aspect-[16/10] w-full overflow-hidden bg-black">
               <img
-                src={`/covers/${entry.id}.webp`}
+                src={`/covers/${entry.id}.webp?v=${SITE_VERSION}`}
                 alt=""
                 aria-hidden="true"
                 draggable={false}
