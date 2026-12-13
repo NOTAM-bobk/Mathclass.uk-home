@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.8.6";
+export const SITE_VERSION = "1.8.7";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.8.7",
+    date: "December 2026",
+    title: "A picture on every shelf heading",
+    changes: [
+      "Each shelf heading now leads with its own emoji: 📈 for Some Popular Games, 🔫 for Action, and a picture for every other genre.",
+      "The Bro games, Bloons, Moto X3M and Duck Life rows have their own emoji too.",
+    ],
+  },
   {
     version: "1.8.6",
     date: "December 2026",

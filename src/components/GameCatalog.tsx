@@ -271,6 +271,38 @@ const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>
   horror: Ghost,
 };
 
+// The shelf headings use an emoji instead of a line icon, so each genre has a
+// face of its own at a glance. Some Popular Games gets the chart picture.
+const CATEGORY_EMOJI: Record<string, string> = {
+  flash: "🎬",
+  action: "🔫",
+  driving: "🏎️",
+  sports: "⚽",
+  arcade: "🕹️",
+  puzzle: "🧩",
+  casual: "☕",
+  multiplayer: "👥",
+  shooting: "🎯",
+  strategy: "♟️",
+  idle: "⏳",
+  tools: "🔧",
+  quality: "📈",
+  fresh: "🚀",
+  platformer: "🏃",
+  adventure: "🧭",
+  sandbox: "📦",
+  horror: "👻",
+};
+
+/** The emoji that leads a shelf heading. */
+function ShelfEmoji({ emoji }: { emoji: string }) {
+  return (
+    <span aria-hidden="true" className="shrink-0 text-sm leading-none">
+      {emoji}
+    </span>
+  );
+}
+
 // Covers are all the same 16:10 size; the two layouts only differ in density.
 const MOSAIC_GRID_CLASS =
   "grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4";
@@ -442,7 +474,7 @@ function FreshReleasesRail({
           id="fresh-releases-heading"
           className="flex items-center gap-1.5 text-base font-semibold text-zinc-100"
         >
-          <Rocket aria-hidden="true" className="h-3.5 w-3.5 text-zinc-400" />
+          <ShelfEmoji emoji={CATEGORY_EMOJI.fresh} />
           Released this week
         </h3>
         <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
@@ -555,7 +587,7 @@ function useStartAtFront(ref: React.RefObject<HTMLDivElement | null>) {
 function GameRail({
   id,
   title,
-  icon,
+  emoji,
   total,
   games,
   onSeeAll,
@@ -564,7 +596,7 @@ function GameRail({
 }: {
   id: string;
   title: string;
-  icon?: React.ComponentType<{ className?: string }>;
+  emoji?: string;
   total: number;
   games: GameItem[];
   /** Rows shown before the shelf is scrolled sideways. */
@@ -638,7 +670,6 @@ function GameRail({
   };
 
   const headingId = `catalog-shelf-${id}`;
-  const Icon = icon;
 
   return (
     <section
@@ -650,7 +681,7 @@ function GameRail({
           id={headingId}
           className="flex min-w-0 items-center gap-1.5 text-base font-semibold text-zinc-100"
         >
-          {Icon && <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-400" />}
+          {emoji && <ShelfEmoji emoji={emoji} />}
           <span className="truncate">{title}</span>
         </h3>
         <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
@@ -776,7 +807,7 @@ function BroGamesSection({
           id="catalog-bros-heading"
           className="flex min-w-0 items-center gap-1.5 text-base font-semibold text-zinc-100"
         >
-          <Trophy aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+          <ShelfEmoji emoji="🎮" />
           <span className="truncate">Bro games series</span>
         </h3>
         <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
@@ -840,7 +871,7 @@ type GameCollection = {
   headingId: string;
   title: string;
   hint: string;
-  icon: React.ReactNode;
+  icon: string;
   entries: readonly CollectionEntry[];
 };
 
@@ -850,7 +881,7 @@ const MOTO_X3M_COLLECTION: GameCollection = {
   headingId: "catalog-moto-x3m-heading",
   title: "Moto X3M collection",
   hint: "Every X3M game on this site",
-  icon: <Car aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-400" />,
+  icon: "🏍️",
   entries: [
     {
       id: "game-moto-x3m",
@@ -891,7 +922,7 @@ const DUCK_LIFE_COLLECTION: GameCollection = {
   headingId: "catalog-duck-life-heading",
   title: "Duck Life collection",
   hint: "Every Duck Life game on this site",
-  icon: <Gamepad2 aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-400" />,
+  icon: "🦆",
   entries: [
     {
       id: "game-duck-life",
@@ -927,7 +958,7 @@ const BLOONS_COLLECTION: GameCollection = {
   headingId: "catalog-bloons-heading",
   title: "Bloons Tower Defense collection",
   hint: "Every Bloons game on this site",
-  icon: <Crosshair aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-400" />,
+  icon: "🎈",
   entries: [
     {
       id: "hf-bloons-tower-defense",
@@ -979,7 +1010,7 @@ function GameCollectionSection({
           id={collection.headingId}
           className="flex min-w-0 items-center gap-1.5 text-base font-semibold text-zinc-100"
         >
-          {collection.icon}
+          <ShelfEmoji emoji={collection.icon} />
           <span className="truncate">{collection.title}</span>
         </h3>
         <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
@@ -2751,7 +2782,7 @@ export function GameCatalog({
       return {
         id,
         title: CATEGORY_NAMES[id],
-        icon: CATEGORY_ICONS[id],
+        emoji: CATEGORY_EMOJI[id] ?? "🎮",
         total: matches.length,
         games: matches,
       };
@@ -3047,7 +3078,7 @@ export function GameCatalog({
                     id="catalog-quality-heading"
                     className="flex min-w-0 items-center gap-1.5 text-base font-semibold text-zinc-100"
                   >
-                    <Sparkles aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                    <ShelfEmoji emoji={CATEGORY_EMOJI.quality} />
                     <span className="truncate">{CATEGORY_NAMES.quality}</span>
                   </h3>
                   <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
@@ -3135,7 +3166,7 @@ export function GameCatalog({
                     <GameRail
                       id={shelf.id}
                       title={shelf.title}
-                      icon={shelf.icon}
+                      emoji={shelf.emoji}
                       total={shelf.total}
                       games={shelf.games}
                       onSeeAll={() => seeAllCategory(shelf.id)}
