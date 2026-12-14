@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.8";
+export const SITE_VERSION = "1.9.9";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.9",
+    date: "December 2026",
+    title: "A second v3 proxy address, and krillion's live dive opens through it",
+    changes: [
+      "The Web proxy menu now lists v3.base31.org, a second address for the v3 proxy.",
+      "The krillion start screen's live card now loads v3.base31.org with krillion.io already open in the game window.",
+    ],
+  },
   {
     version: "1.9.8",
     date: "December 2026",

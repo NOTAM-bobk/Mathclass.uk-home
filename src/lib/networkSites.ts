@@ -109,6 +109,7 @@ export const NETWORK_SITES: NetworkSite[] = [
       // The v3 proxy serves its own page as an SVG file, which some filters let
       // through as an image.
       { label: "newb.benlaunches.icu", href: "https://newb.benlaunches.icu/app.svg", note: "v3 proxy" },
+      { label: "v3.base31.org", href: "https://v3.base31.org/app.svg", note: "v3 proxy" },
       { label: "browse.mathclass.uk", href: "https://browse.mathclass.uk", note: "v1 proxy" },
     ],
   },
