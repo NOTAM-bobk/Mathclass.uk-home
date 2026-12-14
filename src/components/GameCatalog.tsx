@@ -1886,6 +1886,8 @@ export function GameCatalog({
   const launcherCloseTimerRef = React.useRef<number | null>(null);
   // In-game "resume to game" popup: shows every 20 minutes while a game runs.
   const [resumePopupOpen, setResumePopupOpen] = React.useState(false);
+  // A small corner note that arrives 5 minutes before that popup opens.
+  const [resumeSoonOpen, setResumeSoonOpen] = React.useState(false);
   // When the page was hidden, for the freeze recovery below.
   const hiddenSinceRef = React.useRef(0);
   // While a game fills the screen, the catalog behind it (thousands of cards,
@@ -1944,10 +1946,12 @@ export function GameCatalog({
   }, [launcherGame]);
 
   const resumeTimerRef = React.useRef<number | null>(null);
+  const resumeSoonTimerRef = React.useRef<number | null>(null);
   React.useEffect(() => {
     return () => {
       if (launcherCloseTimerRef.current) window.clearTimeout(launcherCloseTimerRef.current);
       if (resumeTimerRef.current) window.clearTimeout(resumeTimerRef.current);
+      if (resumeSoonTimerRef.current) window.clearTimeout(resumeSoonTimerRef.current);
     };
   }, []);
 
@@ -1956,6 +1960,11 @@ export function GameCatalog({
       window.clearTimeout(resumeTimerRef.current);
       resumeTimerRef.current = null;
     }
+    if (resumeSoonTimerRef.current) {
+      window.clearTimeout(resumeSoonTimerRef.current);
+      resumeSoonTimerRef.current = null;
+    }
+    setResumeSoonOpen(false);
   }, []);
 
   const scheduleResumePopup = React.useCallback(() => {
@@ -1963,8 +1972,14 @@ export function GameCatalog({
     // The Go ad free hour turns the in-game resume popup off too.
     if (isAdFreeActive()) return;
     const delay = 20 * 60 * 1000;
+    // The corner note arrives 5 minutes before the popup.
+    resumeSoonTimerRef.current = window.setTimeout(() => {
+      if (isAdFreeActive()) return;
+      setResumeSoonOpen(true);
+    }, delay - 5 * 60 * 1000);
     resumeTimerRef.current = window.setTimeout(() => {
       if (isAdFreeActive()) return;
+      setResumeSoonOpen(false);
       setResumePopupOpen(true);
     }, delay);
   }, [clearResumeTimer]);
@@ -3027,10 +3042,6 @@ export function GameCatalog({
                         </div>
                         <div className="relative flex h-full">
                           <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 p-4 sm:p-5">
-                            <span className="inline-flex w-fit items-center gap-1.5 text-[11px] font-medium text-amber-300">
-                              <Flame aria-hidden="true" className="h-3 w-3" />
-                              {isEditorPick(game) ? "Editor's pick" : "Popular game"}
-                            </span>
                             <h2
                               id={active ? "top-game-heading" : undefined}
                               className="line-clamp-2 text-[22px] font-semibold leading-[1.15] text-white sm:text-[28px] lg:text-[30px]"
@@ -3205,6 +3216,8 @@ export function GameCatalog({
                     <NativeAdCard className="self-stretch" />
                   )}
                   {qualityGames.slice(NATIVE_AD_AFTER_CARD).map((game) => renderGameCard(game, "rail"))}
+                  {/* A second sponsor card closes the shelf, built like a game card. */}
+                  {!adFree && <NativeAdCard framed className="self-stretch" />}
                 </div>
               </section>
             )}
@@ -3603,6 +3616,16 @@ export function GameCatalog({
               </div>
 
               <div className="relative min-h-0 flex-1 bg-black">
+                {resumeSoonOpen && !resumePopupOpen && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="pointer-events-none absolute right-3 top-3 z-30 inline-flex max-w-[min(70%,16rem)] items-center gap-1.5 rounded-full border border-white/10 bg-[#171717]/85 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 shadow-lg backdrop-blur"
+                  >
+                    <Clock3 aria-hidden="true" className="h-3 w-3 shrink-0 text-amber-300" />
+                    <span className="truncate">Resume game popup in 5 min</span>
+                  </div>
+                )}
                 {launcherNotice && (
                   <div
                     role="status"

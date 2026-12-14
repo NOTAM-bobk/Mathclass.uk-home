@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.9";
+export const SITE_VERSION = "1.9.10";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.10",
+    date: "December 2026",
+    title: "A heads-up before the resume popup, a cleaner hero and a second sponsor card",
+    changes: [
+      "Five minutes before the resume game popup opens, a small note in the top right of the game window says it is coming.",
+      "The hero carousel no longer shows the Popular game or Editor's pick label above the title.",
+      "Some Popular Games now holds a second sponsor card at the end of the shelf, built like a game card.",
+    ],
+  },
   {
     version: "1.9.9",
     date: "December 2026",
