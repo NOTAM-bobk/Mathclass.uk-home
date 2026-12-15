@@ -1,6 +1,6 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Play, Gamepad2, CheckCircle2, Clock3, RotateCcw, X, Flame, Sparkles, Rocket, Check, Heart, Bug, BadgeCheck, Ban, Star, ArrowLeft, ExternalLink, EyeOff, AlertTriangle, ChevronLeft, ChevronRight, LayoutGrid, Zap, Car, Trophy, Puzzle, Coffee, Users, Crosshair, Swords, Hourglass, Wrench, Layers, Compass, Boxes, Footprints, Ghost, Smartphone } from "lucide-react";
+import { Play, Gamepad2, CheckCircle2, Clock3, RotateCcw, X, Flame, Sparkles, Rocket, Check, Heart, Bug, BadgeCheck, Ban, Star, ArrowLeft, ExternalLink, EyeOff, AlertTriangle, ChevronLeft, ChevronRight, LayoutGrid, Zap, Car, Trophy, Puzzle, Coffee, Users, Crosshair, Swords, Hourglass, Wrench, Layers, Compass, Boxes, Footprints, Ghost, Smartphone, Save } from "lucide-react";
 import { loadBuggyGameIds, onBuggyGamesChange } from "@/lib/buggyGames";
 import { loadVerifiedGameIds, onVerifiedGamesChange } from "@/lib/verifiedGames";
 import { loadNotMobileGameIds, onNotMobileGamesChange } from "@/lib/notMobileGames";
@@ -31,6 +31,7 @@ import { isProxiedFreetogameUrl, proxiedFreetogameUrl } from "@/lib/freetogame";
 import { detectOffline, loadDownloadedPackIds, onDownloadedPacksChange } from "@/lib/gamePacks";
 import type { GameItem } from "@/data/gameItem";
 import { buildInGameReportUrl } from "@/lib/siteMeta";
+import { beginGameSaveSession, captureGameSave, restoreGameSave } from "@/lib/gameSave";
 import { SITE_VERSION } from "@/lib/changelog";
 
 export type { GameItem } from "@/data/gameItem";
@@ -1874,6 +1875,9 @@ export function GameCatalog({
   const [launcherSlow, setLauncherSlow] = React.useState(false);
   const launcherIframeRef = React.useRef<HTMLIFrameElement>(null);
   const [launcherIssue, setLauncherIssue] = React.useState<{ reason: HiddenGameReason; detail: string } | null>(null);
+  // A short message over the game: "Progress saved", or why it could not be.
+  const [launcherNotice, setLauncherNotice] = React.useState<string | null>(null);
+  const launcherNoticeTimerRef = React.useRef<number | null>(null);
   // Minecraft 1.8 asks how to play before it starts. The choice is shown first,
   // and only then does the game open in the launcher.
   const [launchChoiceGame, setLaunchChoiceGame] = React.useState<GameItem | null>(null);
@@ -1882,6 +1886,8 @@ export function GameCatalog({
   const launcherCloseTimerRef = React.useRef<number | null>(null);
   // In-game "resume to game" popup: shows every 20 minutes while a game runs.
   const [resumePopupOpen, setResumePopupOpen] = React.useState(false);
+  // A small corner note that arrives 5 minutes before that popup opens.
+  const [resumeSoonOpen, setResumeSoonOpen] = React.useState(false);
   // When the page was hidden, for the freeze recovery below.
   const hiddenSinceRef = React.useRef(0);
   // While a game fills the screen, the catalog behind it (thousands of cards,
@@ -1940,10 +1946,12 @@ export function GameCatalog({
   }, [launcherGame]);
 
   const resumeTimerRef = React.useRef<number | null>(null);
+  const resumeSoonTimerRef = React.useRef<number | null>(null);
   React.useEffect(() => {
     return () => {
       if (launcherCloseTimerRef.current) window.clearTimeout(launcherCloseTimerRef.current);
       if (resumeTimerRef.current) window.clearTimeout(resumeTimerRef.current);
+      if (resumeSoonTimerRef.current) window.clearTimeout(resumeSoonTimerRef.current);
     };
   }, []);
 
@@ -1952,6 +1960,11 @@ export function GameCatalog({
       window.clearTimeout(resumeTimerRef.current);
       resumeTimerRef.current = null;
     }
+    if (resumeSoonTimerRef.current) {
+      window.clearTimeout(resumeSoonTimerRef.current);
+      resumeSoonTimerRef.current = null;
+    }
+    setResumeSoonOpen(false);
   }, []);
 
   const scheduleResumePopup = React.useCallback(() => {
@@ -1959,8 +1972,14 @@ export function GameCatalog({
     // The Go ad free hour turns the in-game resume popup off too.
     if (isAdFreeActive()) return;
     const delay = 20 * 60 * 1000;
+    // The corner note arrives 5 minutes before the popup.
+    resumeSoonTimerRef.current = window.setTimeout(() => {
+      if (isAdFreeActive()) return;
+      setResumeSoonOpen(true);
+    }, delay - 5 * 60 * 1000);
     resumeTimerRef.current = window.setTimeout(() => {
       if (isAdFreeActive()) return;
+      setResumeSoonOpen(false);
       setResumePopupOpen(true);
     }, delay);
   }, [clearResumeTimer]);
@@ -2234,19 +2253,69 @@ export function GameCatalog({
     if (!catalogLoading) applyGameStats(serverStatsRef.current);
   }, [catalogLoading, applyGameStats]);
 
-  const openLauncher = React.useCallback((game: GameItem) => {
-    if (launcherCloseTimerRef.current) {
-      window.clearTimeout(launcherCloseTimerRef.current);
-      launcherCloseTimerRef.current = null;
-    }
-    setLauncherClosing(false);
-    setLauncherGame(game);
-    setLauncherNonce((value) => value + 1);
-    launcherReloadedRef.current = false;
-    setLauncherLoaded(false);
-    setLauncherSlow(false);
-    setLauncherIssue(null);
+  const showLauncherNotice = React.useCallback((text: string) => {
+    setLauncherNotice(text);
+    if (launcherNoticeTimerRef.current) window.clearTimeout(launcherNoticeTimerRef.current);
+    launcherNoticeTimerRef.current = window.setTimeout(() => {
+      launcherNoticeTimerRef.current = null;
+      setLauncherNotice(null);
+    }, 4000);
   }, []);
+
+  React.useEffect(
+    () => () => {
+      if (launcherNoticeTimerRef.current) window.clearTimeout(launcherNoticeTimerRef.current);
+    },
+    [],
+  );
+
+  const openLauncher = React.useCallback(
+    (game: GameItem) => {
+      if (launcherCloseTimerRef.current) {
+        window.clearTimeout(launcherCloseTimerRef.current);
+        launcherCloseTimerRef.current = null;
+      }
+      setLauncherClosing(false);
+      // The saved copy goes back into this origin's storage before the frame
+      // mounts, so the game reads it while it starts.
+      beginGameSaveSession(game.id);
+      const restored =
+        isSameOriginGame(game.url) && !isProxiedFreetogameUrl(game.url)
+          ? restoreGameSave(game.id).ok
+          : false;
+      setLauncherGame(game);
+      setLauncherNonce((value) => value + 1);
+      launcherReloadedRef.current = false;
+      setLauncherLoaded(false);
+      setLauncherSlow(false);
+      setLauncherIssue(null);
+      if (restored) showLauncherNotice(`Loaded your saved ${game.name} progress.`);
+      else if (launcherNoticeTimerRef.current) {
+        window.clearTimeout(launcherNoticeTimerRef.current);
+        launcherNoticeTimerRef.current = null;
+        setLauncherNotice(null);
+      }
+    },
+    [showLauncherNotice],
+  );
+
+  // The Save button copies the game's own storage into its slot right away.
+  // The next open puts that copy back before the game's scripts run.
+  const saveLauncherProgress = React.useCallback(() => {
+    if (!launcherGame) return;
+    const result = captureGameSave(launcherGame.id, launcherIframeRef.current);
+    if (result.ok) {
+      showLauncherNotice("Progress saved in this browser.");
+      return;
+    }
+    if (result.reason === "empty") {
+      showLauncherNotice("This game has not written any progress here yet.");
+    } else if (result.reason === "blocked") {
+      showLauncherNotice("This game saves on another site, so the browser will not let this site copy it.");
+    } else {
+      showLauncherNotice("This browser blocked local storage.");
+    }
+  }, [launcherGame, showLauncherNotice]);
 
   // A game that fails inside the launcher shows a small notice for this
   // session. It never hides the card: a blocked host or a slow frame on one
@@ -2286,6 +2355,11 @@ export function GameCatalog({
   const dismissLauncher = React.useCallback(() => {
     setResumePopupOpen(false);
     clearResumeTimer();
+    if (launcherNoticeTimerRef.current) {
+      window.clearTimeout(launcherNoticeTimerRef.current);
+      launcherNoticeTimerRef.current = null;
+    }
+    setLauncherNotice(null);
     setLauncherClosing(true);
     if (launcherCloseTimerRef.current) window.clearTimeout(launcherCloseTimerRef.current);
     launcherCloseTimerRef.current = window.setTimeout(() => {
@@ -2968,10 +3042,6 @@ export function GameCatalog({
                         </div>
                         <div className="relative flex h-full">
                           <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 p-4 sm:p-5">
-                            <span className="inline-flex w-fit items-center gap-1.5 text-[11px] font-medium text-amber-300">
-                              <Flame aria-hidden="true" className="h-3 w-3" />
-                              {isEditorPick(game) ? "Editor's pick" : "Popular game"}
-                            </span>
                             <h2
                               id={active ? "top-game-heading" : undefined}
                               className="line-clamp-2 text-[22px] font-semibold leading-[1.15] text-white sm:text-[28px] lg:text-[30px]"
@@ -3146,6 +3216,8 @@ export function GameCatalog({
                     <NativeAdCard className="self-stretch" />
                   )}
                   {qualityGames.slice(NATIVE_AD_AFTER_CARD).map((game) => renderGameCard(game, "rail"))}
+                  {/* A second sponsor card closes the shelf, built like a game card. */}
+                  {!adFree && <NativeAdCard framed className="self-stretch" />}
                 </div>
               </section>
             )}
@@ -3455,8 +3527,34 @@ export function GameCatalog({
                 className="flex shrink-0 items-center gap-1.5 border-b border-white/[0.1] bg-[#171717] px-2 pb-2 sm:gap-2 sm:px-3"
                 style={{ paddingTop: "calc(0.5rem + env(safe-area-inset-top))" }}
               >
-                {/* The game actions lead the bar: favorite, reload, new tab,
-                    then the report link. */}
+                {/* Back to class leads the bar, then the game name, then the
+                    tools together at the right. */}
+                <button
+                  ref={launcherBackRef}
+                  type="button"
+                  onClick={closeLauncher}
+                  className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold text-zinc-950 transition-colors hover:bg-zinc-100 active:scale-[0.98]"
+                >
+                  <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+                  <span>
+                    Back<span className="hidden sm:inline"> to class</span>
+                  </span>
+                </button>
+                <div className="min-w-0 flex-1 pl-1">
+                  <div className="truncate text-xs font-semibold text-zinc-100 sm:text-sm">
+                    {launcherGame.name}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={saveLauncherProgress}
+                  aria-label={`Save ${launcherGame.name} progress in this browser`}
+                  title="Save progress in this browser"
+                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-emerald-300 active:scale-95 sm:w-auto sm:px-2.5"
+                >
+                  <Save aria-hidden="true" className="h-4 w-4 text-emerald-300" />
+                  <span className="hidden text-xs font-medium text-zinc-300 sm:inline">Save</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => toggleFavorite(launcherGame.id)}
@@ -3515,23 +3613,27 @@ export function GameCatalog({
                   <Bug aria-hidden="true" className="h-4 w-4 text-amber-400" />
                   <span className="hidden sm:inline">Report bug</span>
                 </a>
-                <div className="min-w-0 flex-1 pl-1">
-                  <div className="truncate text-xs font-semibold text-zinc-100 sm:text-sm">
-                    {launcherGame.name}
-                  </div>
-                </div>
-                <button
-                  ref={launcherBackRef}
-                  type="button"
-                  onClick={closeLauncher}
-                  className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold text-zinc-950 transition-colors hover:bg-zinc-100 active:scale-[0.98]"
-                >
-                  <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-                  <span>Back to class</span>
-                </button>
               </div>
 
               <div className="relative min-h-0 flex-1 bg-black">
+                {resumeSoonOpen && !resumePopupOpen && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="pointer-events-none absolute right-3 top-3 z-30 inline-flex max-w-[min(70%,16rem)] items-center gap-1.5 rounded-full border border-white/10 bg-[#171717]/85 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 shadow-lg backdrop-blur"
+                  >
+                    <Clock3 aria-hidden="true" className="h-3 w-3 shrink-0 text-amber-300" />
+                    <span className="truncate">Resume game popup in 5 min</span>
+                  </div>
+                )}
+                {launcherNotice && (
+                  <div
+                    role="status"
+                    className="pointer-events-none absolute left-1/2 top-3 z-30 w-[min(92%,24rem)] -translate-x-1/2 rounded-xl border border-white/15 bg-[#171717]/95 px-3 py-2 text-center text-[11px] font-medium leading-relaxed text-zinc-100 shadow-lg"
+                  >
+                    {launcherNotice}
+                  </div>
+                )}
                 {launcherIssue && (
                   <div className="absolute inset-x-3 top-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/30 bg-[#1c1713]/95 px-3 py-2 text-[11px] text-zinc-200 shadow-lg">
                     <span className="flex min-w-0 items-center gap-1.5">

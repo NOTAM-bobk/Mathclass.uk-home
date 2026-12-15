@@ -246,6 +246,9 @@
   var extra_params = {
     archive_location_filter: function (path) { return BASE + "archive" + path; },
     engine_arguments: ["--verify-graphics-calls=false"],
+    // Keep the save files in browser storage instead of memory, so progress
+    // survives a reload.
+    persistent_storage: true,
     // The same heap the publisher's own page asks for.
     custom_heap_size: 67108864,
     full_screen_container: "#canvas-container",
@@ -355,6 +358,90 @@
       new ResizeObserver(function () { sizeCanvas(); }).observe(document.getElementById("game"));
     }
   }
+
+  // Progress: the engine keeps its save files in its user data folder. This
+  // mirror copies those files into local storage, so a cleared engine cache or
+  // a browser that drops IndexedDB does not lose the save. The hub's Save
+  // button reads the same key.
+  var SAVE_KEY = "monkey_mart_save";
+  var MIRROR_MAX_BYTES = 512 * 1024;
+
+  function userDataDir() {
+    try { return DMSYS.GetUserPersistentDataRoot(); } catch (e) { return "/userdata"; }
+  }
+
+  function toBase64(bytes) {
+    var text = "";
+    for (var i = 0; i < bytes.length; i += 8192) {
+      text += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    }
+    return btoa(text);
+  }
+
+  function fromBase64(text) {
+    var raw = atob(text);
+    var bytes = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    return bytes;
+  }
+
+  function readSaveFiles() {
+    var files = {};
+    try {
+      var dir = userDataDir();
+      FS.readdir(dir).forEach(function (name) {
+        if (name === "." || name === "..") return;
+        // Live-update cache files are not progress.
+        if (name.indexOf("liveupdate") === 0) return;
+        try {
+          var path = dir + "/" + name;
+          var stat = FS.stat(path);
+          if (!stat || FS.isDir(stat.mode) || !stat.size || stat.size > MIRROR_MAX_BYTES) return;
+          files[name] = toBase64(FS.readFile(path));
+        } catch (e) {}
+      });
+    } catch (e) {}
+    return files;
+  }
+
+  function mirrorSave() {
+    var files = readSaveFiles();
+    if (Object.keys(files).length === 0) return false;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ savedAt: Date.now(), files: files }));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function restoreMirror() {
+    var snapshot = null;
+    try { snapshot = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch (e) { return; }
+    if (!snapshot || !snapshot.files) return;
+    var dir = userDataDir();
+    Object.keys(snapshot.files).forEach(function (name) {
+      try { FS.writeFile(dir + "/" + name, fromBase64(snapshot.files[name]), { flags: "w+" }); } catch (e) {}
+    });
+    try { FS.syncfs(false, function () {}); } catch (e) {}
+  }
+
+  // Put the local storage copy back before the engine starts on it.
+  if (typeof Module.preSync === "function") {
+    var preSync = Module.preSync;
+    Module.preSync = function (done) {
+      preSync.call(Module, function () {
+        try { restoreMirror(); } catch (e) {}
+        done();
+      });
+    };
+  }
+
+  window.addEventListener("pagehide", function () { if (revealed) mirrorSave(); });
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden" && revealed) mirrorSave();
+  });
+  setInterval(function () { if (revealed) mirrorSave(); }, 15000);
 
   // Show a message if the build cannot load.
   window.addEventListener("error", function (e) {

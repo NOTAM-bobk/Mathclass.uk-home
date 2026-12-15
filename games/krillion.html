@@ -252,8 +252,8 @@ kbd{border:1px solid #35506f;padding:0 5px;font:inherit}
 .mode-foot{margin:26px 0 0;color:#5a6f8f;font-size:12px;letter-spacing:.12em}
 @media(max-width:699px){.mode-options{grid-template-columns:1fr;gap:12px}.mode-title{letter-spacing:0}.mode-foot{font-size:11px}}
 @media(max-height:640px){#mode-picker{align-items:start}.mode-sub{margin-bottom:18px}}
-/* The live option is a link. krillion.io blocks frames and the proxy refuses
-   to open a target inside a frame, so the real game opens in its own tab. */
+/* The live option loads the v3 proxy in this window with krillion.io already
+   open inside it, so the real game needs no second tab. */
 a.mode-card{text-decoration:none}
 .mode-alt{margin:16px 0 0;color:#5a6f8f;font-size:12px;letter-spacing:.1em;line-height:1.6}
 .mode-alt a{color:var(--pink);text-decoration:underline;text-underline-offset:3px}
@@ -267,7 +267,7 @@ a.mode-card{text-decoration:none}
         <button class="mode-card" data-mode="local" type="button"><span class="mode-tag">FAST</span><strong>Local dive</strong><span class="mode-desc">The offline copy on this page. Starts at once and needs no network.</span><span class="mode-cta">▼ PLAY LOCAL</span></button>
         <button class="mode-card" data-mode="live" type="button"><span class="mode-tag">REAL GAME · VIA V3 PROXY</span><strong>krillion.io live</strong><span class="mode-desc">The real krillion.io through the v3 proxy, loaded here in the game window with the page already open. Needs internet and a few seconds.</span><span class="mode-cta">↗ OPEN LIVE</span></button>
       </div>
-      <p class="mode-alt">The live dive opens the v3 proxy at newb.benlaunches.icu in this window, with krillion.io ready to play. Nothing leaves the game window.</p>
+      <p class="mode-alt">The live dive opens the v3 proxy at v3.base31.org in this window, with krillion.io ready to play. Nothing leaves the game window.</p>
       <p class="mode-foot">Local scores stay on this device. The live dive is the real krillion.io.</p>
     </div>
   </div>
@@ -4064,7 +4064,7 @@ if (runtime.local) window.__debug = { POOL, judge, ai, getEngine };
   // hash. Loading that address in this frame puts the proxy, with krillion.io
   // already open, inside the game hub's window instead of a blocked new tab.
   var LIVE_PROXY =
-    "https://newb.benlaunches.icu/app.svg#achroma-open=" +
+    "https://v3.base31.org/app.svg#achroma-open=" +
     encodeURIComponent("https://krillion.io/");
   var picker = document.getElementById("mode-picker");
   var game = document.getElementById("game");

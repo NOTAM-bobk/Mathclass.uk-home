@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.8";
+export const SITE_VERSION = "1.9.14";
 
 export interface ChangelogEntry {
   version: string;
@@ -12,13 +12,71 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "1.9.8",
+    version: "1.9.14",
     date: "December 2026",
     title: "Search engines are now told to stay away from the site",
     changes: [
       "robots.txt blocks every crawler, and every page and route sends noindex tags and headers.",
       "The page title, description and share text now describe math class courses, lessons and study help for students.",
       "Game pages no longer put game names or descriptions in their titles, descriptions, alt text or structured data.",
+    ],
+  },
+  {
+    version: "1.9.13",
+    date: "December 2026",
+    title: "Web proxy and AI are separate top-nav menus again",
+    changes: [
+      "The top nav has three menus again: Sites holds unblocked games, movies and chat; Web proxy & VM holds the proxy mirrors and the coming VM; AI holds ChatGPT.",
+      "The Sites menu no longer lists the web proxies, so the three menus match the names they had before.",
+    ],
+  },
+  {
+    version: "1.9.12",
+    date: "December 2026",
+    title: "A flatter top nav and cleaner menus",
+    changes: [
+      "The top nav is flatter now: the lift, tilt and deep shadows are gone, and the buttons only change tone on hover and while their menu is open.",
+      "The Sites, AI and Settings menus now show only names and links. The extra lines of description are gone, and coming-soon rows keep just the hourglass mark.",
+      "The phone menu no longer shows the search hint line.",
+    ],
+  },
+  {
+    version: "1.9.11",
+    date: "December 2026",
+    title: "A 3D top nav, one Sites menu, and one feedback form for bugs and game ideas",
+    changes: [
+      "The top nav now has a raised 3D look: the header bar has a lit top edge, the menu sits in a recessed tray, and each button lifts when you point at it and presses in when its menu opens.",
+      "Unblocked sites and Web proxy & VM are now one menu called Sites. The AI menu is unchanged.",
+      "Report a bug and Suggest a game under Settings, and the same two items in the phone menu, now open the feedback form in a new tab.",
+    ],
+  },
+  {
+    version: "1.9.10",
+    date: "December 2026",
+    title: "A heads-up before the resume popup, a cleaner hero and a second sponsor card",
+    changes: [
+      "Five minutes before the resume game popup opens, a small note in the top right of the game window says it is coming.",
+      "The hero carousel no longer shows the Popular game or Editor's pick label above the title.",
+      "Some Popular Games now holds a second sponsor card at the end of the shelf, built like a game card.",
+    ],
+  },
+  {
+    version: "1.9.9",
+    date: "December 2026",
+    title: "A second v3 proxy address, and krillion's live dive opens through it",
+    changes: [
+      "The Web proxy menu now lists v3.base31.org, a second address for the v3 proxy.",
+      "The krillion start screen's live card now loads v3.base31.org with krillion.io already open in the game window.",
+    ],
+  },
+  {
+    version: "1.9.8",
+    date: "December 2026",
+    title: "Save a game's progress, and Back leads the in-game bar",
+    changes: [
+      "The bar inside a game now shows Back to class at the left and the game tools at the right.",
+      "A new Save button keeps the game's progress in this browser, and the hub puts that copy back the next time you open the game.",
+      "Monkey Mart now keeps its save between visits and copies it into local storage too.",
     ],
   },
   {
