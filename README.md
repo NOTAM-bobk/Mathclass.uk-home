@@ -106,7 +106,7 @@ To add artwork for a new game, drop a 512px `covers/<game-id>.webp` or run `npm 
 
 ## Environment variables
 
-Only one runtime key is used, and it is not needed to build or browse the catalogue. There are no client-side secrets: the hub Worker owns the D1 database, and all game metadata is committed or deployed with the static files.
+Only one runtime key is used, and it is not needed to build or browse the catalogue. There are no client-side secrets: the hub Worker owns the D1 database for presence, page views, play counts and bug reports; chat messages, claimed names and photos live in Supabase. The Supabase project URL and publishable key are public and committed in `src/lib/hubApi.ts`; the chat Edge Function reads the secret key from Supabase's own function environment, so no browser secret exists.
 
 | Key | Where it goes | Required? | What it does |
 | --- | --- | --- | --- |
@@ -130,7 +130,8 @@ Build scripts also accept optional, build-only variables such as `COVER_SCREENSH
 Only the listed routes count against the Workers request limit. A catalog page needs a few dozen files (covers, chunks, fonts, `catalog.json`), so running the Worker on all of them costs a few dozen requests per visit; with the list above a visit costs one. Keep new static files out of `run_worker_first`, and put `Cache-Control` for them in `_headers`, which Cloudflare applies to asset responses only.
 
 - **Site routes:** answers `/`, `/index.html`, `/games`, `/games/`, `/game/*`, `/settings`, `/bug` and the SPA fallback behind them. All other files, including the games, covers, fonts and chunks, come from the asset store.
-- **Hub proxy:** forwards `/api/hub/*` to the D1-backed hub Worker at `https://polytrack-hub-api.sawyerbobk563.workers.dev`. That separate Worker owns chat, presence, page views, play counts, game clicks, bug reports, newsletter signups, game flags and the temporary checkout tables.
+- **Hub proxy:** forwards `/api/hub/*` to the D1-backed hub Worker at `https://polytrack-hub-api.sawyerbobk563.workers.dev`. That separate Worker owns presence, page views, play counts, game clicks, bug reports, newsletter signups, game flags and the temporary checkout tables.
+- **Chat backend proxy:** forwards `/api/chat/*` to the Supabase `polytrack-chat` Edge Function, and `/api/chat/images/:id` to the public `chat-photos` Storage bucket. This keeps chat on the site's own origin when a school network blocks `supabase.co`.
 - **Site APIs:** handles `/api/submissions`, `/api/gifs`, `/api/media/gifs`, `/api/media/gif` and `/api/media/ftg`. GIPHY and FreeToGame are served here directly, so the Worker does not depend on another deployment's origin.
 - **Game proxies:** forwards `/api/mp/*` to `games.mathpapers.org`, `/api/g/*` to the configured external game hosts, `/api/proxy/*` to the listed CDNs, and `/api/cover` to the screenshot service. Vercel rewrites `/api/mp/*` to the Cloudflare game Worker at `https://polytrack.sawyerbobk563.workers.dev`, so the largest game traffic path does not run a Vercel Function and is cached at the edge.
 - **Unknown APIs:** returns JSON `404` for an unknown `/api/*` path instead of `index.html`, so API clients never receive HTML.
@@ -139,6 +140,7 @@ Only the listed routes count against the Workers request limit. A catalog page n
 | Route | Served by |
 | --- | --- |
 | `/api/hub/*` | the D1 hub Worker (`polytrack-hub-api`) |
+| `/api/chat/*`, `/api/chat/images/:id` | Supabase `polytrack-chat` Edge Function and `chat-photos` Storage |
 | `/api/gifs`, `/api/media/gifs` | `worker-api.js` calls GIPHY directly |
 | `/api/media/gif` | `worker-api.js` proxies a GIPHY image so blocked media hosts still load |
 | `/api/media/ftg` | `worker-api.js` returns a sandboxed FreeToGame page |
@@ -151,7 +153,9 @@ npx wrangler deploy
 npx wrangler secret put GIPHY_API_KEY   # optional override
 ```
 
-The hub Worker source is `cf/polytrack-hub-worker.js` and its D1 binding manifest is `cf/polytrack-hub.manifest.json`. The browser calls the hardcoded hub URL directly for chat, presence, play counts, game clicks and bug reports, with `/api/hub` as a fallback. The hub source allows every origin; redeploy that Worker after changing it so direct calls work on a custom domain.
+The hub Worker source is `cf/polytrack-hub-worker.js` and its D1 binding manifest is `cf/polytrack-hub.manifest.json`. The browser calls the hardcoded hub URL directly for presence, play counts, game clicks and bug reports, with `/api/hub` as a fallback. The hub source allows every origin; redeploy that Worker after changing it so direct calls work on a custom domain.
+
+The chat backend source is `supabase/functions/polytrack-chat/index.ts`, with its schema in `supabase/migrations/20261215210000_polytrack_chat.sql`. It runs in Supabase project `efhwczxmqkhceamczhtx` (`polytrack-chat`, JWT verification off) on four RLS-protected tables (`chat_messages`, `chat_usernames`, `chat_images`, `chat_rate_limits`) and the public `chat-photos` Storage bucket. Messages and photos have no expiry. The browser calls `/api/chat/*` first and falls back to the Edge Function URL on static hosts without a proxy; images fall back to the public Storage URL. The publishable key in `src/lib/hubApi.ts` is public by design and only identifies the project; the secret key stays in Supabase's Edge Function environment. To reconfigure a fork, change the Supabase origin in `src/lib/hubApi.ts`, `worker.js` and `vercel.json`, apply the migration, create the `chat-photos` bucket, and deploy the function with `--no-verify-jwt`.
 
 The site no longer has a bot challenge. Turnstile is gone from the browser, the Vercel functions and the Worker; chat sends are limited in the browser with localStorage, bug posts still use the Worker's per-IP limit, and no Turnstile env vars are needed on either host.
 

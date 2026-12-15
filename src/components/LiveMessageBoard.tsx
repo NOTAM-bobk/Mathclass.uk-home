@@ -194,9 +194,9 @@ const CHIP_STYLE: React.CSSProperties = {
 
 const INITIAL_VISIBLE_MESSAGES = 25;
 const OLDER_PAGE_SIZE = 25;
-// Only the newest slice is ever requested: a page big enough to fill the panel
-// on open, then a shorter tail on each poll instead of the whole backlog.
-const FETCH_LIMIT = 30;
+// Only the newest slice is ever requested: the last 100 on open (the same page
+// the old hub sent), then a shorter tail on each poll instead of the backlog.
+const FETCH_LIMIT = 100;
 const POLL_LIMIT = 15;
 // Three minutes is plenty for a chat panel: a sent message paints at once and
 // the poll only adds other people's messages, so it can read less often. It

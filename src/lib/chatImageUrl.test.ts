@@ -1,27 +1,31 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { directChatImageUrl, proxiedChatImageUrl } from "./hubApi";
+import { CHAT_SUPABASE_ORIGIN, directChatImageUrl, proxiedChatImageUrl } from "./hubApi";
 
 const WORKER = "https://polytrack-hub-api.sawyerbobk563.workers.dev";
 const ID = "123e4567-e89b-12d3-a456-426614174000";
 
-test("hub photos load through the site's own /api/hub proxy", () => {
-  assert.equal(proxiedChatImageUrl(`/api/chat/images/${ID}`), `/api/hub/chat/images/${ID}`);
+test("Supabase photos load through the site's own /api/chat proxy", () => {
+  assert.equal(proxiedChatImageUrl(`/api/chat/images/${ID}`), `/api/chat/images/${ID}`);
+});
+
+test("Supabase photos fall back to the public Storage URL", () => {
+  assert.equal(
+    directChatImageUrl(`/api/chat/images/${ID}`),
+    `${CHAT_SUPABASE_ORIGIN}/storage/v1/object/public/chat-photos/${ID}`
+  );
+});
+
+test("older hub photos keep the /api/hub photo route and Worker fallback", () => {
   assert.equal(
     proxiedChatImageUrl(`${WORKER}/api/chat/images/${ID}`),
     `/api/hub/chat/images/${ID}`
   );
-  // Messages already normalized by normalizeMessage carry the proxy path, and
-  // must still resolve to the same photo and the Worker fallback.
   assert.equal(proxiedChatImageUrl(`/api/hub/chat/images/${ID}`), `/api/hub/chat/images/${ID}`);
-});
-
-test("the Worker's own URL stays available as the fallback", () => {
   assert.equal(
     directChatImageUrl(`${WORKER}/api/chat/images/${ID}`),
     `${WORKER}/api/chat/images/${ID}`
   );
-  assert.equal(directChatImageUrl(`/api/chat/images/${ID}`), `${WORKER}/api/chat/images/${ID}`);
   assert.equal(directChatImageUrl(`/api/hub/chat/images/${ID}`), `${WORKER}/api/chat/images/${ID}`);
 });
 

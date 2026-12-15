@@ -26,7 +26,7 @@ Live: https://poly2.benlaunches.icu (the mirror this repo deploys to) and https:
 - `games/`: one page per self-hosted game (`games/gunspin.html`, `games/krillion.html`, `games/krunker.html`, `games/minecraft-1-8.html` and so on), with large clients in subfolders.
 - `covers/`: cover art, one set per game id. `covers/meta.json` lists the sizes.
 - `catalog.json`, `offline-packs.json`: generated at build time. Never edit by hand.
-- `worker.js`: the Cloudflare Worker for this site (proxy routes, asset serving). `worker-api.js`: the site APIs it imports. `cf/`: the separate hub chat Worker.
+- `worker.js`: the Cloudflare Worker for this site (proxy routes, asset serving). `worker-api.js`: the site APIs it imports. `cf/`: the separate hub Worker for presence, views, clicks, bugs and checkout. `supabase/`: the chat backend (Edge Function and Postgres migration).
 - `scripts/`: build and audit scripts (`build-client.mjs`, `build-cover-derivatives.mjs`, `check-games.mjs`, `export-offline-packs.mjs`, `run-tests.mjs`).
 - `test/` and `src/lib/*.test.ts`: the tests. `fonts/`: the self-hosted Allo font. `index.html`: the static shell and the ad push code.
 
@@ -68,7 +68,7 @@ The site's own Worker is the only proxy. The routes:
 - `/api/mp/*` fetches game files from `games.mathpapers.org`, with short aliases such as `1v1lol` and `vx`.
 - `/api/g/<site>/*` relays the three external game hosts in `GAME_ORIGINS`.
 - `/api/proxy/{og,ogc,gh,raw,jsd,skc,skb,gs,y8}/*` fetches files from the listed CDNs.
-- `/api/hub/*` goes to the separate chat Worker. `/api/cover` and `/api/version` are small helpers.
+- `/api/hub/*` goes to the separate hub Worker. `/api/chat/*` goes to the Supabase `polytrack-chat` Edge Function, and `/api/chat/images/:id` serves chat photos from Supabase Storage. `/api/cover` and `/api/version` are small helpers.
 
 When you proxy a decoded body, drop `content-encoding` and `content-length`; a browser that trusts them fails to run the file. Reject `..` paths and send cache headers. Do not add a second proxy path when one already exists. The README has the full route table.
 
