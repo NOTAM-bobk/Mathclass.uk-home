@@ -13,6 +13,7 @@ const IMAGE_MAX_BYTES = 500 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const IMAGE_PATH = /^\/(?:api\/)?chat\/images\/([a-zA-Z0-9-]{8,64})$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CURSOR_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
 const OWNER_TOKEN = /^[a-zA-Z0-9-]{16,128}$/;
 
 const CORS_HEADERS: Record<string, string> = {
@@ -207,24 +208,57 @@ function rowToMessage(row: Record<string, unknown>) {
   return message;
 }
 
+// A cursor is the oldest row already seen: its timestamp and id, packed into
+// URL-safe base64. The database function compares both parts so messages with
+// the same timestamp are never skipped or shown twice.
+function encodeCursor(createdAt: unknown, id: unknown): string {
+  return btoa(`${String(createdAt || "")}|${String(id || "")}`)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+function decodeCursor(value: string): { t: string; i: string } | null {
+  if (!value || value.length > 200 || !/^[A-Za-z0-9_-]+$/.test(value)) return null;
+  if (value.length % 4 === 1) return null;
+  try {
+    const pad = value.length % 4 === 2 ? "==" : value.length % 4 === 3 ? "=" : "";
+    const raw = atob(value.replace(/-/g, "+").replace(/_/g, "/") + pad);
+    const split = raw.indexOf("|");
+    if (split < 1) return null;
+    const time = raw.slice(0, split);
+    const id = raw.slice(split + 1);
+    if (!CURSOR_TIME.test(time) || !UUID.test(id) || !Number.isFinite(Date.parse(time))) return null;
+    return { t: time, i: id };
+  } catch {
+    return null;
+  }
+}
+
 async function listMessages(url: URL): Promise<Response> {
   const requested = Number(url.searchParams.get("limit") || 30);
   const limit = Math.min(Math.max(Number.isFinite(requested) ? Math.trunc(requested) : 30, 1), MESSAGE_PAGE_MAX);
-  const params = new URLSearchParams({
-    select: "id,created_at,author,text,image_url",
-    order: "created_at.desc,id.desc",
-    limit: String(limit),
+  const rawBefore = clean(url.searchParams.get("before"), 200);
+  const cursor = rawBefore ? decodeCursor(rawBefore) : null;
+  if (rawBefore && !cursor) return fail("Invalid message cursor.", 400);
+
+  const response = await rest("rpc/chat_messages_before", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      p_limit: limit + 1,
+      p_before_at: cursor?.t ?? null,
+      p_before_id: cursor?.i ?? null,
+    }),
   });
-  const before = clean(url.searchParams.get("before"), 64);
-  if (before) {
-    const time = Date.parse(before);
-    if (Number.isFinite(time)) params.set("created_at", `lt.${new Date(time).toISOString()}`);
-  }
-  const response = await rest(`chat_messages?${params.toString()}`);
   if (!response.ok) throw new Error(`message list failed with ${response.status}`);
   const rows = await response.json();
-  const messages = (Array.isArray(rows) ? rows : []).reverse().map(rowToMessage);
-  return json({ ok: true, messages });
+  const descending = (Array.isArray(rows) ? rows : []).slice(0, limit);
+  const hasMore = Array.isArray(rows) && rows.length > limit;
+  const oldest = descending[descending.length - 1];
+  const nextCursor = hasMore && oldest ? encodeCursor(oldest.created_at, oldest.id) : "";
+  const messages = [...descending].reverse().map(rowToMessage);
+  return json({ ok: true, messages, hasMore, nextCursor });
 }
 
 // A message may only point at a photo this chat stored, so nobody can paste an

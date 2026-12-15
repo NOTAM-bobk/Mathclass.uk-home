@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.21";
+export const SITE_VERSION = "1.9.22";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.22",
+    date: "December 2026",
+    title: "All chat history loads, and chat saves only in Supabase",
+    changes: [
+      "The chat now loads older messages as you scroll up or tap Load older messages, so the full saved history can be viewed.",
+      "The old chat database path is retired: messages, names and photos now go only to Supabase, and the old chat routes forward there.",
+      "All 883 old chat messages and 170 photos were copied into Supabase, including any saved after the first move.",
+      "Older chat photos keep loading through the site's chat links, now served from Supabase.",
+    ],
+  },
   {
     version: "1.9.21",
     date: "December 2026",

@@ -163,21 +163,55 @@ export interface GameStats {
   recentClicks?: number;
 }
 
+export interface MessagePage {
+  /** Oldest-to-newest messages in this page. */
+  messages: HubMessage[];
+  /** True when rows older than nextCursor are still saved. */
+  hasMore: boolean;
+  /** Opaque cursor for the next older page; empty when hasMore is false. */
+  nextCursor: string;
+}
+
 // The chat panel's first paint, its poll and the notification feed all read
-// the same rows, so one shared read serves them: a call inside the window
-// reuses the last answer, and two calls at once share one request instead of
-// starting a second. A bigger cached read already holds every row a smaller
-// one needs.
+// the same newest rows, so one shared read serves them: a call inside the
+// window reuses the last answer, and two calls at once share one request
+// instead of starting a second. A bigger cached read already holds every row
+// a smaller one needs. Older history pages skip the cache and go straight to
+// the backend with their cursor.
 const MESSAGE_CACHE_TTL_MS = 20_000;
-let messageCache: { at: number; limit: number; promise: Promise<HubMessage[]> } | null = null;
+let messageCache: { at: number; limit: number; promise: Promise<MessagePage> } | null = null;
 
 /** Drops the cached log so the next read is fresh (after sending a message). */
 export function invalidateMessages(): void {
   messageCache = null;
 }
 
-export async function loadMessages(limit = 50): Promise<HubMessage[]> {
+function parseMessagePage(data: any): MessagePage {
+  return {
+    messages: Array.isArray(data?.messages) ? data.messages.map(normalizeMessage) : [],
+    hasMore: data?.hasMore === true,
+    nextCursor: typeof data?.nextCursor === "string" ? data.nextCursor : "",
+  };
+}
+
+async function requestMessagePage(limit: number, before: string): Promise<MessagePage> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (before) params.set("before", before);
+  const response = await chatRequest(`/messages?${params.toString()}`);
+  if (!response.ok) throw new Error("Message service unavailable");
+  const data = await response.json();
+  return parseMessagePage(data);
+}
+
+/**
+ * Loads one page of chat messages. Without a cursor it reads the newest page;
+ * with nextCursor from the previous page it reads the older messages before it.
+ */
+export async function loadMessagePage(limit = 50, before = ""): Promise<MessagePage> {
   const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 100);
+  const cursor = typeof before === "string" ? before : "";
+  if (cursor) return requestMessagePage(safeLimit, cursor);
+
   const now = Date.now();
   if (
     messageCache &&
@@ -186,18 +220,17 @@ export async function loadMessages(limit = 50): Promise<HubMessage[]> {
   ) {
     return messageCache.promise;
   }
-  const promise = (async () => {
-    const response = await chatRequest(`/messages?limit=${safeLimit}`);
-    if (!response.ok) throw new Error("Message service unavailable");
-    const data = await response.json();
-    return Array.isArray(data.messages) ? data.messages.map(normalizeMessage) : [];
-  })();
+  const promise = requestMessagePage(safeLimit, "");
   messageCache = { at: now, limit: safeLimit, promise };
   // A failed read is not cached, so the next caller retries.
   promise.catch(() => {
     if (messageCache?.promise === promise) messageCache = null;
   });
   return promise;
+}
+
+export async function loadMessages(limit = 50): Promise<HubMessage[]> {
+  return (await loadMessagePage(limit)).messages;
 }
 
 const CHAT_OWNER_KEY = "polytrack_chat_owner";
