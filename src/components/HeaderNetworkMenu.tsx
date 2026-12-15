@@ -16,25 +16,20 @@ import {
 function MenuAction({
   icon,
   label,
-  note,
   onClick,
   href,
 }: {
   icon: React.ReactNode;
   label: string;
-  note: string;
   onClick?: () => void;
   href?: string;
 }) {
   const className =
-    "flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/[0.07] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white";
+    "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white/[0.07] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white";
   const body = (
     <>
-      <span className="mt-0.5 shrink-0 text-zinc-400">{icon}</span>
-      <span className="min-w-0">
-        <span className="block text-xs font-medium text-zinc-100">{label}</span>
-        <span className="mt-0.5 block text-[11px] leading-snug text-zinc-500">{note}</span>
-      </span>
+      <span className="shrink-0 text-zinc-400">{icon}</span>
+      <span className="min-w-0 text-xs font-medium text-zinc-100">{label}</span>
     </>
   );
   if (href) {
@@ -66,9 +61,8 @@ function SiteBlock({ site }: { site: NetworkSite }) {
 
   return (
     <div className="px-2 py-2 [&+&]:border-t [&+&]:border-white/[0.06]">
-      <div className="min-w-0 pb-1.5">
+      <div className="min-w-0 pb-1">
         <span className="block text-xs font-semibold text-zinc-100">{site.label}</span>
-        <span className="mt-0.5 block text-[11px] leading-snug text-zinc-500">{site.blurb}</span>
       </div>
       <ul className="grid gap-0.5">
         {links.map((link) => (
@@ -135,10 +129,7 @@ export function HeaderNetworkMenu({
                 </span>
               </NavigationMenuTrigger>
               <NavigationMenuContent>
-                <div className="max-h-[min(70vh,calc(100dvh-7rem))] w-[21rem] max-w-[calc(100vw-2.5rem)] overflow-y-auto overscroll-contain">
-                  <p className="px-2 pb-1 pt-1.5 text-[11px] leading-snug text-zinc-500">
-                    {group.blurb}
-                  </p>
+                <div className="max-h-[min(70vh,calc(100dvh-7rem))] w-[21rem] max-w-[calc(100vw-2.5rem)] overflow-y-auto overscroll-contain py-1">
                   {sites.map((site) => (
                     <SiteBlock key={site.id} site={site} />
                   ))}
@@ -149,7 +140,7 @@ export function HeaderNetworkMenu({
                     >
                       <span>{entry.label}</span>
                       <span className="flex shrink-0 items-center gap-1">
-                        {entry.note}
+                        <span className="sr-only">{entry.note}</span>
                         <Hourglass aria-hidden="true" className="h-3 w-3" />
                       </span>
                     </div>
@@ -169,37 +160,32 @@ export function HeaderNetworkMenu({
             <Settings aria-hidden="true" className="h-3.5 w-3.5" />
           </NavigationMenuTrigger>
           <NavigationMenuContent>
-            <div className="w-60">
+            <div className="w-48">
               <MenuAction
                 icon={<Settings aria-hidden="true" className="h-3.5 w-3.5" />}
                 label="Settings"
-                note="Site lock, panic key and more"
                 onClick={() => runAndClose(onOpenSettings)}
               />
               <MenuAction
                 icon={<Share2 aria-hidden="true" className="h-3.5 w-3.5" />}
                 label="Share this page"
-                note="Link, QR code or your device"
                 onClick={() => runAndClose(onShare)}
               />
               <MenuAction
                 icon={<Bug aria-hidden="true" className="h-3.5 w-3.5" />}
                 label="Report a bug"
-                note="Opens the feedback form in a new tab"
                 href={BUG_REPORT_FORM_URL}
                 onClick={() => setOpenValue(null)}
               />
               <MenuAction
                 icon={<Lightbulb aria-hidden="true" className="h-3.5 w-3.5" />}
                 label="Suggest a game"
-                note="Share a game idea in the feedback form"
                 href={BUG_REPORT_FORM_URL}
                 onClick={() => setOpenValue(null)}
               />
               <MenuAction
                 icon={<Github aria-hidden="true" className="h-3.5 w-3.5" />}
                 label="GitHub"
-                note="Open the code repository"
                 href="https://github.com/Mathclass-network/math_class-games"
                 onClick={() => setOpenValue(null)}
               />

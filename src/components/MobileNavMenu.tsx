@@ -78,10 +78,6 @@ export function MobileNavMenu({
           </button>
         ) : null}
       </div>
-      <p className="-mt-1 px-1 text-[10px] leading-snug text-zinc-500">
-        Type, then close this menu to see the games.
-      </p>
-
       <div className="flex flex-col">
         <button type="button" onClick={onOpenSettings} className={ROW}>
           <Settings aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
