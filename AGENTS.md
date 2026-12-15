@@ -86,7 +86,7 @@ The order is fixed and intentional: hero carousel, Recently played (once there i
 ## Ads and ad-free
 
 - BidVertiser is removed entirely (push loader, verification comments, `/api/bidvertiser`, and the push import in `sw.js`). Do not add it back.
-- `src/components/CatalogAdSlot.tsx` shows the filled banner as a bottom-left popup on a timer. The first popup waits 15 seconds, then a gap of 5 minutes follows each popup. It holds two units (300x250 and 160x300) and shows one per popup, taking turns. The banner code runs in the main page, not in an iframe, because the network leaves frame loads empty. It closes itself, takes no room when empty, and a running game hides it.
+- The bottom-left sponsor popup (`CatalogAdSlot`) is removed. It no longer loads or shows. Do not add it back. The header `SponsoredLink` and the in-list `NativeAdCard` stay.
 - Adsterra needs the site referrer to attribute and count a visit. Sponsor smart links open with `rel="noopener"` but never `noreferrer`, and `window.open` must not pass `noreferrer` either.
 - `src/components/NativeAdCard.tsx` is the network's native banner, shown as one game-style card. It appears after six cards and again at the end of Some Popular Games (later cards use `framed`), and after six cards in the All games grid. The first card renders the network's container id in the page; every later card uses `framed` so the id appears once per document. An empty card removes itself after 10 seconds, and an ad free hour leaves it out. Style it in `index.html` under `.native-ad-card__slot`.
 - Game clicks do not open a sponsor smart link or popunder. The in-game launcher has no timed "Resume to game" popup. Do not add either back.

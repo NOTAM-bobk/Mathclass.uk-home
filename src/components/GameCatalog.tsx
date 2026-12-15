@@ -19,7 +19,6 @@ import { loadGameCardLayout, onGameCardLayoutChange, type GameCardLayout } from 
 import { loadGameOfTheDayId, onGameOfTheDayChange } from "@/lib/gameOfTheDay";
 import { GameCoverArt } from "./GameCoverArt";
 import { SponsoredLink } from "./SponsoredLink";
-import { CatalogAdSlot } from "./CatalogAdSlot";
 import { NativeAdCard } from "./NativeAdCard";
 import { useAdFreeActive } from "@/lib/adFree";
 import { RANDOM_GAME_EVENT } from "./RandomGameButton";
@@ -3358,10 +3357,6 @@ export function GameCatalog({
           }`}
         />
       </div>
-
-      {/* The sponsor banner pops up now and then at the bottom left of the
-          screen, outside the catalog. The ad free hour leaves it out. */}
-      {!adFree && typeof document !== "undefined" && createPortal(<CatalogAdSlot />, document.body)}
 
       {/* Minecraft 1.8 asks first how to play. The in-page launcher is the way
           in for now; the new-tab copy is not ready, so its card stays closed. */}
