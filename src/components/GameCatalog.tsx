@@ -21,8 +21,7 @@ import { GameCoverArt } from "./GameCoverArt";
 import { SponsoredLink } from "./SponsoredLink";
 import { CatalogAdSlot } from "./CatalogAdSlot";
 import { NativeAdCard } from "./NativeAdCard";
-import { consumeSponsorOfferClick, showGameClickAd, showResumeAd } from "@/lib/sponsorAd";
-import { isAdFreeActive, useAdFreeActive } from "@/lib/adFree";
+import { useAdFreeActive } from "@/lib/adFree";
 import { RANDOM_GAME_EVENT } from "./RandomGameButton";
 import { useDialogFocus } from "@/lib/dialogFocus";
 import { keepGameKeyboardOpen } from "@/lib/gameKeyboard";
@@ -1884,10 +1883,6 @@ export function GameCatalog({
   // The launcher fades out before it unmounts, so leaving a game does not snap.
   const [launcherClosing, setLauncherClosing] = React.useState(false);
   const launcherCloseTimerRef = React.useRef<number | null>(null);
-  // In-game "resume to game" popup: shows every 20 minutes while a game runs.
-  const [resumePopupOpen, setResumePopupOpen] = React.useState(false);
-  // A small corner note that arrives 5 minutes before that popup opens.
-  const [resumeSoonOpen, setResumeSoonOpen] = React.useState(false);
   // When the page was hidden, for the freeze recovery below.
   const hiddenSinceRef = React.useRef(0);
   // While a game fills the screen, the catalog behind it (thousands of cards,
@@ -1945,44 +1940,11 @@ export function GameCatalog({
     };
   }, [launcherGame]);
 
-  const resumeTimerRef = React.useRef<number | null>(null);
-  const resumeSoonTimerRef = React.useRef<number | null>(null);
   React.useEffect(() => {
     return () => {
       if (launcherCloseTimerRef.current) window.clearTimeout(launcherCloseTimerRef.current);
-      if (resumeTimerRef.current) window.clearTimeout(resumeTimerRef.current);
-      if (resumeSoonTimerRef.current) window.clearTimeout(resumeSoonTimerRef.current);
     };
   }, []);
-
-  const clearResumeTimer = React.useCallback(() => {
-    if (resumeTimerRef.current) {
-      window.clearTimeout(resumeTimerRef.current);
-      resumeTimerRef.current = null;
-    }
-    if (resumeSoonTimerRef.current) {
-      window.clearTimeout(resumeSoonTimerRef.current);
-      resumeSoonTimerRef.current = null;
-    }
-    setResumeSoonOpen(false);
-  }, []);
-
-  const scheduleResumePopup = React.useCallback(() => {
-    clearResumeTimer();
-    // The Go ad free hour turns the in-game resume popup off too.
-    if (isAdFreeActive()) return;
-    const delay = 20 * 60 * 1000;
-    // The corner note arrives 5 minutes before the popup.
-    resumeSoonTimerRef.current = window.setTimeout(() => {
-      if (isAdFreeActive()) return;
-      setResumeSoonOpen(true);
-    }, delay - 5 * 60 * 1000);
-    resumeTimerRef.current = window.setTimeout(() => {
-      if (isAdFreeActive()) return;
-      setResumeSoonOpen(false);
-      setResumePopupOpen(true);
-    }, delay);
-  }, [clearResumeTimer]);
   const launcherPanelRef = React.useRef<HTMLDivElement>(null);
   const launcherBackRef = React.useRef<HTMLButtonElement>(null);
   const [popularGameIds, setPopularGameIds] = React.useState<Set<string>>(() => new Set());
@@ -2353,8 +2315,6 @@ export function GameCatalog({
   );
 
   const dismissLauncher = React.useCallback(() => {
-    setResumePopupOpen(false);
-    clearResumeTimer();
     if (launcherNoticeTimerRef.current) {
       window.clearTimeout(launcherNoticeTimerRef.current);
       launcherNoticeTimerRef.current = null;
@@ -2370,27 +2330,7 @@ export function GameCatalog({
     }, 180);
   }, []);
 
-  // Schedule the in-game "resume to game" popup every 20 minutes. The
-  // ad-free flag is a dependency so the popup comes back after the hour ends.
   const adFree = useAdFreeActive();
-  React.useEffect(() => {
-    setResumePopupOpen(false);
-    clearResumeTimer();
-    if (!launcherGame || !launcherLoaded) return;
-    scheduleResumePopup();
-    return () => clearResumeTimer();
-  }, [launcherGame, launcherLoaded, launcherNonce, adFree, clearResumeTimer, scheduleResumePopup]);
-
-  const dismissResumePopup = React.useCallback(() => {
-    setResumePopupOpen(false);
-    if (launcherGame && launcherLoaded) scheduleResumePopup();
-  }, [launcherGame, launcherLoaded, scheduleResumePopup]);
-
-  const resumeToGame = React.useCallback(() => {
-    showResumeAd();
-    setResumePopupOpen(false);
-    if (launcherGame && launcherLoaded) scheduleResumePopup();
-  }, [launcherGame, launcherLoaded, scheduleResumePopup]);
 
   const closeLauncher = React.useCallback(() => {
     finalizePlaySession();
@@ -2442,8 +2382,7 @@ export function GameCatalog({
   };
 
   // Every card click, shuffle and notification launch goes through here. A
-  // playable game opens in the launcher at once. Every second launch also opens
-  // the sponsor's smart link in a new tab.
+  // playable game opens in the launcher at once.
   const launchGame = (game: GameItem, event?: React.MouseEvent) => {
     // A playable game always opens in the launcher, so the anchor never gets
     // the chance to open a tab. Disabled cards keep their plain link.
@@ -2460,18 +2399,15 @@ export function GameCatalog({
       setLaunchChoiceGame(game);
       return true;
     }
-    // The ad-free hour also keeps the sponsor ad closed.
-    if (!isAdFreeActive() && consumeSponsorOfferClick()) showGameClickAd();
     handleGameClick(game);
     openLauncher(game);
     return true;
   };
 
   // "Play here" in the Minecraft choice opens the game exactly like any other
-  // card does, so the play is counted and the sponsor ad still runs.
+  // card does, so the play is counted.
   const startChosenGame = (game: GameItem) => {
     setLaunchChoiceGame(null);
-    if (!isAdFreeActive() && consumeSponsorOfferClick()) showGameClickAd();
     handleGameClick(game);
     openLauncher(game);
   };
@@ -3616,16 +3552,6 @@ export function GameCatalog({
               </div>
 
               <div className="relative min-h-0 flex-1 bg-black">
-                {resumeSoonOpen && !resumePopupOpen && (
-                  <div
-                    role="status"
-                    aria-live="polite"
-                    className="pointer-events-none absolute right-3 top-3 z-30 inline-flex max-w-[min(70%,16rem)] items-center gap-1.5 rounded-full border border-white/10 bg-[#171717]/85 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 shadow-lg backdrop-blur"
-                  >
-                    <Clock3 aria-hidden="true" className="h-3 w-3 shrink-0 text-amber-300" />
-                    <span className="truncate">Resume game popup in 5 min</span>
-                  </div>
-                )}
                 {launcherNotice && (
                   <div
                     role="status"
@@ -3702,35 +3628,6 @@ export function GameCatalog({
                   allow="autoplay; fullscreen; gamepad; clipboard-write; encrypted-media; picture-in-picture"
                   allowFullScreen
                 />
-                {resumePopupOpen && (
-                  <div
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label="Resume to game"
-                    className="absolute inset-0 z-30 flex items-center justify-center bg-black/70 p-4"
-                  >
-                    <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#171717] p-5 text-center shadow-[0_24px_60px_rgba(0,0,0,0.6)]">
-                      <p className="text-base font-semibold text-zinc-100">Resume to game</p>
-                      <p className="mt-1 text-xs text-zinc-400">
-                        Continue playing {launcherGame?.name}.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={resumeToGame}
-                        className="mt-4 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-zinc-100 active:scale-[0.98]"
-                      >
-                        Resume to game
-                      </button>
-                      <button
-                        type="button"
-                        onClick={dismissResumePopup}
-                        className="mt-2 inline-flex w-full cursor-pointer items-center justify-center rounded-full px-4 py-2 text-xs font-medium text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white"
-                      >
-                        Stay here
-                      </button>
-                    </div>
-                  </div>
-                )}
                 {launcherSlow && !launcherLoaded && (
                   <div className="absolute inset-x-3 bottom-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#171717]/95 px-3 py-2 text-[11px] text-zinc-300 shadow-lg">
                     <span>This game is taking a while, or it may not allow embedding.</span>

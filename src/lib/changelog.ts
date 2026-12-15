@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.18";
+export const SITE_VERSION = "1.9.19";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.19",
+    date: "December 2026",
+    title: "No more game click smart link or 20 minute game popup",
+    changes: [
+      "Opening a game no longer opens the sponsor smart link or a popunder in a new tab on every second click.",
+      "The \"Resume to game\" popup no longer opens every 20 minutes while a game runs, and the 5 minute heads-up note is gone too.",
+    ],
+  },
   {
     version: "1.9.18",
     date: "December 2026",

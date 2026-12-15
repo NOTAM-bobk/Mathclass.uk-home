@@ -1,7 +1,7 @@
 import * as React from "react";
 
 // The "Go ad free" reward: two sponsor clicks buy one hour without the
-// sponsored link and without the in-game resume popup. The reward is a
+// hub's sponsor ads. The reward is a
 // timestamp so the hour keeps running through a reload. A browser may claim
 // three hours a day. The claim count lives in localStorage under the local
 // calendar day, so a new day starts with three fresh hours at midnight.

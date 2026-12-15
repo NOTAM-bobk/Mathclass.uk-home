@@ -301,7 +301,7 @@ export function AdFreeButton() {
                     {formView
                       ? "Send the form and get 1 hour ad free."
                       : active
-                        ? `${formatAdFreeLeft(leftMs)} left. No sponsored link and no resume popup while the hour runs.`
+                        ? `${formatAdFreeLeft(leftMs)} left. No sponsor ads while the hour runs.`
                         : `${hoursLeft} of ${AD_FREE_DAILY_LIMIT} free hours left today.`}
                   </p>
                 </div>
@@ -342,8 +342,7 @@ export function AdFreeButton() {
                         You are ad free
                       </p>
                       <p className="mt-1 text-xs leading-relaxed text-emerald-100/80">
-                        The hour ends at midnight at the latest. The sponsored link and the resume
-                        popup stay off until then.
+                        The hour ends at midnight at the latest. Sponsor ads stay off until then.
                       </p>
                       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
                         <div
