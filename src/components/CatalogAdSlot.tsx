@@ -14,8 +14,9 @@ import { SPONSOR_OFFER_URL } from "@/lib/sponsorAd";
 // into a "Play now" card that links to the smart link, so the space is never
 // wasted.
 //
-// The banner runs in its own frame, so the network's code writes its ad where
-// it is shown and the ad loads in place.
+// The network's code runs in this page, not in a frame. Its banner script
+// checks whether it sits inside a frame and leaves the frame empty, so the
+// script is injected into the popup's box in the main document.
 interface BannerUnit {
   key: string;
   width: number;
@@ -29,13 +30,7 @@ const BANNER_UNITS: BannerUnit[] = [
   { key: "51bb30230436c0258a9d66322ff6aeef", width: 160, height: 300 },
 ];
 
-function bannerDoc(unit: BannerUnit): string {
-  return `<!doctype html><html><head><meta charset="utf-8"><base target="_blank">
-<meta name="color-scheme" content="dark"><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;color-scheme:dark}</style></head><body>
-<script>atOptions={'key':'${unit.key}','format':'iframe','height':${unit.height},'width':${unit.width},'params':{}};</script>
-<script data-cfasync="false" src="https://bauval.org/22/${unit.key}"></script>
-</body></html>`;
-}
+const BANNER_SCRIPT = "https://bauval.org/22/";
 
 // The first popup waits until the visitor has been on the site for a while,
 // so the page opens on the games and not on an ad.
@@ -45,31 +40,27 @@ const SHOW_FOR_MS = 25_000;
 // Gap between one popup going away (or being closed) and the next one. It is
 // long on purpose: the popup is a side note, not a part of every visit.
 const HIDE_FOR_MS = 300_000;
-// How long the network gets to fill the frame before an empty popup goes away.
+// How long the network gets to fill the box before an empty popup swaps in the
+// Play now card.
 const FILL_WAIT_MS = 10_000;
 // Length of the slide in and out.
 const SLIDE_MS = 250;
 
-/** True once the network has put its ad (a frame or an image) in our frame. */
-function bannerFilled(frame: HTMLIFrameElement | null): boolean {
-  try {
-    const doc = frame?.contentDocument;
-    return Boolean(doc?.querySelector("iframe, img, a, ins, div"));
-  } catch {
-    // A frame we cannot read has navigated to the ad itself, so it is filled.
-    return true;
-  }
+/** True once the network has put its ad (a frame or an image) in our box. */
+function bannerFilled(slot: HTMLElement | null): boolean {
+  if (!slot) return false;
+  return Boolean(slot.querySelector("iframe, img, ins, a, svg"));
 }
 
 export function CatalogAdSlot() {
-  const frameRef = React.useRef<HTMLIFrameElement>(null);
+  const slotRef = React.useRef<HTMLDivElement>(null);
   // mounted: the popup is in the page (a fresh ad loads each time).
   // shown: it has slid into view.
   const [mounted, setMounted] = React.useState(false);
   const [shown, setShown] = React.useState(false);
   // The last unit shows first, so the first popup takes the first unit.
   const [unitIndex, setUnitIndex] = React.useState(BANNER_UNITS.length - 1);
-  // The frame came back empty, so the box shows the smart link instead.
+  // The box came back empty, so it shows the smart link instead.
   const [empty, setEmpty] = React.useState(false);
   const timers = React.useRef<number[]>([]);
 
@@ -107,12 +98,38 @@ export function CatalogAdSlot() {
     return clearTimers;
   }, [later, show, clearTimers]);
 
+  // Load the network's banner code into the box in this page. The code reads
+  // its unit key and size from window.atOptions, then draws its own ad frame.
+  React.useEffect(() => {
+    if (!mounted) return;
+    const slot = slotRef.current;
+    if (!slot) return;
+    slot.replaceChildren();
+    (window as typeof window & { atOptions?: Record<string, unknown> }).atOptions = {
+      key: unit.key,
+      format: "iframe",
+      height: unit.height,
+      width: unit.width,
+      params: {},
+    };
+    const script = document.createElement("script");
+    script.async = true;
+    script.setAttribute("data-cfasync", "false");
+    script.src = `${BANNER_SCRIPT}${unit.key}`;
+    script.dataset.adCode = `banner-${unit.key}`;
+    slot.appendChild(script);
+    return () => {
+      script.remove();
+      slot.replaceChildren();
+    };
+  }, [mounted, unit.key, unit.height, unit.width]);
+
   // Each time it pops up: go away after a while, and if the unit is still empty
   // (an ad blocker or an unfilled slot), swap in the Play now card.
   React.useEffect(() => {
     if (!mounted) return;
     const fill = window.setTimeout(() => {
-      if (!bannerFilled(frameRef.current)) setEmpty(true);
+      if (!bannerFilled(slotRef.current)) setEmpty(true);
     }, FILL_WAIT_MS);
     const away = window.setTimeout(hide, SHOW_FOR_MS);
     return () => {
@@ -145,7 +162,7 @@ export function CatalogAdSlot() {
         <a
           href={SPONSOR_OFFER_URL}
           target="_blank"
-          rel="noopener noreferrer nofollow"
+          rel="noopener sponsored nofollow"
           onClick={hide}
           className="flex flex-col items-center justify-center gap-2 px-3 text-center transition-colors hover:bg-white/[0.05]"
           style={{ width: unit.width, height: unit.height }}
@@ -157,25 +174,10 @@ export function CatalogAdSlot() {
           <span className="text-[10px] leading-snug text-zinc-500">Opens in a new tab</span>
         </a>
       ) : (
-        <iframe
-          // A new key remounts the frame, so the next unit loads its own ad.
-          key={unit.key}
-          ref={frameRef}
-          title="Sponsored"
-          srcDoc={bannerDoc(unit)}
-          width={unit.width}
-          height={unit.height}
-          scrolling="no"
-          loading="eager"
-          referrerPolicy="no-referrer-when-downgrade"
-          style={{
-            border: 0,
-            display: "block",
-            width: unit.width,
-            height: unit.height,
-            background: "transparent",
-            colorScheme: "dark",
-          }}
+        <div
+          ref={slotRef}
+          className="sponsor-popup__slot"
+          style={{ width: unit.width, height: unit.height }}
         />
       )}
     </aside>

@@ -35,10 +35,29 @@ export function showResumeAd(): void {
 }
 
 /**
+ * Opens the sponsor link in a new tab.
+ *
+ * The click goes through a real link, so the browser keeps the site referrer.
+ * Adsterra needs that referrer to attribute the visit to this site and count
+ * the impression, so noreferrer stays off. noopener still keeps the new tab
+ * from reaching back into this page.
+ */
+export function openSponsorOffer(): void {
+  if (typeof document === "undefined") return;
+  const link = document.createElement("a");
+  link.href = SPONSOR_OFFER_URL;
+  link.target = "_blank";
+  link.rel = "noopener sponsored nofollow";
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+/**
  * Opens the smart link in a new tab on every second game click. Call it
  * straight from the click handler so the popup blocker sees the user's click.
  */
 export function showGameClickAd(): void {
-  if (typeof window === "undefined") return;
-  window.open(SPONSOR_OFFER_URL, "_blank", "noopener,noreferrer");
+  openSponsorOffer();
 }

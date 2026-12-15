@@ -461,7 +461,7 @@ export function AdFreeButton() {
                               <a
                                 href={AD_FREE_ADULT_OFFER_URL}
                                 target="_blank"
-                                rel="noopener noreferrer sponsored"
+                                rel="noopener sponsored"
                                 aria-disabled={!adultConfirmed || undefined}
                                 tabIndex={adultConfirmed ? 0 : -1}
                                 onClick={(event) => {

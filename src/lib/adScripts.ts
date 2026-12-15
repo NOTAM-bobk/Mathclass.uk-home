@@ -26,10 +26,18 @@ const mounted = new Map<string, HTMLScriptElement>();
 /**
  * Opens a link in a new tab. A popup blocker may refuse it, so the caller
  * learns whether a tab really opened and can try again while the click is
- * still fresh.
+ * still fresh. The referrer is kept: Adsterra attributes the visit to this
+ * site from it and counts no impression without it.
  */
 function openInNewTab(url: string): boolean {
-  const tab = window.open(url, "_blank", "noopener,noreferrer");
+  const tab = window.open(url, "_blank");
+  if (tab) {
+    try {
+      tab.opener = null;
+    } catch {
+      // Some browsers refuse the assignment on a cross-origin handle.
+    }
+  }
   return Boolean(tab);
 }
 
