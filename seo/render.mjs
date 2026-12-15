@@ -1245,7 +1245,21 @@ export function renderGameJsonLd(game) {
     name,
     item: gameUrl(game.id),
   });
+  const pageUrl = gameUrl(game.id);
   const graph = [
+    {
+      "@type": "WebPage",
+      "@id": `${pageUrl}#webpage`,
+      url: pageUrl,
+      name: gameTitle(game),
+      description: gameDescription(game),
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      about: { "@id": `${pageUrl}#game` },
+      mainEntity: { "@id": `${pageUrl}#game` },
+      inLanguage: "en",
+      primaryImageOfPage: { "@type": "ImageObject", url: image },
+      breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
+    },
     {
       "@type": "VideoGame",
       "@id": `${gameUrl(game.id)}#game`,

@@ -113,7 +113,6 @@ async function notFoundResponse(request, env) {
   const headers = new Headers(response.headers);
   headers.set("Content-Type", "text/html; charset=utf-8");
   headers.set("Cache-Control", "no-store");
-  headers.set("X-Robots-Tag", "noindex");
   return new Response(await response.text(), { status: 404, headers });
 }
 
@@ -411,23 +410,9 @@ async function infoPageHtml(request, env, page) {
   return new Response(html, { status: 200, headers });
 }
 
-// /settings and /bug open a dialog over the catalog rather than describing a
-// page of their own, so they stay out of the index.
-const NOINDEX_PATHS = new Set(["/settings", "/settings/", "/bug", "/bug/"]);
-
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-    const response = await routeRequest(request, env, url);
-    // API routes return data and proxied third-party game builds; the dialog
-    // routes are not content pages. None of it should be indexed here.
-    const noindex = url.pathname.startsWith("/api/") || NOINDEX_PATHS.has(url.pathname);
-    if (noindex && response instanceof Response) {
-      const headers = new Headers(response.headers);
-      if (!headers.has("X-Robots-Tag")) headers.set("X-Robots-Tag", "noindex");
-      return new Response(response.body, { status: response.status, headers });
-    }
-    return response;
+    return routeRequest(request, env, new URL(request.url));
   },
 };
 

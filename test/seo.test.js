@@ -130,20 +130,34 @@ test("index.html is open to crawlers", () => {
   assert.match(html, /<!-- Bidvertiser\d+ -->/, "the ad verification comment stays");
 });
 
-test("vercel.json does not de-index the site", () => {
+test("no hosting config or source sends a noindex signal", () => {
   const config = JSON.parse(read("vercel.json"));
-  // These routes are data or dialogs, never content pages.
-  const appOnly = new Set(["/api/(.*)", "/settings", "/settings/", "/bug"]);
   for (const entry of config.headers || []) {
-    if (appOnly.has(entry.source)) continue;
     for (const header of entry.headers || []) {
       if (header.key.toLowerCase() === "x-robots-tag") {
-        assert.doesNotMatch(String(header.value), /noindex/i, `noindex on ${entry.source}`);
+        assert.doesNotMatch(
+          String(header.value),
+          /noindex/i,
+          `noindex header on ${entry.source}`,
+        );
       }
     }
   }
-  const apiRule = (config.headers || []).find((entry) => entry.source === "/api/(.*)");
-  assert.ok(apiRule, "API routes still need their own noindex rule");
+  for (const file of ["worker.js", "netlify.toml", "render.yaml", "_headers", "404.html"]) {
+    assert.doesNotMatch(read(file), /noindex/i, `${file} still carries a noindex signal`);
+  }
+  assert.doesNotMatch(
+    read("scripts/build-seo.mjs"),
+    /content=["']noindex/i,
+    "the build still writes noindex",
+  );
+  for (const game of selfHostedGames) {
+    assert.doesNotMatch(
+      read(game.url.slice(1)),
+      /noindex/i,
+      `${game.url} still carries a noindex tag`,
+    );
+  }
 });
 
 test("robots.txt welcomes search and AI crawlers", () => {
@@ -160,8 +174,10 @@ test("robots.txt welcomes search and AI crawlers", () => {
   }
 });
 
-test("the 404 page stays out of the index", () => {
-  assert.match(read("404.html"), /<meta name="robots" content="noindex, follow">/);
+test("the 404 page is crawlable and has an index, follow robots tag", () => {
+  const html = read("404.html");
+  assert.doesNotMatch(html, /noindex/i);
+  assert.match(html, /<meta name="robots" content="index, follow/);
 });
 
 test("sitemap.xml lists the home page, every genre and every indexable game", () => {
@@ -269,14 +285,6 @@ test("self-hosted game pages carry their own canonical and description", () => {
       /<meta[^>]+name=["']?(?:googlebot|bingbot)["']?[^>]*noindex/i,
       `${game.url} blocks a specific crawler`,
     );
-    if (game.disabled) {
-      assert.match(
-        page,
-        /<meta name="robots" content="noindex, follow">/,
-        `${game.url} is a coming-soon page and must stay out of the index`,
-      );
-      continue;
-    }
     checked += 1;
     assert.match(
       page,
@@ -295,6 +303,11 @@ test("self-hosted game pages carry their own canonical and description", () => {
       page,
       /<meta[^>]+name="robots"[^>]*noindex/i,
       `${game.url} is de-indexed`,
+    );
+    assert.match(
+      page,
+      /<meta name="robots" content="index, follow/,
+      `${game.url} should carry an index, follow robots tag`,
     );
   }
   assert.ok(checked >= 20, `expected the self-hosted builds to be patched, checked ${checked}`);
@@ -352,6 +365,7 @@ test("a game document is a real landing page", () => {
   );
   assert.equal(canonicalOf(output), gameUrl(game.id));
   assert.match(output, /"@type":"VideoGame"/);
+  assert.match(output, /"@type":"WebPage"/);
   assert.match(output, /"@type":"BreadcrumbList"/);
   assert.match(output, /"@type":"Organization"/);
   assert.match(output, /"@type":"WebSite"/);

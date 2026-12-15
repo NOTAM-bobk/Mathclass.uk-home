@@ -184,19 +184,15 @@ for (const game of catalog) {
     /noindex/i.test(tag) ? "" : tag,
   );
 
-  // A "coming soon" game is reachable but not playable, so it is kept out of
-  // the index instead of competing with the real game pages.
-  const meta = game.disabled
-    ? '<meta name="robots" content="noindex, follow">'
-    : renderStaticGameMeta(game);
+  // Every game build is indexable: no page in the repository carries a
+  // noindex tag, and the meta block below is the single robots tag it gets.
+  const meta = renderStaticGameMeta(game);
 
-  if (!game.disabled) {
-    const title = gameTitle(game);
-    if (/<title[^>]*>[\s\S]*?<\/title>/i.test(page)) {
-      page = page.replace(/<title[^>]*>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`);
-    } else {
-      page = page.replace(/<head([^>]*)>/i, (match) => `${match}\n  <title>${escapeHtml(title)}</title>`);
-    }
+  const title = gameTitle(game);
+  if (/<title[^>]*>[\s\S]*?<\/title>/i.test(page)) {
+    page = page.replace(/<title[^>]*>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`);
+  } else {
+    page = page.replace(/<head([^>]*)>/i, (match) => `${match}\n  <title>${escapeHtml(title)}</title>`);
   }
 
   const block = replaceMarked(page, GAME_META_START, GAME_META_END, meta);

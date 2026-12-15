@@ -107,6 +107,7 @@ test("a game page is a real landing page", async () => {
   assert.equal(canonicalOf(body), `${ORIGIN}/game/game-2048`);
   assert.match(body, /<h1>2048 Puzzle<\/h1>/);
   assert.match(body, /"@type":"VideoGame"/);
+  assert.match(body, /"@type":"WebPage"/);
   assert.match(body, /"@type":"WebSite"/);
   assert.match(body, /"@type":"Organization"/);
   assert.match(body, /id="seo-site-jsonld"/);
@@ -163,7 +164,7 @@ test("an unknown genre is a real 404", async () => {
   for (const pathname of ["/genre/not-a-genre", "/genre", "/genre/"]) {
     const response = await fetchPath(pathname);
     assert.equal(response.status, 404, `${pathname} should be a 404`);
-    assert.equal(response.headers.get("x-robots-tag"), "noindex", `${pathname} crawler signal`);
+    assert.equal(response.headers.get("x-robots-tag"), null, `${pathname} crawler signal`);
     assert.match(await response.text(), /Page Not Found/);
   }
 });
@@ -175,10 +176,10 @@ test("?c= filtering still serves the app on the catalog", async () => {
   assert.equal(canonicalOf(body), `${ORIGIN}/`);
 });
 
-test("an unknown game is a real 404 that keeps its crawler signal", async () => {
+test("an unknown game is a real 404 with no noindex header", async () => {
   const response = await fetchPath("/game/not-a-real-game");
   assert.equal(response.status, 404);
-  assert.equal(response.headers.get("x-robots-tag"), "noindex");
+  assert.equal(response.headers.get("x-robots-tag"), null);
   const body = await response.text();
   assert.match(body, /Page Not Found/);
 });
@@ -191,7 +192,7 @@ test("/game without an id is not a homepage duplicate", async () => {
 test("unknown paths are 404s, not soft copies of the homepage", async () => {
   const response = await fetchPath("/asdf");
   assert.equal(response.status, 404);
-  assert.equal(response.headers.get("x-robots-tag"), "noindex");
+  assert.equal(response.headers.get("x-robots-tag"), null);
   const body = await response.text();
   assert.match(body, /Page Not Found/);
   assert.doesNotMatch(body, /id="seo-prerender"/);
@@ -204,12 +205,12 @@ test("the app's own routes still render", async () => {
   }
 });
 
-test("dialog and API routes stay out of the index", async () => {
+test("dialog and API routes send no noindex header", async () => {
   const settings = await fetchPath("/settings");
-  assert.equal(settings.headers.get("x-robots-tag"), "noindex");
+  assert.equal(settings.headers.get("x-robots-tag"), null);
   const api = await fetchPath("/api/not-a-route");
   assert.equal(api.status, 404);
-  assert.equal(api.headers.get("x-robots-tag"), "noindex");
+  assert.equal(api.headers.get("x-robots-tag"), null);
 });
 
 test("sitemap and llms.txt are served from the repository", async () => {
