@@ -33,7 +33,7 @@ Live: https://poly2.benlaunches.icu (the mirror this repo deploys to) and https:
 ## Build and check
 
 - `npm run build`: CSS, catalog, offline packs, client bundle.
-- `npm test`: the test suite, 44 tests now. The runner needs no framework: esbuild compiles each `*.test.ts`/`*.test.js` file and `node --test` runs it.
+- `npm test`: the test suite, 48 tests now. The runner needs no framework: esbuild compiles each `*.test.ts`/`*.test.js` file and `node --test` runs it.
 - `npm run build:cover-meta`: regenerate the 128/256 cover derivatives and `covers/meta.json`. Needs `sharp`.
 - `npm run check:games`: scans every game page for 404s, errors, blank pages and off-site redirects, then writes `src/lib/autoHiddenGames.ts` and a report. It scans the live site by default.
 
