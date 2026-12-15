@@ -452,6 +452,10 @@
       "destination": "/privacy/index.html"
     },
     {
+      "source": "/terms",
+      "destination": "/terms/index.html"
+    },
+    {
       "source": "/compatibility",
       "destination": "/compatibility/index.html"
     },

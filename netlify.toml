@@ -35,6 +35,11 @@
   status = 200
 
 [[redirects]]
+  from = "/terms"
+  to = "/terms/index.html"
+  status = 200
+
+[[redirects]]
   from = "/compatibility"
   to = "/compatibility/index.html"
   status = 200

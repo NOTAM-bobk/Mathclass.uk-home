@@ -402,6 +402,7 @@ export const INFO_PAGES = [
     h1: "About mathclass.uk",
     lede: "mathclass.uk is a free browser game hub. This page says who makes it, how the catalog is built, and how the site pays for itself.",
     updated: "15 December 2026",
+    updatedIso: "2026-12-15",
     intro: [
       "Every game opens in the page you are already on. You do not make an account, and you do not install anything on a Chromebook or a shared laptop.",
       "The site is built for the short break between lessons: search a name, open a genre, or hit shuffle and play for a few minutes.",
@@ -465,6 +466,7 @@ export const INFO_PAGES = [
     h1: "Privacy and ads policy",
     lede: "This page explains what the site keeps on your device, what reaches our servers, and what you can do about it.",
     updated: "15 December 2026",
+    updatedIso: "2026-12-15",
     intro: [
       "The site needs no account. It does not ask for a name, an email address or a school login.",
       "Some data still exists: your browser stores your settings, and the site counts page views and game launches. This page lists all of it.",
@@ -520,6 +522,7 @@ export const INFO_PAGES = [
         paragraphs: [
           "The site shows ads from third-party networks, including Bidvertiser and Monetag. These networks can use cookies, local storage and device identifiers to choose and measure ads.",
           "We do not receive your name, email address or account details from them. We receive aggregate reports, such as impressions and clicks.",
+          "The site publishes an <a href=\"/ads.txt\">ads.txt</a> file. It lists the seller accounts that may sell ad space on this domain, so ad systems can check who is allowed to sell.",
           "You can limit ad tracking in your browser or device settings, or block third-party cookies. An ad blocker can stop some games from loading.",
           "A sponsor link opens another site. That site's policy applies once it loads.",
         ],
@@ -551,6 +554,13 @@ export const INFO_PAGES = [
         ],
       },
       {
+        heading: "Who is responsible",
+        paragraphs: [
+          "The operator of mathclass.uk is responsible for the data described on this page.",
+          "There is no account to delete. To ask for a chat message or a bug report to be removed, or to ask a privacy question, use the report form and write privacy in the message.",
+        ],
+      },
+      {
         heading: "Changes to this page",
         paragraphs: [
           "This page is reviewed when the site changes how it handles data. The date at the top shows the last review.",
@@ -560,16 +570,109 @@ export const INFO_PAGES = [
     ],
   },
   {
+    slug: "terms",
+    label: "Terms",
+    schemaType: "WebPage",
+    title: "Terms, Content Disclaimer and Takedown | mathclass.uk",
+    description:
+      "The rules for using mathclass.uk: the content disclaimer, copyright and takedown, ads, and the limits of what this site promises.",
+    eyebrow: "Terms · disclaimer · copyright",
+    h1: "Terms, content disclaimer and takedown",
+    lede: "These are the rules for using mathclass.uk. They cover the content disclaimer, copyright, ads and the limits of what the site promises.",
+    updated: "15 December 2026",
+    updatedIso: "2026-12-15",
+    intro: [],
+    sections: [
+      {
+        heading: "Using the site",
+        paragraphs: [
+          "mathclass.uk is free to use for personal play. You do not need an account, and you do not pay for anything on the site.",
+          "Do not attack, overload or scrape the site. Do not try to get around a rate limit, a block or a school network policy. School rules still apply when you use the site at school.",
+          "If you open a game from another publisher, that publisher's own terms apply to the game.",
+        ],
+      },
+      {
+        heading: "Content disclaimer",
+        paragraphs: [
+          "The games come from third-party publishers and public game feeds. Listing a game is not a promise that it works, that it is complete, or that it suits every age group.",
+          "Game descriptions and tags are short summaries. They can be out of date or wrong. A game can change, break or go offline at any time.",
+          "The site does not control what happens inside a game. A teacher, a parent or the visitor should decide whether a game is suitable.",
+          "Ads and sponsor links are separate from the game content. Ad networks choose them, not the people who write the catalog.",
+        ],
+      },
+      {
+        heading: "Third-party games and trademarks",
+        paragraphs: [
+          "Game names, artwork, code and characters belong to their owners. They are used here to identify a game and to link to it or embed it.",
+          "Minecraft, Roblox, BitLife, Retro Bowl and the other titles named on this site are trademarks of their owners. mathclass.uk is not affiliated with them and is not endorsed by them.",
+          "If you own a game and want it listed, changed or removed, use the report form. The same form takes a request from a publisher or a legal representative.",
+        ],
+      },
+      {
+        heading: "Copyright and takedown",
+        paragraphs: [
+          "If you hold the rights to a game or an image on this site and you did not give permission, send a takedown request through the report form. Say which page and which file, and say what you own.",
+          "A clear request is acted on quickly. A listing hosted here is removed. A game that only loads from another publisher's server is removed from this site's catalog, and the publisher's own copy stays outside this site's control.",
+          "Do not send a request for a game you do not own. False claims waste time and can be unlawful.",
+        ],
+      },
+      {
+        heading: "Ads and sponsor links",
+        paragraphs: [
+          "Ads pay for the servers, the game hosting and the domain. The site does not sell or endorse the products in them.",
+          "A sponsor link is labelled as sponsored. It opens another site, and that site's terms and privacy policy apply once it loads.",
+          "If an ad is broken, misleading or not suitable for a school audience, report it with the page address.",
+        ],
+      },
+      {
+        heading: "Open source and licence",
+        paragraphs: [
+          "The site's own code is published under the MIT license in its <a href=\"https://github.com/NOTAM-bobk/Mathclass.uk-home\">GitHub repository</a>.",
+          "That license covers the site's code only. It does not cover third-party games, game artwork, trademarks or the text of an embedded game.",
+        ],
+      },
+      {
+        heading: "No warranty",
+        paragraphs: [
+          "The site is provided as it is. There is no promise that it stays online, that it is free of errors, or that every game loads on every device.",
+          "Use the site at your own risk. Keep your own copy of anything you need.",
+        ],
+      },
+      {
+        heading: "Limit of liability",
+        paragraphs: [
+          "To the extent the law allows, the site operator is not liable for a loss caused by using the site, by a game that does not work, or by a third-party site a link opens.",
+          "Nothing in these terms limits a right you have under the consumer law of the country where you live.",
+        ],
+      },
+      {
+        heading: "Children and school use",
+        paragraphs: [
+          "The site asks for no personal details and has no sign-up.",
+          "If you are younger than the age your country treats as a child, use the site with the permission of a parent, a guardian or a teacher.",
+        ],
+      },
+      {
+        heading: "Changes and contact",
+        paragraphs: [
+          "These terms can change when the site changes. The date at the top of the page shows the last review. A material change is noted in the change log.",
+          "Questions about these terms, copyright or a takedown go through the <a href=\"/bug\">report form</a>. The <a href=\"/privacy\">privacy and ads policy</a> explains what data the site uses.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "compatibility",
     label: "Device guide",
     schemaType: "WebPage",
-    title: "Device and Browser Guide | mathclass.uk",
+    title: "Chromebook, Phone and Laptop Game Guide | mathclass.uk",
     description:
       "Which devices play mathclass.uk games: Chromebook, Windows and Mac laptop, iPad, Android and iPhone. Plus school filter, keyboard and offline tips.",
     eyebrow: "Chromebook · laptop · tablet · phone",
     h1: "Device and browser guide",
     lede: "Most games here run in any modern browser. The device matters for the controls and for how heavy a game is. This guide lists what works where, and what to try when a game will not start.",
     updated: "15 December 2026",
+    updatedIso: "2026-12-15",
     intro: [],
     sections: [
       {
@@ -681,13 +784,14 @@ export const INFO_PAGES = [
     slug: "alternatives",
     label: "Compare sites",
     schemaType: "CollectionPage",
-    title: "mathclass.uk vs Other Unblocked Game Sites",
+    title: "Unblocked Games Alternatives – Compare Sites | mathclass.uk",
     description:
       "How mathclass.uk compares with Poki, CrazyGames, Coolmath Games and classic unblocked lists on accounts, installs, ads and school fit.",
     eyebrow: "Comparison · honest limits · school fit",
     h1: "How other unblocked game sites compare",
     lede: "This page compares this hub with the sites people usually name when they search for unblocked games. Other sites change often, so check them before you rely on one.",
     updated: "15 December 2026",
+    updatedIso: "2026-12-15",
     intro: [],
     sections: [
       {
@@ -1000,6 +1104,14 @@ function organizationNode() {
     alternateName: [SITE_ALTERNATE_NAME, "Math Class Games"],
     url: `${SITE_URL}/`,
     logo: { "@type": "ImageObject", url: SITE_LOGO, width: 512, height: 512 },
+    // The public repository is the one profile this publisher controls, so it
+    // is the identity link a search engine can follow.
+    sameAs: ["https://github.com/NOTAM-bobk/Mathclass.uk-home"],
+    // The about page states who runs the site and how it is funded, and it
+    // carries the corrections process. Naming it here tells a search engine
+    // where the publisher's own standards live.
+    publishingPrinciples: `${SITE_URL}/about`,
+    correctionsPolicy: `${SITE_URL}/about`,
   };
 }
 
@@ -1086,6 +1198,15 @@ export function renderGenreJsonLd(genre, games = []) {
         width: OG_IMAGE_WIDTH,
         height: OG_IMAGE_HEIGHT,
       },
+      breadcrumb: { "@id": `${url}#breadcrumb` },
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": `${url}#breadcrumb`,
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Unblocked games", item: `${SITE_URL}/` },
+        { "@type": "ListItem", position: 2, name: `${entry.label} games`, item: url },
+      ],
     },
   ];
   if (listed.length) {
@@ -1322,6 +1443,15 @@ function infoSection(section) {
         </section>`;
 }
 
+function infoGenreNav() {
+  return `<nav class="pager" aria-label="Browse games by genre">
+          <h2>Browse games by genre</h2>
+          <ul class="chips">${GENRES.map(
+            (genre) => `<li><a href="${genrePath(genre.slug)}">${escapeHtml(genre.label)} games</a></li>`,
+          ).join("")}</ul>
+        </nav>`;
+}
+
 function infoPager(page) {
   const items = [
     `<li><a href="/">All unblocked games</a></li>`,
@@ -1402,6 +1532,7 @@ export function renderInfoPageJsonLd(page) {
         isPartOf: { "@id": `${SITE_URL}/#website` },
         about: { "@type": "Thing", name: `${SITE_NAME} — unblocked games at school` },
         inLanguage: "en",
+        dateModified: page.updatedIso || undefined,
         primaryImageOfPage: {
           "@type": "ImageObject",
           url: OG_IMAGE,
@@ -1444,6 +1575,9 @@ export function renderInfoPageHead(page) {
 export function renderInfoPageHtml(page) {
   const intro = (page.intro || []).map((paragraph) => `<p>${paragraph}</p>`).join("\n        ");
   const sections = (page.sections || []).map(infoSection).join("\n        ");
+  // The comparison page links the genres in its own body; every other info
+  // page gets the same crawlable links in its footer.
+  const hasGenreSection = (page.sections || []).some((section) => section.genres);
   const footerLinks = INFO_PAGES.map(
     (other) => `<a href="${infoPagePath(other.slug)}">${escapeHtml(other.label)}</a>`,
   ).join("\n            ");
@@ -1459,6 +1593,7 @@ export function renderInfoPageHtml(page) {
     <link rel="icon" href="/favicon.ico" sizes="48x48">
     <link rel="icon" href="/images/favicon-32.png" sizes="32x32" type="image/png">
     <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.json">
     <link rel="preload" href="/fonts/AlloVariableFriendly.woff2" as="font" type="font/woff2" crossorigin>
 ${infoStyles()}
 </head>
@@ -1480,6 +1615,7 @@ ${infoStyles()}
         ${sections}
         <p class="updated">Last reviewed ${escapeHtml(page.updated)}.</p>
         ${infoPager(page)}
+        ${hasGenreSection ? "" : infoGenreNav()}
       </div>
     </main>
     <footer class="site">

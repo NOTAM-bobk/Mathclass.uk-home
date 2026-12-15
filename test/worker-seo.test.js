@@ -141,7 +141,7 @@ test("a genre hub is its own indexable page", async () => {
 });
 
 test("the about, privacy, device and comparison pages are served at one URL", async () => {
-  for (const slug of ["about", "privacy", "compatibility", "alternatives"]) {
+  for (const slug of ["about", "privacy", "terms", "compatibility", "alternatives"]) {
     const response = await fetchPath(`/${slug}`);
     assert.equal(response.status, 200, `/${slug} should be a 200`);
     assert.equal(response.headers.get("x-robots-tag"), null, `/${slug} crawler signal`);
@@ -232,7 +232,7 @@ test("every host routes the app's own pages", () => {
   assert.match(config("render.yaml"), /source: \/genre\/\*/);
   // The info pages are files, so each host has to serve them at the slashless
   // URL the canonical tag and the sitemap use.
-  for (const slug of ["about", "privacy", "compatibility", "alternatives"]) {
+  for (const slug of ["about", "privacy", "terms", "compatibility", "alternatives"]) {
     assert.ok(
       config("vercel.json").includes(`"destination": "/${slug}/index.html"`),
       `vercel.json is missing the ${slug} rewrite`,

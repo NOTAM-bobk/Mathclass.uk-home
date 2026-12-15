@@ -38,6 +38,7 @@ import {
   renderHomeDocument,
   renderInfoPageHtml,
   renderLlmsTxt,
+  renderSiteJsonLd,
   renderSitemap,
   selectRelated,
   visibleWords,
@@ -210,7 +211,7 @@ test("sitemap.xml lists the home page, every genre and every indexable game", ()
   }
 });
 
-test("the about, privacy, device and comparison pages are real indexed pages", () => {
+test("the about, privacy, terms, device and comparison pages are real indexed pages", () => {
   const titles = new Set();
   const descriptions = new Set();
   for (const page of INFO_PAGES) {
@@ -438,6 +439,7 @@ test("every genre has its own indexable hub page", () => {
     assert.equal((doc.match(/<h1[ >]/g) || []).length, 1, `${slug} has more than one h1`);
     assert.match(doc, /"@type":"CollectionPage"/);
     assert.match(doc, /"@type":"ItemList"/);
+    assert.match(doc, /"@type":"BreadcrumbList"/, `${slug} breadcrumb`);
     assert.ok(!doc.includes("?c="), `${slug} still links ?c= instead of the genre pages`);
     for (const sibling of GENRES) {
       if (sibling.slug === slug) continue;
@@ -447,6 +449,35 @@ test("every genre has its own indexable hub page", () => {
       );
     }
   }
+});
+
+test("the publisher's standards are linked from the site graph", () => {
+  const schema = renderSiteJsonLd();
+  const org = schema["@graph"].find((node) => node["@type"] === "Organization");
+  assert.equal(org.publishingPrinciples, `${SITE_URL}/about`);
+  assert.equal(org.correctionsPolicy, `${SITE_URL}/about`);
+  assert.deepEqual(org.sameAs, ["https://github.com/NOTAM-bobk/Mathclass.uk-home"]);
+});
+
+test("ads.txt lists real seller records and no placeholders", () => {
+  const lines = read("ads.txt")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith("#"));
+  assert.match(read("ads.txt"), /^OWNERDOMAIN=mathclass\.uk$/m, "owner domain");
+  assert.match(read("ads.txt"), /^CONTACT=\S+$/m, "contact line");
+  let sellers = 0;
+  for (const line of lines) {
+    if (/^[A-Z]+=/.test(line)) continue;
+    const fields = line.split(",").map((field) => field.trim());
+    assert.ok(fields.length === 3 || fields.length === 4, `${line} has ${fields.length} fields`);
+    assert.match(fields[0], /^[a-z0-9.-]+\.[a-z]{2,}$/i, `${line} has no seller domain`);
+    assert.match(fields[1], /^[A-Za-z0-9_.-]+$/, `${line} has no publisher id`);
+    assert.match(fields[2], /^(DIRECT|RESELLER)$/, `${line} has no relationship`);
+    assert.doesNotMatch(fields[1], /placeholder|example|xxxx|pub-0{6,}/i, `${line} is a placeholder`);
+    sellers += 1;
+  }
+  assert.ok(sellers >= 2, `expected the real seller records, found ${sellers}`);
 });
 
 test("game structured data does not invent cover dimensions", () => {

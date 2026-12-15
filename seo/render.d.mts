@@ -99,6 +99,7 @@ export interface SeoInfoPage {
   h1: string;
   lede: string;
   updated: string;
+  updatedIso?: string;
   intro: string[];
   sections: SeoInfoSection[];
 }
