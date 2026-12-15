@@ -29,7 +29,12 @@ function mockEnv() {
       async fetch(request) {
         const url = new URL(request.url);
         const relative = url.pathname === "/" ? "index.html" : url.pathname.replace(/^\//, "");
-        const file = path.join(root, relative);
+        let file = path.join(root, relative);
+        // The real binding serves a directory's index.html for the directory
+        // URL, which is how the Worker reads the info pages.
+        if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
+          file = path.join(file, "index.html");
+        }
         if (fs.existsSync(file) && fs.statSync(file).isFile()) {
           return new Response(fs.readFileSync(file), {
             headers: { "content-type": TYPES[path.extname(file)] || "application/octet-stream" },
@@ -135,6 +140,25 @@ test("a genre hub is its own indexable page", async () => {
   assert.ok(words <= 400, `the genre page lists too much text: ${words} words`);
 });
 
+test("the about, privacy, device and comparison pages are served at one URL", async () => {
+  for (const slug of ["about", "privacy", "compatibility", "alternatives"]) {
+    const response = await fetchPath(`/${slug}`);
+    assert.equal(response.status, 200, `/${slug} should be a 200`);
+    assert.equal(response.headers.get("x-robots-tag"), null, `/${slug} crawler signal`);
+    const body = await response.text();
+    assert.equal(canonicalOf(body), `${ORIGIN}/${slug}`, `/${slug} canonical`);
+    assert.match(body, /<meta name="robots" content="index, follow/, `/${slug} robots`);
+    assert.equal((body.match(/<h1[ >]/g) || []).length, 1, `/${slug} has one h1`);
+    // The trailing-slash form moves to the canonical URL instead of serving a
+    // second copy of the page.
+    const slash = await fetchPath(`/${slug}/`);
+    assert.equal(slash.status, 301, `/${slug}/ should redirect`);
+    assert.equal(slash.headers.get("location"), `/${slug}`);
+  }
+  const unknown = await fetchPath("/about-us");
+  assert.equal(unknown.status, 404, "a made-up info path is a real 404");
+});
+
 test("an unknown genre is a real 404", async () => {
   for (const pathname of ["/genre/not-a-genre", "/genre", "/genre/"]) {
     const response = await fetchPath(pathname);
@@ -206,8 +230,25 @@ test("every host routes the app's own pages", () => {
   assert.match(config("vercel.json"), /"source": "\/genre\/:path\+"/);
   assert.match(config("netlify.toml"), /from = "\/genre\/\*"/);
   assert.match(config("render.yaml"), /source: \/genre\/\*/);
+  // The info pages are files, so each host has to serve them at the slashless
+  // URL the canonical tag and the sitemap use.
+  for (const slug of ["about", "privacy", "compatibility", "alternatives"]) {
+    assert.ok(
+      config("vercel.json").includes(`"destination": "/${slug}/index.html"`),
+      `vercel.json is missing the ${slug} rewrite`,
+    );
+    assert.ok(
+      config("netlify.toml").includes(`to = "/${slug}/index.html"`),
+      `netlify.toml is missing the ${slug} rewrite`,
+    );
+    assert.ok(
+      config("render.yaml").includes(`destination: /${slug}/index.html`),
+      `render.yaml is missing the ${slug} rewrite`,
+    );
+  }
   const wrangler = config("wrangler.jsonc");
   assert.match(wrangler, /"\/genre\/\*"/);
+  assert.ok(wrangler.includes('"\/about"'), "the Worker serves the info pages");
   // A made-up path keeps a real 404, not a 200 copy of the home page.
   assert.match(wrangler, /"not_found_handling": "404-page"/);
 });

@@ -22,6 +22,28 @@
 # SPA routes (/games, /game/*, /genre/*, /bug, /settings) all render index.html. The
 # catch-all is deliberately gone: an unknown path now gets the real 404 page
 # instead of a 200 copy of the homepage (a soft 404 for search engines).
+# The info pages are files at <slug>/index.html; the rewrite keeps the
+# slashless URL that the sitemap and every link use.
+[[redirects]]
+  from = "/about"
+  to = "/about/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/privacy"
+  to = "/privacy/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/compatibility"
+  to = "/compatibility/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/alternatives"
+  to = "/alternatives/index.html"
+  status = 200
+
 [[redirects]]
   from = "/games"
   to = "/index.html"

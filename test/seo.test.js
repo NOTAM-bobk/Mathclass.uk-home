@@ -7,6 +7,7 @@ import {
   GENRES,
   HOME_DESCRIPTION,
   HOME_TITLE,
+  INFO_PAGES,
   POPULAR_LIMIT,
   PRERENDER_END,
   PRERENDER_START,
@@ -24,6 +25,8 @@ import {
   genreTitle,
   genreUrl,
   indexableGames,
+  infoPagePath,
+  infoPageUrl,
   matchesGenre,
   parseGameId,
   parseGenreSlug,
@@ -33,6 +36,7 @@ import {
   renderGamePrerender,
   renderGenreDocument,
   renderHomeDocument,
+  renderInfoPageHtml,
   renderLlmsTxt,
   renderSitemap,
   selectRelated,
@@ -167,8 +171,8 @@ test("sitemap.xml lists the home page, every genre and every indexable game", ()
   assert.equal(locations.length, listed.size, "the sitemap lists a URL twice");
   assert.equal(
     locations.length,
-    1 + GENRES.length + games.length,
-    `expected the home page, ${GENRES.length} genre pages and ${games.length} game pages`,
+    1 + GENRES.length + INFO_PAGES.length + games.length,
+    `expected the home page, ${GENRES.length} genre pages, ${INFO_PAGES.length} info pages and ${games.length} game pages`,
   );
   assert.ok(listed.has(`${SITE_URL}/`), "the sitemap is missing the home page");
   for (const location of locations) {
@@ -192,11 +196,53 @@ test("sitemap.xml lists the home page, every genre and every indexable game", ()
       `the sitemap is missing ${genreUrl(genre.slug)} — run npm run build:seo`,
     );
   }
+  for (const page of INFO_PAGES) {
+    assert.ok(
+      listed.has(infoPageUrl(page.slug)),
+      `sitemap is missing ${infoPageUrl(page.slug)} — run npm run build:seo`,
+    );
+  }
   for (const game of games) {
     assert.ok(
       listed.has(gameUrl(game.id)),
       `sitemap is missing ${gameUrl(game.id)} — run npm run build:seo`,
     );
+  }
+});
+
+test("the about, privacy, device and comparison pages are real indexed pages", () => {
+  const titles = new Set();
+  const descriptions = new Set();
+  for (const page of INFO_PAGES) {
+    const html = renderInfoPageHtml(page);
+    const file = `${page.slug}/index.html`;
+    assert.ok(fs.existsSync(path.join(root, file)), `${file} is missing — run npm run build:seo`);
+    assert.ok(page.title.length <= 60, `${page.slug} title is ${page.title.length} characters`);
+    assert.ok(page.title.includes(SITE_NAME), `${page.slug} title is missing the brand`);
+    assert.ok(!titles.has(page.title), `${page.slug} repeats another page's title`);
+    titles.add(page.title);
+    assert.ok(
+      page.description.length <= 155,
+      `${page.slug} description is ${page.description.length} characters`,
+    );
+    assert.ok(!descriptions.has(page.description), `${page.slug} repeats a description`);
+    descriptions.add(page.description);
+    assert.equal(canonicalOf(html), infoPageUrl(page.slug), `${page.slug} canonical`);
+    assert.match(html, /<meta name="robots" content="index, follow/, `${page.slug} robots`);
+    assert.match(html, /"@type":"BreadcrumbList"/, `${page.slug} breadcrumb`);
+    assert.equal((html.match(/<h1[ >]/g) || []).length, 1, `${page.slug} should have one h1`);
+    assert.ok(html.includes(`<h1>${escapeHtml(page.h1)}</h1>`), `${page.slug} h1`);
+    for (const other of INFO_PAGES) {
+      assert.ok(
+        html.includes(`href="${infoPagePath(other.slug)}"`),
+        `${page.slug} does not link ${other.slug}`,
+      );
+    }
+    assert.ok(html.includes('href="/"'), `${page.slug} does not link the catalog`);
+    // The visible body carries the copy; the head and the schema are not prose.
+    const body = html.slice(html.indexOf('<main id="main">'), html.indexOf("</main>"));
+    const words = visibleWords(body);
+    assert.ok(words >= 280, `${page.slug} body has only ${words} visible words`);
   }
 });
 
@@ -422,7 +468,8 @@ test("the prerendered popular list matches the rendered one", () => {
   const linked = output.match(/<li><a href="\/game\//g) || [];
   assert.equal(linked.length, POPULAR_LIMIT, "the initial HTML links the same games");
   const component = read("src/components/SeoContent.tsx");
-  assert.match(component, /import \{ GENRES, POPULAR_LIMIT, genrePath, pickPopular \}/);
+  assert.match(component, /GENRES,[\s\S]*?INFO_PAGES,[\s\S]*?POPULAR_LIMIT,[\s\S]*?genrePath,[\s\S]*?infoPagePath,[\s\S]*?pickPopular,/);
+  assert.match(component, /INFO_PAGES\.map/, "the home footer links the info pages");
   assert.doesNotMatch(component, /const POPULAR_LIMIT =/, "the app must not redefine the limit");
 });
 

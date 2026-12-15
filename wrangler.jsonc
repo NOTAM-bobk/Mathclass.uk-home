@@ -32,6 +32,17 @@
       "/game/*",
       "/genre",
       "/genre/*",
+      // The info pages are files at <slug>/index.html. Without these routes
+      // Cloudflare answers /about with a redirect to /about/, and the sitemap
+      // and every link use the slashless URL.
+      "/about",
+      "/about/",
+      "/privacy",
+      "/privacy/",
+      "/compatibility",
+      "/compatibility/",
+      "/alternatives",
+      "/alternatives/",
       "/settings",
       "/settings/",
       "/bug",

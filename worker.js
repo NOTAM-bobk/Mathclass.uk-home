@@ -1,5 +1,7 @@
 import { handleSiteApi } from "./worker-api.js";
 import {
+  infoPageBySlug,
+  infoPagePath,
   parseGameId,
   parseGenreSlug,
   renderGameDocument,
@@ -387,6 +389,28 @@ async function genreHtml(request, env) {
   });
 }
 
+// /about, /privacy, /compatibility and /alternatives are standalone documents
+// at <slug>/index.html. Cloudflare's default HTML handling answers /about with
+// a redirect to /about/, while the sitemap and every link use the slashless
+// URL. Serving the file here keeps one canonical URL on every host.
+async function infoPageHtml(request, env, page) {
+  // The asset store's HTML handling redirects /about/index.html to /about/, so
+  // the directory URL is the one it answers with the document itself.
+  const assetUrl = new URL(`${infoPagePath(page.slug)}/`, request.url);
+  const response = await env.ASSETS.fetch(new Request(assetUrl, request));
+  const type = response.headers.get("content-type") || "";
+  if (response.status !== 200 || !/text\/html/i.test(type)) return notFoundResponse(request, env);
+  const html = withVerificationComment(await response.text(), new URL(request.url).hostname);
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  headers.delete("content-encoding");
+  headers.delete("etag");
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.set("Cache-Control", "no-store");
+  headers.set("CDN-Cache-Control", "no-store");
+  return new Response(html, { status: 200, headers });
+}
+
 // /settings and /bug open a dialog over the catalog rather than describing a
 // page of their own, so they stay out of the index.
 const NOINDEX_PATHS = new Set(["/settings", "/settings/", "/bug", "/bug/"]);
@@ -414,6 +438,20 @@ async function routeRequest(request, env, url) {
     if (pathname.startsWith("/game/")) return gameHtml(request, env);
     if (pathname === "/genre" || pathname === "/genre/") return notFoundResponse(request, env);
     if (pathname.startsWith("/genre/")) return genreHtml(request, env);
+    // The slashless form is the canonical one; a trailing slash moves to it.
+    const infoMatch = /^\/([a-z0-9-]+)\/?$/.exec(pathname);
+    if (infoMatch) {
+      const page = infoPageBySlug(infoMatch[1]);
+      if (page) {
+        if (pathname.endsWith("/")) {
+          return new Response(null, {
+            status: 301,
+            headers: { Location: infoPagePath(page.slug), "Cache-Control": "no-store" },
+          });
+        }
+        return infoPageHtml(request, env, page);
+      }
+    }
     if (pathname === "/api/cover") return coverResponse(request);
     if (pathname === "/api/version" || pathname === "/api/version/") {
       return env.ASSETS.fetch(new Request(new URL("/version.json", request.url), request));

@@ -19,6 +19,7 @@ import {
   GAME_META_END,
   GAME_META_START,
   GENRES,
+  INFO_PAGES,
   SITE_URL,
   cleanText,
   coverUrl,
@@ -27,8 +28,11 @@ import {
   gameUrl,
   genreUrl,
   indexableGames,
+  infoPagePath,
+  infoPageUrl,
   pickPopular,
   renderHomeDocument,
+  renderInfoPageHtml,
   renderLlmsTxt,
   renderSitemap,
   renderStaticGameMeta,
@@ -79,6 +83,7 @@ const homeLastmod = lastmodFor([
 ]);
 const genreLastmod = lastmodFor(["src/data/seoContent.json", "seo/render.mjs"]);
 const gameLastmod = lastmodFor(["catalog.json", "seo/render.mjs"]);
+const infoLastmod = lastmodFor(["seo/render.mjs"]);
 
 if (games.length === 0) {
   console.error("build-seo: catalog.json has no indexable games");
@@ -96,6 +101,14 @@ const entries = [
     changefreq: "weekly",
     priority: "0.8",
     lastmod: genreLastmod,
+  })),
+  // About, privacy, the device guide and the comparison page are static
+  // documents, but they are real pages and belong in the sitemap.
+  ...INFO_PAGES.map((page) => ({
+    loc: infoPageUrl(page.slug),
+    changefreq: "monthly",
+    priority: "0.5",
+    lastmod: infoLastmod,
   })),
   ...games.map((game) => ({
     loc: gameUrl(game.id),
@@ -117,6 +130,18 @@ const entries = [
 write("sitemap.xml", renderSitemap(entries));
 const withImages = entries.filter((entry) => entry.image).length;
 console.log(`build-seo: sitemap.xml with ${entries.length} URLs and ${withImages} cover images`);
+
+// -------------------------------------------------------------- info pages
+
+// Each page is a complete document at <slug>/index.html, so Cloudflare, Vercel,
+// Netlify and Render all serve it without a rewrite and a crawler reads the
+// whole page without running JavaScript.
+for (const page of INFO_PAGES) {
+  const dir = path.join(root, page.slug);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "index.html"), renderInfoPageHtml(page));
+}
+console.log(`build-seo: ${INFO_PAGES.length} info pages (${INFO_PAGES.map((page) => infoPagePath(page.slug)).join(", ")})`);
 
 // ------------------------------------------------------------------ llms.txt
 

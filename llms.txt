@@ -9,6 +9,10 @@ Canonical site: https://mathclass.uk/
 - [Unblocked games at school](https://mathclass.uk/): the full catalog, searchable and filterable by genre.
 - [Sitemap](https://mathclass.uk/sitemap.xml): the home page, every genre page and every indexable game page.
 - [Catalog JSON](https://mathclass.uk/catalog.json): machine-readable list of every game (id, name, description, tags, url).
+- [About](https://mathclass.uk/about): Who runs mathclass.uk, how the games are chosen, how the site is paid for and how to reach us. An independent browser game hub for school breaks.
+- [Privacy and ads](https://mathclass.uk/privacy): What mathclass.uk stores on your device, what the ads and analytics see, and how to clear it. No account is needed and favourites stay in your browser.
+- [Device guide](https://mathclass.uk/compatibility): Which devices play mathclass.uk games: Chromebook, Windows and Mac laptop, iPad, Android and iPhone. Plus school filter, keyboard and offline tips.
+- [Compare sites](https://mathclass.uk/alternatives): How mathclass.uk compares with Poki, CrazyGames, Coolmath Games and classic unblocked lists on accounts, installs, ads and school fit.
 
 ## Browse by genre
 
@@ -59,6 +63,7 @@ Canonical site: https://mathclass.uk/
 - Do I need to download or install anything? No. Games open in the page, and there is no installer, no extension and no app store step. A few heavier 3D titles take longer to load the first time, so give them a moment on a slow school connection.
 - Do the games work on a Chromebook or a phone? Most do. HTML5 and touch-friendly games work on Chromebooks, Windows laptops, iPads and phones. Games that need a keyboard or mouse are marked in their description, so you can pick something that fits the device you are on.
 - Are the games free? Yes. Every game on mathclass.uk is free to play and the site is supported by ads. There are no accounts, no purchases and no paywalls.
+- Who runs mathclass.uk, and is it safe to use at school? mathclass.uk is an independent, ad-funded project. Play needs no sign-up and no personal details, and favourites stay on your device. The about page and the privacy and ads policy explain the funding, the ads and the data in plain terms.
 - How do I find a specific game? Use the search box in the header for a game name, or browse by genre such as action, puzzle, driving or multiplayer. Favourites and recently played games stay on your own device, so you can jump back into the same game next time.
 
 ## Notes

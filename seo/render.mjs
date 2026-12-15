@@ -378,6 +378,439 @@ export function genreCount(games, slug) {
 }
 
 // --------------------------------------------------------------------------
+// Info pages
+//
+// About, privacy, device and comparison pages are real static documents at
+// /about, /privacy, /compatibility and /alternatives. scripts/build-seo.mjs
+// writes each one as <slug>/index.html, so every host serves them without a
+// rewrite, and a crawler reads the whole page without running JavaScript.
+//
+// The copy is deliberately plain: what the code actually does, what the site
+// does not do, and where another site is a better fit. Nothing here invents a
+// user count, a testimonial or a team member.
+// --------------------------------------------------------------------------
+
+export const INFO_PAGES = [
+  {
+    slug: "about",
+    label: "About",
+    schemaType: "AboutPage",
+    title: "About mathclass.uk – Free Unblocked Games for School",
+    description:
+      "Who runs mathclass.uk, how the games are chosen, how the site is paid for and how to reach us. An independent browser game hub for school breaks.",
+    eyebrow: "Independent · free · no accounts",
+    h1: "About mathclass.uk",
+    lede: "mathclass.uk is a free browser game hub. This page says who makes it, how the catalog is built, and how the site pays for itself.",
+    updated: "15 December 2026",
+    intro: [
+      "Every game opens in the page you are already on. You do not make an account, and you do not install anything on a Chromebook or a shared laptop.",
+      "The site is built for the short break between lessons: search a name, open a genre, or hit shuffle and play for a few minutes.",
+    ],
+    sections: [
+      {
+        heading: "Why the site is called mathclass.uk",
+        paragraphs: [
+          "The name is about the time, not the subject. It is the class you get a break from.",
+          "The catalog is games, not maths lessons. If you do want number and logic games, the puzzle shelf has 2048, brain teasers, escape rooms and tower defence.",
+          "The name can look confusing in a search result, so every page title and description says what the site is: free unblocked games in the browser.",
+        ],
+      },
+      {
+        heading: "Who runs it",
+        paragraphs: [
+          "mathclass.uk is an independent project. It is not a school, a college or a game company.",
+          "The games come from publishers that let sites embed them, from public game feeds, and from builds that are hosted here. Minecraft, Roblox, BitLife, Retro Bowl and the other titles belong to their own owners. This site is not affiliated with them.",
+          "The site has no public staff directory. Reports and questions reach the maintainer through the report form.",
+        ],
+      },
+      {
+        heading: "How games are chosen",
+        paragraphs: [
+          "Each entry has a name, a short description and tags. The tags put a game on a genre page, such as action, puzzle or driving.",
+          "Games carry a verified mark when they have been checked in a browser. A game that stops working can be reported from the catalog or from its own page, and the report is stored with the game name and the device.",
+        ],
+      },
+      {
+        heading: "How the site is paid for",
+        paragraphs: [
+          "The site is free and ad-funded. Ads pay for the servers, the game hosting and the domain.",
+          "There are no accounts, no purchases and no paywalls. Some game builds include ad code and can fail to start when a blocker hides it, so turn the blocker off for this site if a game stays on its loading screen.",
+          "The <a href=\"/privacy\">privacy and ads policy</a> lists what the ad networks and the analytics can see.",
+        ],
+      },
+      {
+        heading: "Keeping the site usable at school",
+        paragraphs: [
+          "The hub is one catalog with search and genre filters. Favourites and recently played games stay on the device, so the same game is one tap away next time.",
+          "The site can install as an app, and a set of games can be kept for offline play. The <a href=\"/compatibility\">device guide</a> says what each device can do.",
+        ],
+      },
+      {
+        heading: "Corrections and contact",
+        paragraphs: [
+          "If a game is broken, mislabelled or not yours to list, tell us. Use the Report a bug button in the catalog, or open a report from the game's own page.",
+          "Every report is read. Fixes and removals are noted in the change log.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "privacy",
+    label: "Privacy and ads",
+    schemaType: "WebPage",
+    title: "Privacy and Ads Policy | mathclass.uk",
+    description:
+      "What mathclass.uk stores on your device, what the ads and analytics see, and how to clear it. No account is needed and favourites stay in your browser.",
+    eyebrow: "Privacy · advertising · your choices",
+    h1: "Privacy and ads policy",
+    lede: "This page explains what the site keeps on your device, what reaches our servers, and what you can do about it.",
+    updated: "15 December 2026",
+    intro: [
+      "The site needs no account. It does not ask for a name, an email address or a school login.",
+      "Some data still exists: your browser stores your settings, and the site counts page views and game launches. This page lists all of it.",
+    ],
+    sections: [
+      {
+        heading: "The short version",
+        list: [
+          "You do not need an account, an email address or a phone number to play.",
+          "Favourites, settings and your play stats stay on your own device.",
+          "We count page views and game launches in aggregate. A game's launch count is shown on the site.",
+          "Ads come from third-party ad networks, which can use cookies and device identifiers.",
+          "Games from other publishers run on their own servers and can set their own cookies.",
+        ],
+      },
+      {
+        heading: "What stays on your device",
+        paragraphs: [
+          "The hub saves your favourites, recently played list, settings, play stats and chat name in your browser's local storage. Small <code>polytrack_</code> values are also copied into first-party cookies, so they survive when local storage is cleared. Those cookies last up to one year and are not sent to other sites.",
+        ],
+        list: [
+          "Favourites and recently played games.",
+          "Settings: card layout, tab title, Site Lock password and the panic address.",
+          "Play stats: time on the hub, game launches and your most played games.",
+          "Your chat name and the chat rate limit.",
+          "The last copy of the catalog, used when you are offline.",
+        ],
+        after: [
+          "The Site Lock password stays on your device and is not sent to us. Do not reuse a password you use anywhere else.",
+          "You can remove all of it from Settings, or clear site data in the browser.",
+        ],
+      },
+      {
+        heading: "What our servers see",
+        paragraphs: [
+          "When your browser loads a page or a game, the host and the proxy routes see the request: the page, the time, your IP address and your browser's user agent. The IP address is used to answer the request and to limit abuse, such as repeated chat posts.",
+          "The chat service stores the messages you post and the name you used. Messages in the community chat are public.",
+          "The play counter adds one to a game's total when the game is opened. It stores a count, not who opened it.",
+          "A bug report stores what you write, the game name and a short device description such as Chrome on ChromeOS.",
+          "Page views are counted as a number. The visitor counter shows that number, not a list of visitors.",
+        ],
+      },
+      {
+        heading: "Analytics",
+        paragraphs: [
+          "The site uses Umami for page view counts. Umami reports page paths and totals, not personal profiles.",
+          "Google Tag Manager loads Google's measurement tags. Google can set cookies and receive your IP address and the page address. Google's own privacy policy applies to that data.",
+          "These numbers show which pages and games people use, so they can be fixed and improved.",
+        ],
+      },
+      {
+        heading: "Advertising",
+        paragraphs: [
+          "The site shows ads from third-party networks, including Bidvertiser and Monetag. These networks can use cookies, local storage and device identifiers to choose and measure ads.",
+          "We do not receive your name, email address or account details from them. We receive aggregate reports, such as impressions and clicks.",
+          "You can limit ad tracking in your browser or device settings, or block third-party cookies. An ad blocker can stop some games from loading.",
+          "A sponsor link opens another site. That site's policy applies once it loads.",
+        ],
+      },
+      {
+        heading: "Games from other publishers",
+        paragraphs: [
+          "Many games load a build from the publisher's own server. The build runs in your browser and can make its own requests, show its own ads and set its own cookies.",
+          "We cannot read or change those requests. Check the publisher's policy if a game asks for something unusual.",
+          "A game should never ask for your school login. Close the tab and report it if one does.",
+        ],
+      },
+      {
+        heading: "Children, students and school use",
+        paragraphs: [
+          "The site is made for short breaks at school. It has no sign-up and asks for no personal details.",
+          "Do not post your full name, school, address, phone number or photos in the chat. Do not share a password.",
+          "If you are not sure whether you may use the site, ask a teacher or a parent. School rules and filters still apply.",
+        ],
+      },
+      {
+        heading: "Your choices",
+        list: [
+          "Clear data with Settings → Reset. This removes favourites, settings, the chat name and the offline copy from this device.",
+          "Clear cookies and site data in your browser settings.",
+          "Use a private window to start with no stored data.",
+          "Block third-party cookies. Some games and ads may not work.",
+          "Turn off personalised ads in your device settings.",
+        ],
+      },
+      {
+        heading: "Changes to this page",
+        paragraphs: [
+          "This page is reviewed when the site changes how it handles data. The date at the top shows the last review.",
+          "Questions about privacy go through the <a href=\"/bug\">report form</a>.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "compatibility",
+    label: "Device guide",
+    schemaType: "WebPage",
+    title: "Device and Browser Guide | mathclass.uk",
+    description:
+      "Which devices play mathclass.uk games: Chromebook, Windows and Mac laptop, iPad, Android and iPhone. Plus school filter, keyboard and offline tips.",
+    eyebrow: "Chromebook · laptop · tablet · phone",
+    h1: "Device and browser guide",
+    lede: "Most games here run in any modern browser. The device matters for the controls and for how heavy a game is. This guide lists what works where, and what to try when a game will not start.",
+    updated: "15 December 2026",
+    intro: [],
+    sections: [
+      {
+        heading: "What every device needs",
+        list: [
+          "A modern browser: Chrome, Edge, Firefox or Safari, updated in the last year.",
+          "JavaScript turned on. The hub needs it to load the catalog.",
+          "WebGL for most 3D games. ChromeOS, Windows, macOS, iPadOS and Android support it.",
+          "A connection for the first load. After that, the browser can keep the game cached.",
+        ],
+        after: ["No game needs an extension or an app store step."],
+      },
+      {
+        heading: "Devices at a glance",
+        table: {
+          head: ["Device", "How it plays", "Watch out for"],
+          rows: [
+            [
+              { text: "Chromebook", bold: true },
+              "The best fit: keyboard, trackpad and ChromeOS cover every control scheme.",
+              "A school-managed Chromebook can block a game or the whole site by policy.",
+            ],
+            [
+              { text: "Windows or Mac laptop", bold: true },
+              "Best for mouse and keyboard games, full screen and sound.",
+              "Battery saver can slow a heavy 3D game.",
+            ],
+            [
+              { text: "iPad or tablet", bold: true },
+              "Touch-friendly games play well. A keyboard helps with keyboard games.",
+              "A game with no touch controls cannot be played on the screen alone.",
+            ],
+            [
+              { text: "Android phone", bold: true },
+              "Touch games work. Turn the phone sideways for wide games.",
+              "A small screen can hide controls in a desktop-style game.",
+            ],
+            [
+              { text: "iPhone", bold: true },
+              "Touch games work in Safari or Chrome.",
+              "iOS needs a tap before a game may play sound or go full screen.",
+            ],
+            [
+              { text: "School-managed device", bold: true },
+              "Anything the browser and the network allow will run.",
+              "A policy or filter can block a game even when the hub loads.",
+            ],
+          ],
+        },
+      },
+      {
+        heading: "Keyboard and mouse games",
+        paragraphs: [
+          "Action, shooting, driving and most platformer games expect WASD or the arrow keys and a mouse. A Chromebook, laptop or desktop is the right device for them.",
+          "A game that is marked touch-friendly also works with a finger. If a card says it is built for a keyboard and mouse, open it on a laptop.",
+          "A mouse beats a trackpad for aiming. A USB mouse works on a Chromebook with no setup.",
+          "Use the game's own full-screen button, or press F11 on Windows or Control-Command-F on a Mac. Escape leaves full screen.",
+        ],
+      },
+      {
+        heading: "School networks and filters",
+        paragraphs: [
+          "Whether a game loads depends on the school network. Some schools allow the site and block a game host. Others block game sites completely.",
+          "mathclass.uk does not bypass a school filter or a network policy. If your school blocks the site, it stays blocked.",
+          "If one game is blocked, try another title from the same genre. Different titles can come from different hosts.",
+          "A network that inspects or limits traffic can make a 3D game load slowly or drop its connection.",
+        ],
+      },
+      {
+        heading: "Slow connections and first loads",
+        paragraphs: [
+          "The catalog is small. The games are not: a 3D title can be 20 MB or more.",
+          "The first load of a heavy game is the slow part. The browser keeps the files, so a second load is much faster.",
+          "Load one game at a time on a slow connection, and close other tabs.",
+          "If a game sits on its loading screen, wait a little, then reload once. Report it if it still fails.",
+        ],
+      },
+      {
+        heading: "Flash and older games",
+        paragraphs: [
+          "Some older titles were made for Flash. They run through Ruffle, a Flash player written in the browser.",
+          "Most work. A few use features Ruffle does not support, so sound or a mini-game can fail.",
+          "If a Flash game does not start, try another title from the arcade shelf.",
+        ],
+      },
+      {
+        heading: "Offline play and installing the hub",
+        paragraphs: [
+          "The hub can install as an app on a Chromebook, a laptop and Android. Look for the install button in the page or in the browser's address bar.",
+          "Settings can keep a set of games on the device for offline play. A downloaded game opens with no connection.",
+          "Play counts and the chat need a connection. A game that is already downloaded does not.",
+          "On an iPhone or iPad, use the share menu and Add to Home Screen.",
+        ],
+      },
+      {
+        heading: "If a game will not load",
+        list: [
+          "Reload the page once.",
+          "Open the same game in a new tab.",
+          "Turn off the ad blocker for this site, then reload.",
+          "Click once inside the game before you use the keys, so the game gets the keyboard.",
+          "Try a different game from the same genre.",
+          "Send a <a href=\"/bug\">bug report</a> with the game name and the device.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "alternatives",
+    label: "Compare sites",
+    schemaType: "CollectionPage",
+    title: "mathclass.uk vs Other Unblocked Game Sites",
+    description:
+      "How mathclass.uk compares with Poki, CrazyGames, Coolmath Games and classic unblocked lists on accounts, installs, ads and school fit.",
+    eyebrow: "Comparison · honest limits · school fit",
+    h1: "How other unblocked game sites compare",
+    lede: "This page compares this hub with the sites people usually name when they search for unblocked games. Other sites change often, so check them before you rely on one.",
+    updated: "15 December 2026",
+    intro: [],
+    sections: [
+      {
+        heading: "What to compare",
+        list: [
+          "An account: some sites ask you to sign in before a game saves progress.",
+          "An install: a store app is a different promise from a page that opens in a tab.",
+          "Ads: a page with video ads is slower on a school network than one with a single banner.",
+          "Size: a huge catalog helps you find a rare title, while a smaller one is easier to browse.",
+          "School fit: a network can block a site, and a single game can be blocked on its own.",
+        ],
+      },
+      {
+        heading: "Sites at a glance",
+        paragraphs: [
+          "The table describes each site at a general level. It is not a review of every page, and every site changes.",
+        ],
+        table: {
+          head: ["Site", "Account", "Install to play", "Catalog", "Ads", "Best fit"],
+          rows: [
+            [
+              { text: "mathclass.uk", href: "/", bold: true },
+              "No",
+              "No",
+              "700+ games on one page, with genre pages",
+              "Banner and sponsor ads",
+              "A school break with no sign-in, with favourites kept on the device",
+            ],
+            [
+              "Classic unblocked lists (for example Unblocked Games 66)",
+              "No",
+              "No",
+              "A long list of links; size and quality vary",
+              "Usually heavy",
+              "Finding a title from an older list",
+            ],
+            [
+              { text: "Poki", href: "https://poki.com/" },
+              "No",
+              "No",
+              "Thousands of games in a polished portal",
+              "Video and banner ads",
+              "A very large catalog on a home device",
+            ],
+            [
+              { text: "CrazyGames", href: "https://www.crazygames.com/" },
+              "Optional",
+              "No",
+              "Thousands of games, with large multiplayer titles",
+              "Video and banner ads",
+              "Big multiplayer games and a polished portal",
+            ],
+            [
+              { text: "Coolmath Games", href: "https://www.coolmathgames.com/" },
+              "Optional",
+              "No",
+              "A curated set of puzzles, logic and strategy games",
+              "Banner and video ads",
+              "Maths, logic and puzzle play with a school-friendly tone",
+            ],
+          ],
+        },
+      },
+      {
+        heading: "Where mathclass.uk fits best",
+        list: [
+          "You want one address for a break: search or open a genre, then play in the same tab.",
+          "You cannot make an account on a school device.",
+          "You want favourites and recently played games to stay on that device.",
+          "You want the page to install as an app, or a set of games kept for offline play.",
+          "You want play counts on the cards, so a popular game is easy to spot.",
+        ],
+      },
+      {
+        heading: "When another site is the better choice",
+        list: [
+          "You want the largest possible catalog and a very polished portal: try Poki or CrazyGames.",
+          "You want only maths and logic games, with a classroom tone: try Coolmath Games.",
+          "You want a plain list of links, including very old titles: a classic unblocked list is closer.",
+        ],
+      },
+      {
+        heading: "What this site does not do",
+        list: [
+          "It does not give you an account, cloud saves or a friends list.",
+          "It does not bypass a school filter or a network block.",
+          "It does not sell a paid plan. There is nothing to buy.",
+          "It does not promise that every third-party game stays online. A publisher can remove a build.",
+        ],
+      },
+      {
+        heading: "Compare by genre",
+        paragraphs: [
+          "If a game type matters more than a site name, start from the genre pages instead. Each one lists that shelf's games and says which controls they use.",
+        ],
+        genres: true,
+      },
+      {
+        heading: "Tell us about a site we missed",
+        paragraphs: [
+          "If a site does a job better than this one, send the name through the <a href=\"/bug\">report form</a>. This page is updated when a real gap appears.",
+        ],
+      },
+    ],
+  },
+];
+
+/** The info page with this slug, or null. */
+export function infoPageBySlug(slug) {
+  const key = String(slug ?? "").toLowerCase();
+  return INFO_PAGES.find((page) => page.slug === key) ?? null;
+}
+
+/** The path a page is served from. There is no trailing slash: one URL each. */
+export function infoPagePath(slug) {
+  return `/${String(slug)}`;
+}
+
+export function infoPageUrl(slug) {
+  return `${SITE_URL}${infoPagePath(slug)}`;
+}
+
+// --------------------------------------------------------------------------
 // Catalog helpers
 // --------------------------------------------------------------------------
 
@@ -787,8 +1220,16 @@ ${faq
     (entry) =>
       `          <details><summary>${escapeHtml(cleanText(entry.q))}</summary><p>${escapeHtml(cleanText(entry.a))}</p></details>`,
   )
-  .join("\n")}
-        </section>`;
+            .join("\n")}
+        </section>
+        <nav aria-label="About this site">
+          <h2>About this site</h2>
+          <ul>
+${INFO_PAGES.map(
+  (page) => `            <li><a href="${infoPagePath(page.slug)}">${escapeHtml(page.label)}</a></li>`,
+).join("\n")}
+          </ul>
+        </nav>`;
   return prerenderShell(inner);
 }
 
@@ -824,6 +1265,235 @@ ${siblings
           </ul>
         </nav>`;
   return prerenderShell(inner);
+}
+
+// --------------------------------------------------------------------------
+// Info page rendering
+// --------------------------------------------------------------------------
+
+function infoCell(cell) {
+  if (cell && typeof cell === "object") {
+    const text = escapeHtml(cleanText(cell.text));
+    if (cell.href) {
+      const link = `<a href="${escapeHtml(cell.href)}">${text}</a>`;
+      return cell.bold ? `<strong>${link}</strong>` : link;
+    }
+    return cell.bold ? `<strong>${text}</strong>` : text;
+  }
+  return escapeHtml(cleanText(cell));
+}
+
+function infoTable(table) {
+  const head = (table.head || [])
+    .map((cell) => `<th scope="col">${infoCell(cell)}</th>`)
+    .join("");
+  const rows = (table.rows || [])
+    .map((row) => `            <tr>${row.map((cell) => `<td>${infoCell(cell)}</td>`).join("")}</tr>`)
+    .join("\n");
+  return `<div class="table-wrap">
+          <table>
+            <thead><tr>${head}</tr></thead>
+            <tbody>
+${rows}
+            </tbody>
+          </table>
+        </div>`;
+}
+
+function infoSection(section) {
+  const parts = [`<h2>${escapeHtml(cleanText(section.heading))}</h2>`];
+  for (const paragraph of section.paragraphs || []) parts.push(`<p>${paragraph}</p>`);
+  if (Array.isArray(section.list) && section.list.length) {
+    parts.push(
+      `<ul>\n${section.list.map((item) => `            <li>${item}</li>`).join("\n")}\n          </ul>`,
+    );
+  }
+  if (section.table) parts.push(infoTable(section.table));
+  if (section.genres) {
+    parts.push(
+      `<ul class="chips">\n${GENRES.map(
+        (genre) => `            <li><a href="${genrePath(genre.slug)}">${escapeHtml(genre.label)} games</a></li>`,
+      ).join("\n")}\n          </ul>`,
+    );
+  }
+  for (const paragraph of section.after || []) parts.push(`<p>${paragraph}</p>`);
+  return `<section>
+          ${parts.join("\n          ")}
+        </section>`;
+}
+
+function infoPager(page) {
+  const items = [
+    `<li><a href="/">All unblocked games</a></li>`,
+    ...INFO_PAGES.filter((other) => other.slug !== page.slug).map(
+      (other) => `<li><a href="${infoPagePath(other.slug)}">${escapeHtml(other.label)}</a></li>`,
+    ),
+  ];
+  return `<nav class="pager" aria-label="More pages">
+          <h2>More pages</h2>
+          <ul>${items.join("")}</ul>
+        </nav>`;
+}
+
+function infoStyles() {
+  return `    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: #0d0d0f; color: #e7e7ea; }
+      body { font-family: 'Allo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.65; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+      a { color: #fbbf24; text-decoration: underline; text-underline-offset: 2px; }
+      a:hover { color: #fcd34d; }
+      .wrap { max-width: 52rem; margin: 0 auto; padding: 0 1.25rem; }
+      a.skip { position: absolute; left: -9999px; }
+      a.skip:focus { left: 1rem; top: 1rem; z-index: 10; background: #fff; color: #09090b; padding: 0.5rem 0.8rem; border-radius: 8px; }
+      header.site { position: sticky; top: 0; z-index: 5; background: rgba(13, 13, 15, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+      header.site .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 0.7rem; padding-bottom: 0.7rem; }
+      .brand { display: inline-flex; align-items: center; gap: 0.55rem; color: #fff; text-decoration: none; font-weight: 700; letter-spacing: -0.01em; }
+      .brand img { border-radius: 7px; }
+      .brand .tag { font-size: 0.68rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: #8b8b93; }
+      .play { padding: 0.5rem 1rem; border-radius: 999px; background: #fff; color: #09090b; font-weight: 600; font-size: 0.85rem; text-decoration: none; white-space: nowrap; }
+      .play:hover { background: #e4e4e7; color: #09090b; }
+      main { padding: 2.2rem 0 3rem; }
+      .crumb { margin: 0 0 0.9rem; font-size: 0.8rem; color: #8b8b93; }
+      .eyebrow { margin: 0; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: #a1a1aa; }
+      h1 { font-size: clamp(1.75rem, 5vw, 2.6rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0.4rem 0 0.9rem; color: #fff; text-wrap: balance; }
+      .lede { font-size: 1.05rem; color: #d4d4d8; margin: 0 0 2rem; max-width: 46rem; }
+      section { border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 1.4rem; margin-top: 1.6rem; }
+      h2 { font-size: 1.12rem; letter-spacing: -0.01em; margin: 0 0 0.55rem; color: #fff; }
+      p, li { font-size: 0.95rem; color: #c7c7cf; }
+      p { margin: 0.6rem 0; }
+      ul { padding-left: 1.15rem; margin: 0.4rem 0; }
+      li { margin: 0.3rem 0; }
+      code { font-size: 0.88em; color: #f4f4f5; background: rgba(255, 255, 255, 0.06); padding: 0.1em 0.35em; border-radius: 5px; }
+      .table-wrap { overflow-x: auto; margin: 0.9rem 0 0.2rem; border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 12px; }
+      table { border-collapse: collapse; width: 100%; min-width: 40rem; font-size: 0.88rem; }
+      th, td { text-align: left; padding: 0.65rem 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.07); vertical-align: top; }
+      thead th { background: rgba(255, 255, 255, 0.04); color: #fff; font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; }
+      tbody tr:last-child td { border-bottom: 0; }
+      td strong { color: #fff; }
+      .chips { display: flex; flex-wrap: wrap; list-style: none; padding: 0; gap: 0.4rem 0.5rem; margin: 0.6rem 0 0; }
+      .chips a { display: inline-block; padding: 0.3rem 0.65rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.03); font-size: 0.8rem; text-decoration: none; color: #d4d4d8; }
+      .chips a:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+      .updated { margin: 2rem 0 0; font-size: 0.8rem; color: #8b8b93; }
+      .pager { margin-top: 2.2rem; padding-top: 1.2rem; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+      .pager ul { display: flex; flex-wrap: wrap; list-style: none; padding: 0; gap: 0.5rem; }
+      .pager a { display: inline-block; padding: 0.35rem 0.7rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.03); font-size: 0.8rem; text-decoration: none; color: #d4d4d8; }
+      .pager a:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+      footer.site { border-top: 1px solid rgba(255, 255, 255, 0.08); padding: 1.6rem 0 2.4rem; font-size: 0.8rem; color: #8b8b93; }
+      footer.site .wrap { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; justify-content: space-between; }
+      footer.site p { margin: 0; font-size: 0.8rem; color: #8b8b93; }
+      footer.site nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
+      @media (max-width: 540px) { .brand .tag { display: none; } }
+    </style>`;
+}
+
+/** WebPage and breadcrumb data for an info page. */
+export function renderInfoPageJsonLd(page) {
+  const url = infoPageUrl(page.slug);
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": page.schemaType || "WebPage",
+        "@id": `${url}#webpage`,
+        url,
+        name: page.h1,
+        description: cleanText(page.description),
+        isPartOf: { "@id": `${SITE_URL}/#website` },
+        about: { "@type": "Thing", name: `${SITE_NAME} — unblocked games at school` },
+        inLanguage: "en",
+        primaryImageOfPage: {
+          "@type": "ImageObject",
+          url: OG_IMAGE,
+          width: OG_IMAGE_WIDTH,
+          height: OG_IMAGE_HEIGHT,
+        },
+        breadcrumb: { "@id": `${url}#breadcrumb` },
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": `${url}#breadcrumb`,
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Unblocked games", item: `${SITE_URL}/` },
+          { "@type": "ListItem", position: 2, name: page.label, item: url },
+        ],
+      },
+    ],
+  };
+}
+
+/** The head block for an info page, with the same tags as every other page. */
+export function renderInfoPageHead(page) {
+  return renderHead({
+    title: page.title,
+    description: page.description,
+    keywords: [
+      page.label.toLowerCase(),
+      "unblocked games",
+      "unblocked games at school",
+      "mathclass.uk",
+    ].join(", "),
+    canonical: infoPageUrl(page.slug),
+    imageAlt: `${page.h1} — ${SITE_NAME}`,
+    jsonLdId: "seo-page-jsonld",
+    jsonLd: renderInfoPageJsonLd(page),
+  });
+}
+
+/** A complete, standalone document for an info page. */
+export function renderInfoPageHtml(page) {
+  const intro = (page.intro || []).map((paragraph) => `<p>${paragraph}</p>`).join("\n        ");
+  const sections = (page.sections || []).map(infoSection).join("\n        ");
+  const footerLinks = INFO_PAGES.map(
+    (other) => `<a href="${infoPagePath(other.slug)}">${escapeHtml(other.label)}</a>`,
+  ).join("\n            ");
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    ${renderInfoPageHead(page)}
+    <meta name="application-name" content="Unblocked Games at School">
+    <meta name="theme-color" content="#09090b">
+    <meta name="color-scheme" content="dark">
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" href="/images/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png">
+    <link rel="preload" href="/fonts/AlloVariableFriendly.woff2" as="font" type="font/woff2" crossorigin>
+${infoStyles()}
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site">
+      <div class="wrap">
+        <a class="brand" href="/"><img src="/images/app-icon.svg" alt="" width="26" height="26"><span>${escapeHtml(SITE_NAME)}</span><span class="tag">unblocked games</span></a>
+        <a class="play" href="/">Play games</a>
+      </div>
+    </header>
+    <main id="main">
+      <div class="wrap">
+        <p class="crumb"><a href="/">Unblocked games</a> › ${escapeHtml(page.label)}</p>
+        <p class="eyebrow">${escapeHtml(page.eyebrow)}</p>
+        <h1>${escapeHtml(page.h1)}</h1>
+        <p class="lede">${page.lede}</p>
+        ${intro}
+        ${sections}
+        <p class="updated">Last reviewed ${escapeHtml(page.updated)}.</p>
+        ${infoPager(page)}
+      </div>
+    </main>
+    <footer class="site">
+      <div class="wrap">
+        <p>${escapeHtml(SITE_NAME)} — free games for the break between lessons.</p>
+        <nav aria-label="Site pages">
+            ${footerLinks}
+            <a href="/bug">Report a bug</a>
+        </nav>
+      </div>
+    </footer>
+</body>
+</html>
+`;
 }
 
 // The device line on a game page follows the catalog's own mobile flag, so the
@@ -1143,6 +1813,9 @@ export function renderLlmsTxt({ content, popular = [], total = 0 }) {
     `- [Unblocked games at school](${SITE_URL}/): the full catalog, searchable and filterable by genre.`,
     `- [Sitemap](${SITE_URL}/sitemap.xml): the home page, every genre page and every indexable game page.`,
     `- [Catalog JSON](${SITE_URL}/catalog.json): machine-readable list of every game (id, name, description, tags, url).`,
+    ...INFO_PAGES.map(
+      (page) => `- [${page.label}](${infoPageUrl(page.slug)}): ${cleanText(page.description)}`,
+    ),
     "",
     "## Browse by genre",
     "",

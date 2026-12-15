@@ -3,7 +3,15 @@ import * as React from "react";
 import seoContent from "@/data/seoContent.json";
 import type { GameItem } from "@/data/gameItem";
 import { gamePath, plainText } from "@/lib/seo";
-import { GENRES, POPULAR_LIMIT, genrePath, pickPopular } from "../../seo/render.mjs";
+import { formatPlays, totalPlays } from "@/lib/playCounts";
+import {
+  GENRES,
+  INFO_PAGES,
+  POPULAR_LIMIT,
+  genrePath,
+  infoPagePath,
+  pickPopular,
+} from "../../seo/render.mjs";
 
 // The readable bottom of the catalog: what this hub is, how to browse it, and
 // the questions people actually ask about unblocked games at school.
@@ -29,6 +37,19 @@ export function SeoContent({ games, onOpenGame }: SeoContentProps) {
       ),
     [games],
   );
+
+  // Real play counts from the hub, never an estimate. The block only appears
+  // once a few games have been opened, so a new catalog shows no numbers rather
+  // than a row of zeros.
+  const mostPlayed = React.useMemo(() => {
+    const ranked = games
+      .filter((game) => !game.disabled)
+      .map((game) => ({ game, plays: totalPlays(game) }))
+      .filter((entry) => entry.plays > 0)
+      .sort((a, b) => b.plays - a.plays)
+      .slice(0, 6);
+    return ranked.length >= 3 ? ranked : [];
+  }, [games]);
 
   return (
     <section
@@ -87,6 +108,34 @@ export function SeoContent({ games, onOpenGame }: SeoContentProps) {
         </ul>
       </div>
 
+      {mostPlayed.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h3 className="m-0 text-xs font-semibold text-zinc-200">Most played games</h3>
+          <p className="m-0 text-[12px] text-zinc-500">
+            Counted by this hub each time a game is opened. No account is needed to play.
+          </p>
+          <ul className="m-0 grid list-none grid-cols-1 gap-x-4 gap-y-1 p-0 sm:grid-cols-2">
+            {mostPlayed.map(({ game, plays }) => (
+              <li key={game.id} className="flex min-w-0 items-baseline justify-between gap-2">
+                <a
+                  href={gamePath(game.id)}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onOpenGame(game);
+                  }}
+                  className="truncate text-[13px] text-zinc-400 underline decoration-white/10 underline-offset-2 transition-colors hover:text-white hover:decoration-white/40"
+                >
+                  {plainText(game.name)}
+                </a>
+                <span className="shrink-0 font-mono text-[11px] tabular-nums text-zinc-500">
+                  {formatPlays(plays)} plays
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="flex flex-col">
         <h3 className="m-0 mb-1 text-xs font-semibold text-zinc-200">
           Questions about unblocked games
@@ -104,6 +153,27 @@ export function SeoContent({ games, onOpenGame }: SeoContentProps) {
           ))}
         </div>
       </div>
+
+      <nav
+        aria-label="About this site"
+        className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-white/[0.07] pt-3 text-[12px] text-zinc-500"
+      >
+        {INFO_PAGES.map((page) => (
+          <a
+            key={page.slug}
+            href={infoPagePath(page.slug)}
+            className="underline decoration-white/10 underline-offset-2 transition-colors hover:text-zinc-200 hover:decoration-white/40"
+          >
+            {page.label}
+          </a>
+        ))}
+        <a
+          href="/bug"
+          className="underline decoration-white/10 underline-offset-2 transition-colors hover:text-zinc-200 hover:decoration-white/40"
+        >
+          Report a bug
+        </a>
+      </nav>
     </section>
   );
 }

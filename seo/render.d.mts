@@ -73,3 +73,40 @@ export function genreTitle(genre: string | SeoGenre): string;
 export function genreDescription(genre: string | SeoGenre): string;
 export function renderGenreJsonLd(genre: string | SeoGenre, games?: SeoGame[]): Record<string, unknown> | null;
 export function renderGenreDocument(html: string, genre: string | SeoGenre, games?: SeoGame[]): string | null;
+
+export interface SeoInfoCell {
+  text: string;
+  href?: string;
+  bold?: boolean;
+}
+
+export interface SeoInfoSection {
+  heading: string;
+  paragraphs?: string[];
+  list?: string[];
+  after?: string[];
+  genres?: boolean;
+  table?: { head: string[]; rows: Array<Array<string | SeoInfoCell>> };
+}
+
+export interface SeoInfoPage {
+  slug: string;
+  label: string;
+  schemaType?: string;
+  title: string;
+  description: string;
+  eyebrow: string;
+  h1: string;
+  lede: string;
+  updated: string;
+  intro: string[];
+  sections: SeoInfoSection[];
+}
+
+export const INFO_PAGES: SeoInfoPage[];
+export function infoPageBySlug(slug: string): SeoInfoPage | null;
+export function infoPagePath(slug: string): string;
+export function infoPageUrl(slug: string): string;
+export function renderInfoPageJsonLd(page: SeoInfoPage): Record<string, unknown>;
+export function renderInfoPageHead(page: SeoInfoPage): string;
+export function renderInfoPageHtml(page: SeoInfoPage): string;

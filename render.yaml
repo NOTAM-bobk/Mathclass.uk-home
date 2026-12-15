@@ -12,6 +12,20 @@ services:
       - type: rewrite
         source: /api/*
         destination: https://games.mathclass.uk/api/:splat
+      # The info pages are files at <slug>/index.html; the rewrite keeps the
+      # slashless URL that the sitemap and every link use.
+      - type: rewrite
+        source: /about
+        destination: /about/index.html
+      - type: rewrite
+        source: /privacy
+        destination: /privacy/index.html
+      - type: rewrite
+        source: /compatibility
+        destination: /compatibility/index.html
+      - type: rewrite
+        source: /alternatives
+        destination: /alternatives/index.html
       # Only the app's own routes render the SPA; anything else gets 404.html
       # instead of a 200 copy of the homepage.
       - type: rewrite
