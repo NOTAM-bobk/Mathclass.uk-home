@@ -680,14 +680,7 @@ export function App() {
 
         {/* 3D Top Navigation Bar */}
         <header className="px-2 pt-1.5 sm:px-4 sm:pt-3 shrink-0 z-20">
-          <div
-            className="solid-3d-panel relative flex w-full flex-wrap items-center gap-1.5 px-2 py-1.5 sm:flex-nowrap sm:gap-2.5 sm:px-3 sm:py-2 lg:min-h-[3.5rem]"
-            style={{
-              background: "#1d1d1d",
-              borderRadius: 16,
-              border: HAIRLINE,
-            }}
-          >
+          <div className="topnav-3d relative flex w-full flex-wrap items-center gap-1.5 px-2 py-1.5 sm:flex-nowrap sm:gap-2.5 sm:px-3 sm:py-2 lg:min-h-[3.5rem]">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
@@ -825,12 +818,10 @@ export function App() {
                 mobilePanel === "chat" ? "md:flex" : ""
               }`}
             >
-              <div className="flex w-full max-w-full items-center overflow-x-auto rounded-lg border border-white/[0.08] bg-white/[0.03] p-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:w-auto">
+              <div className="topnav-tray-3d flex w-full max-w-full items-center overflow-x-auto rounded-xl p-1.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:w-auto">
                 <HeaderNetworkMenu
                   onOpenSettings={openSettings}
                   onShare={() => window.dispatchEvent(new Event(SHARE_EVENT))}
-                  onReportBug={() => openBugReport()}
-                  onSuggestGame={() => openBugReport(undefined, "suggestion")}
                 />
               </div>
             </div>
@@ -928,14 +919,6 @@ export function App() {
               onShare={() => {
                 setMobileNavOpen(false);
                 window.dispatchEvent(new Event(SHARE_EVENT));
-              }}
-              onReportBug={() => {
-                setMobileNavOpen(false);
-                openBugReport();
-              }}
-              onSuggestGame={() => {
-                setMobileNavOpen(false);
-                openBugReport(undefined, "suggestion");
               }}
               onClose={() => setMobileNavOpen(false)}
             />

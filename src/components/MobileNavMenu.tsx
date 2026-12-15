@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Bug, ExternalLink, Github, Lightbulb, Search, Settings, Share2, X } from "lucide-react";
 import { NETWORK_GROUPS, NETWORK_SITES } from "@/lib/networkSites";
+import { BUG_REPORT_FORM_URL } from "@/lib/siteMeta";
 import { AdFreeButton } from "./AdFreeButton";
 
 const ROW =
@@ -17,16 +18,12 @@ export function MobileNavMenu({
   onSearchChange,
   onOpenSettings,
   onShare,
-  onReportBug,
-  onSuggestGame,
   onClose,
 }: {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   onOpenSettings: () => void;
   onShare: () => void;
-  onReportBug: () => void;
-  onSuggestGame: () => void;
   onClose: () => void;
 }) {
   return (
@@ -94,14 +91,16 @@ export function MobileNavMenu({
           <Share2 aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
           <span>Share this page</span>
         </button>
-        <button type="button" onClick={onReportBug} className={ROW}>
+        <a href={BUG_REPORT_FORM_URL} target="_blank" rel="noreferrer" onClick={onClose} className={ROW}>
           <Bug aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
           <span>Report a bug</span>
-        </button>
-        <button type="button" onClick={onSuggestGame} className={ROW}>
+          <ExternalLink aria-hidden="true" className="ml-auto h-3 w-3 shrink-0 text-zinc-500" />
+        </a>
+        <a href={BUG_REPORT_FORM_URL} target="_blank" rel="noreferrer" onClick={onClose} className={ROW}>
           <Lightbulb aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
           <span>Suggest a game</span>
-        </button>
+          <ExternalLink aria-hidden="true" className="ml-auto h-3 w-3 shrink-0 text-zinc-500" />
+        </a>
         <a href={REPO_URL} target="_blank" rel="noreferrer" className={ROW}>
           <Github aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
           <span>GitHub</span>

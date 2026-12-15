@@ -1,6 +1,7 @@
 import * as React from "react";
-import { Bug, ExternalLink, Github, Hourglass, Lightbulb, Settings, Share2 } from "lucide-react";
+import { ExternalLink, Github, Hourglass, Settings, Share2, Bug, Lightbulb } from "lucide-react";
 import { NETWORK_GROUPS, NETWORK_SITES, type NetworkSite } from "@/lib/networkSites";
+import { BUG_REPORT_FORM_URL } from "@/lib/siteMeta";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -94,20 +95,15 @@ function SiteBlock({ site }: { site: NetworkSite }) {
   );
 }
 
-// The top nav keeps three site menus: unblocked sites (games, movies and chat),
-// web proxy & VM, and AI. The Settings gear sits at the right edge, attached to
-// AI, and it holds Settings, Share, the report and suggestion forms, and the
-// GitHub link.
+// The top nav keeps two site menus: Sites (the network's games, movies, chat
+// and web proxies) and AI. The Settings gear sits at the right edge, attached
+// to AI, and it holds Settings, Share, the feedback form links and GitHub.
 export function HeaderNetworkMenu({
   onOpenSettings,
   onShare,
-  onReportBug,
-  onSuggestGame,
 }: {
   onOpenSettings: () => void;
   onShare: () => void;
-  onReportBug: () => void;
-  onSuggestGame: () => void;
 }) {
   const [openValue, setOpenValue] = React.useState<string | null>(null);
 
@@ -131,7 +127,7 @@ export function HeaderNetworkMenu({
               <NavigationMenuTrigger
                 aria-label={group.label}
                 title={group.label}
-                className="h-9 px-2.5 sm:px-2.5"
+                className="nav-key-3d h-9 px-2.5 sm:px-2.5"
               >
                 <span className="whitespace-nowrap">
                   <span className="sm:hidden">{group.shortLabel}</span>
@@ -139,7 +135,7 @@ export function HeaderNetworkMenu({
                 </span>
               </NavigationMenuTrigger>
               <NavigationMenuContent>
-                <div className="w-[21rem] max-w-[calc(100vw-2.5rem)]">
+                <div className="max-h-[min(70vh,calc(100dvh-7rem))] w-[21rem] max-w-[calc(100vw-2.5rem)] overflow-y-auto overscroll-contain">
                   <p className="px-2 pb-1 pt-1.5 text-[11px] leading-snug text-zinc-500">
                     {group.blurb}
                   </p>
@@ -168,7 +164,7 @@ export function HeaderNetworkMenu({
           <NavigationMenuTrigger
             aria-label="Settings, share and GitHub"
             title="Settings, share and GitHub"
-            className="h-9 px-2.5"
+            className="nav-key-3d h-9 px-2.5"
           >
             <Settings aria-hidden="true" className="h-3.5 w-3.5" />
           </NavigationMenuTrigger>
@@ -189,14 +185,16 @@ export function HeaderNetworkMenu({
               <MenuAction
                 icon={<Bug aria-hidden="true" className="h-3.5 w-3.5" />}
                 label="Report a bug"
-                note="A game or page that does not work"
-                onClick={() => runAndClose(onReportBug)}
+                note="Opens the feedback form in a new tab"
+                href={BUG_REPORT_FORM_URL}
+                onClick={() => setOpenValue(null)}
               />
               <MenuAction
                 icon={<Lightbulb aria-hidden="true" className="h-3.5 w-3.5" />}
                 label="Suggest a game"
-                note="Tell us a game to add"
-                onClick={() => runAndClose(onSuggestGame)}
+                note="Share a game idea in the feedback form"
+                href={BUG_REPORT_FORM_URL}
+                onClick={() => setOpenValue(null)}
               />
               <MenuAction
                 icon={<Github aria-hidden="true" className="h-3.5 w-3.5" />}

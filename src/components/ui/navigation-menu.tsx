@@ -144,7 +144,7 @@ function NavigationMenuPopup({
     <NavigationMenuPrimitive.Popup
       data-slot="navigation-menu-popup"
       className={cn(
-        "relative h-[var(--popup-height)] w-[var(--popup-width)] max-w-[calc(100vw-1.5rem)] origin-[var(--transform-origin)] rounded-xl border border-white/[0.09] bg-[#1d1d1d] text-zinc-100 shadow-[0_18px_50px_rgba(0,0,0,0.55)] outline-none transition-[opacity,transform,width,height,scale,translate] duration-[var(--duration)] ease-[var(--easing)] data-[ending-style]:scale-90 data-[ending-style]:opacity-0 data-[ending-style]:duration-150 data-[starting-style]:scale-90 data-[starting-style]:opacity-0",
+        "relative h-[var(--popup-height)] w-[var(--popup-width)] max-w-[calc(100vw-1.5rem)] origin-[var(--transform-origin)] rounded-xl border border-white/[0.09] bg-gradient-to-b from-[#242424] to-[#191919] text-zinc-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.09),0_24px_60px_rgba(0,0,0,0.65),0_2px_6px_rgba(0,0,0,0.5)] outline-none transition-[opacity,transform,width,height,scale,translate] duration-[var(--duration)] ease-[var(--easing)] data-[ending-style]:translate-y-[-4px] data-[ending-style]:scale-90 data-[ending-style]:opacity-0 data-[ending-style]:duration-150 data-[starting-style]:translate-y-[-6px] data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
         className
       )}
       {...props}

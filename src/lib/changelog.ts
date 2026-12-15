@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.10";
+export const SITE_VERSION = "1.9.11";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.11",
+    date: "December 2026",
+    title: "A 3D top nav, one Sites menu, and one feedback form for bugs and game ideas",
+    changes: [
+      "The top nav now has a raised 3D look: the header bar has a lit top edge, the menu sits in a recessed tray, and each button lifts when you point at it and presses in when its menu opens.",
+      "Unblocked sites and Web proxy & VM are now one menu called Sites. The AI menu is unchanged.",
+      "Report a bug and Suggest a game under Settings, and the same two items in the phone menu, now open the feedback form in a new tab.",
+    ],
+  },
   {
     version: "1.9.10",
     date: "December 2026",
