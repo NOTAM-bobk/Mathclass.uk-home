@@ -120,3 +120,11 @@
 html.game-running #root {
   content-visibility: hidden;
 }
+
+/* A popular game's detail page needs the column the chat takes on a wide
+   screen. The chat stays mounted and comes back when the game closes. */
+@media (min-width: 768px) {
+  html.game-detail-open #chat-panel {
+    display: none !important;
+  }
+}

@@ -26,6 +26,7 @@ import {
   gamePath as renderGamePath,
   gameTitle as renderGameTitle,
   gameUrl as renderGameUrl,
+  gameGenre as renderGameGenre,
   genreBySlug as findGenre,
   genreDescription as renderGenreDescription,
   genreGames,
@@ -52,6 +53,10 @@ export const SEO_ROBOTS = ROBOTS_INDEX;
 export const gamePath = renderGamePath;
 
 export const gameUrl = renderGameUrl;
+
+/** The genre hub a game is filed under: the same answer the served page and the
+ *  BreadcrumbList schema use, so the page and its structured data agree. */
+export const gameGenre = renderGameGenre;
 
 /** Catalog names carry entities such as &times;; screen text needs the character. */
 export const plainText = cleanText;

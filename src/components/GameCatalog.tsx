@@ -24,6 +24,7 @@ import {
   applyGameSeo,
   applyGenreSeo,
   applyHomeSeo,
+  gameGenre,
   gameIdFromPath,
   gamePath,
   genrePath,
@@ -31,6 +32,8 @@ import {
   plainText,
 } from "@/lib/seo";
 import { SponsoredLink } from "./SponsoredLink";
+import { GameDetail, type DetailCount, type DetailGame } from "./GameDetail";
+import { SHARE_EVENT } from "./ShareButton";
 import { consumeSponsorOfferClick, openSponsorOfferInBackground } from "@/lib/sponsorAd";
 import { isAdFreeActive, useAdFreeActive } from "@/lib/adFree";
 import { RANDOM_GAME_EVENT } from "./RandomGameButton";
@@ -1196,12 +1199,26 @@ function topGameIdsByClicks(stats: { id: string; clicks: number }[]): Set<string
   );
 }
 
+// What the detail page's game frame may do. Third-party hosts get no top
+// navigation: some free-game pages try to move the whole tab to an ad or a
+// look-alike site the moment they load, which would throw the player out of
+// the hub mid-game. Same-origin games and the FreeToGame proxy keep the rules
+// the full-screen launcher already uses.
+const SANDBOX_TOKENS =
+  "allow-scripts allow-forms allow-popups allow-modals allow-downloads allow-pointer-lock allow-orientation-lock allow-presentation";
+
 function isSameOriginGame(url: string) {
   try {
     return new URL(url, window.location.origin).origin === window.location.origin;
   } catch {
     return false;
   }
+}
+
+function gameFrameSandbox(url: string): string | undefined {
+  if (isProxiedFreetogameUrl(url)) return SANDBOX_TOKENS;
+  if (isSameOriginGame(url)) return undefined;
+  return `${SANDBOX_TOKENS} allow-same-origin`;
 }
 
 // FreeToGame cards launch through this site's proxy so a blocked publisher host
@@ -1833,6 +1850,17 @@ export function GameCatalog({
   // The launcher fades out before it unmounts, so leaving a game does not snap.
   const [launcherClosing, setLauncherClosing] = React.useState(false);
   const launcherCloseTimerRef = React.useRef<number | null>(null);
+  // Popular games open as a page with the game, its facts and the next games
+  // to play. Every other game keeps the full-screen launcher.
+  const [detailMode, setDetailMode] = React.useState(false);
+  const popularDetailIdsRef = React.useRef<Set<string>>(new Set<string>());
+  // The card that opened the detail page gets focus back when the page closes.
+  const detailReturnFocusRef = React.useRef<HTMLElement | null>(null);
+  // A shared /game/<id> link picks the detail page or the launcher from play
+  // counts, and the stats arrive after the catalog on a cold load. These two
+  // flags hold the link until the counts are on the cards that are ranked.
+  const [statsSettled, setStatsSettled] = React.useState(false);
+  const [statsApplied, setStatsApplied] = React.useState(false);
   // In-game "resume to game" popup: shows every 5-10 minutes while a game runs.
   const [resumePopupOpen, setResumePopupOpen] = React.useState(false);
   // While a game fills the screen, the catalog behind it (thousands of cards,
@@ -1841,10 +1869,10 @@ export function GameCatalog({
   // catalog keeps its state and scroll position and comes back on close.
   React.useEffect(() => {
     const root = document.documentElement;
-    const covering = !!launcherGame && launcherLoaded && !launcherClosing;
+    const covering = !!launcherGame && launcherLoaded && !launcherClosing && !detailMode;
     root.classList.toggle("game-running", covering);
     return () => root.classList.remove("game-running");
-  }, [launcherGame, launcherLoaded, launcherClosing]);
+  }, [launcherGame, launcherLoaded, launcherClosing, detailMode]);
   const resumeTimerRef = React.useRef<number | null>(null);
   React.useEffect(() => {
     return () => {
@@ -2106,21 +2134,59 @@ export function GameCatalog({
   }, []);
 
   React.useEffect(() => {
-    loadGameStats().then(applyGameStats).catch(() => {});
+    let active = true;
+    // A shared link can wait a moment for its counts, but not forever.
+    const fallback = window.setTimeout(() => {
+      if (active) setStatsSettled(true);
+    }, 4000);
+    loadGameStats()
+      .then((stats) => {
+        if (!active) return;
+        applyGameStats(stats);
+        setStatsSettled(true);
+      })
+      .catch(() => {
+        if (active) setStatsSettled(true);
+      })
+      .finally(() => window.clearTimeout(fallback));
+    return () => {
+      active = false;
+      window.clearTimeout(fallback);
+    };
   }, [applyGameStats]);
 
   React.useEffect(() => {
     // The catalog arrived after the stats (the usual case on a cold load), so
     // apply them again now that there are cards to put the numbers on.
-    if (!catalogLoading) applyGameStats(serverStatsRef.current);
-  }, [catalogLoading, applyGameStats]);
+    if (catalogLoading) return;
+    applyGameStats(serverStatsRef.current);
+    // Only from here on do the cards hold the counts the ranking reads.
+    if (statsSettled) setStatsApplied(true);
+  }, [catalogLoading, statsSettled, applyGameStats]);
 
-  const openLauncher = React.useCallback((game: GameItem) => {
+  const openLauncher = React.useCallback((game: GameItem, asDetail = false) => {
     if (launcherCloseTimerRef.current) {
       window.clearTimeout(launcherCloseTimerRef.current);
       launcherCloseTimerRef.current = null;
     }
+    if (asDetail) {
+      // Keep the first card that opened the page; Play next switches inside the
+      // page and must not overwrite it.
+      if (!detailReturnFocusRef.current) {
+        const active = document.activeElement;
+        if (
+          active instanceof HTMLElement &&
+          active !== document.body &&
+          !active.closest('[aria-label$="game page"]')
+        ) {
+          detailReturnFocusRef.current = active;
+        }
+      }
+    } else {
+      detailReturnFocusRef.current = null;
+    }
     setLauncherClosing(false);
+    setDetailMode(asDetail);
     setLauncherGame(game);
     setLauncherNonce((value) => value + 1);
     launcherReloadedRef.current = false;
@@ -2174,6 +2240,7 @@ export function GameCatalog({
     launcherCloseTimerRef.current = window.setTimeout(() => {
       launcherCloseTimerRef.current = null;
       setLauncherGame(null);
+      setDetailMode(false);
       setLauncherSlow(false);
       setLauncherClosing(false);
     }, 180);
@@ -2275,7 +2342,7 @@ export function GameCatalog({
   // playable game opens in the launcher at once. Every second launch also
   // opens the sponsor's direct link in a background tab; that link is the only
   // ad form the hub keeps.
-  const launchGame = (game: GameItem, event?: React.MouseEvent) => {
+  const launchGame = (game: GameItem, event?: React.MouseEvent, forceDetail = false) => {
     // A playable game always opens in the launcher, so the anchor never gets
     // the chance to open a tab. Disabled cards keep their plain link.
     const embed = !game.disabled;
@@ -2288,7 +2355,7 @@ export function GameCatalog({
     // The ad-free hour also keeps the sponsor tab closed.
     if (!isAdFreeActive() && consumeSponsorOfferClick()) openSponsorOfferInBackground();
     handleGameClick(game);
-    openLauncher(game);
+    openLauncher(game, forceDetail || popularDetailIdsRef.current.has(game.id));
     return true;
   };
 
@@ -2301,6 +2368,11 @@ export function GameCatalog({
     (game: GameItem, event?: React.MouseEvent) => launchGameRef.current(game, event),
     []
   );
+  // Inside the detail page, the next game stays on the same page.
+  const playDetailGame = React.useCallback(
+    (game: GameItem) => launchGameRef.current(game, undefined, true),
+    []
+  );
 
   // A shared /game/<id> address opens that game once the catalog has arrived,
   // and the launcher keeps the address in step while it runs. The address is a
@@ -2308,7 +2380,7 @@ export function GameCatalog({
   const deepLinkGameIdRef = React.useRef<string | null>(gameIdFromPath());
   React.useEffect(() => {
     const id = deepLinkGameIdRef.current;
-    if (!id || launcherGame || games.length === 0) return;
+    if (!id || launcherGame || games.length === 0 || !statsApplied) return;
     deepLinkGameIdRef.current = null;
     const game = games.find(
       (entry) => entry.id === id && !entry.disabled && !hiddenGames[entry.id]
@@ -2319,8 +2391,8 @@ export function GameCatalog({
       return;
     }
     handleGameClick(game);
-    openLauncher(game);
-  }, [games, hiddenGames, launcherGame, openLauncher]);
+    openLauncher(game, popularDetailIdsRef.current.has(game.id));
+  }, [games, hiddenGames, launcherGame, openLauncher, statsApplied]);
 
   const launcherWasOpenRef = React.useRef(false);
   // A game opened from a genre hub goes back to that hub when it closes.
@@ -2381,11 +2453,41 @@ export function GameCatalog({
   // The in-page launcher stays open while the game runs; Escape or the return
   // bar closes it, and only then is the play session finalized.
   useDialogFocus({
-    active: !!launcherGame && !bugReportOpen,
+    active: !!launcherGame && !detailMode && !bugReportOpen,
     onClose: closeLauncher,
     panelRef: launcherPanelRef,
     initialFocusRef: launcherBackRef,
   });
+
+  // Closing the detail page hands focus back to the card that opened it.
+  React.useEffect(() => {
+    if (launcherGame || detailMode) return;
+    const target = detailReturnFocusRef.current;
+    detailReturnFocusRef.current = null;
+    if (target && target.isConnected) target.focus({ preventScroll: true });
+  }, [launcherGame, detailMode]);
+
+  // On a wide screen the detail page needs the width the chat column takes,
+  // the same way the full-screen launcher already hides it. The chat stays
+  // mounted, so its connection and messages are there again on the way back.
+  React.useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("game-detail-open", !!launcherGame && detailMode);
+    return () => root.classList.remove("game-detail-open");
+  }, [launcherGame, detailMode]);
+
+  // The detail page is a page, not a dialog: Escape still leaves the game, but
+  // the header and the chat stay usable while it is open.
+  React.useEffect(() => {
+    if (!detailMode || !launcherGame) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      closeLauncher();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [detailMode, launcherGame, closeLauncher]);
 
   React.useEffect(() => {
     if (!launcherGame) return;
@@ -2756,6 +2858,45 @@ export function GameCatalog({
       .map(({ game }) => game);
   }, [playableGames]);
 
+  // "Popular games" means every game the home page presents as popular: the
+  // hero picks, Some Popular Games, both Top 10 charts and the hub's most-played
+  // marks. Only those open the detail page; the rest keep the launcher.
+  const popularDetailIds = React.useMemo(() => {
+    const ids = new Set<string>();
+    for (const game of trendingGames) ids.add(game.id);
+    for (const game of todayGames) ids.add(game.id);
+    for (const game of heroGames) ids.add(game.id);
+    for (const game of qualityGames) ids.add(game.id);
+    for (const id of popularGameIds) ids.add(id);
+    return ids;
+  }, [trendingGames, todayGames, heroGames, qualityGames, popularGameIds]);
+  popularDetailIdsRef.current = popularDetailIds;
+
+  // Same genre first, then the rest of the catalog, so Play next is never
+  // empty on a small shelf.
+  const detailRelated = React.useMemo<DetailGame[]>(() => {
+    const current = launcherGame;
+    if (!current) return [];
+    const category = gameCategory(current);
+    const pool = games.filter((game) => !game.disabled && !hiddenGames[game.id] && game.id !== current.id);
+    const same = new Set(pool.filter((game) => matchesCategory(game, category)));
+    const rest = pool.filter((game) => !same.has(game));
+    return [...same, ...rest].slice(0, 8).map((game) => ({
+      game,
+      plays: totalPlays(game),
+      accent: gameAccent(game),
+    }));
+  }, [games, hiddenGames, launcherGame]);
+
+  const detailMostPlayed = React.useMemo<DetailCount[]>(() => {
+    const currentId = launcherGame?.id;
+    return games
+      .filter((game) => !game.disabled && !hiddenGames[game.id] && game.id !== currentId && totalPlays(game) > 0)
+      .sort((a, b) => totalPlays(b) - totalPlays(a))
+      .slice(0, 5)
+      .map((game) => ({ game, plays: totalPlays(game) }));
+  }, [games, hiddenGames, launcherGame]);
+
   const freshReleases = React.useMemo(() => {
     const byId = new Map(playableGames.map((game) => [game.id, game]));
     return FRESH_RELEASES.map((release) => {
@@ -2808,7 +2949,17 @@ export function GameCatalog({
   );
 
   return (
-    <div className="solid-3d-panel flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="solid-3d-panel relative flex min-h-0 flex-1 flex-col overflow-hidden">
+      {/* One h1 per view: the catalog title here, the game title in the detail
+          page and the launcher, both of which hide this one while they run. */}
+      {!launcherGame && (
+        <h1 className="sr-only">Unblocked games at school — free browser games for the break</h1>
+      )}
+      <div
+        className="flex min-h-0 flex-1 flex-col"
+        inert={detailMode}
+        aria-hidden={detailMode || undefined}
+      >
       {/* Catalog top controls with search and category filters */}
       <div className="flex shrink-0 flex-col gap-2 border-b border-white/[0.06] p-2.5 sm:gap-2.5 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -3222,8 +3373,56 @@ export function GameCatalog({
           )}
         </div>
       </div>
+      </div>
 
-      {launcherGame && typeof document !== "undefined"
+      {launcherGame && detailMode && (() => {
+        // The same genre answer the served page and its BreadcrumbList use.
+        const genre = gameGenre(launcherGame);
+        const categoryLabel = genre?.label ?? CATEGORY_NAMES[gameCategory(launcherGame)];
+        return (
+          <GameDetail
+            game={launcherGame}
+            plays={totalPlays(launcherGame)}
+            categoryLabel={categoryLabel}
+            genreHref={genre ? genrePath(genre.slug) : null}
+            isFavorite={favoriteIds.has(launcherGame.id)}
+            loading={!launcherLoaded}
+            slow={launcherSlow}
+            issueDetail={launcherIssue?.detail ?? null}
+            iframeRef={launcherIframeRef}
+            frameKey={`${launcherGame.id}-${launcherNonce}`}
+            frameSrc={launcherGame.url}
+            frameSandbox={gameFrameSandbox(launcherGame.url)}
+            related={detailRelated}
+            mostPlayed={detailMostPlayed}
+            onClose={closeLauncher}
+            onToggleFavorite={() => toggleFavorite(launcherGame.id)}
+            onShare={() => window.dispatchEvent(new Event(SHARE_EVENT))}
+            onReport={() => onReportBug?.(launcherGame.name)}
+            onReload={() => {
+              setLauncherLoaded(false);
+              setLauncherSlow(false);
+              launcherReloadedRef.current = false;
+              setLauncherNonce((value) => value + 1);
+            }}
+            onKeepVisible={() => {
+              restoreGame(launcherGame.id);
+              setLauncherIssue(null);
+            }}
+            onOpenGame={playDetailGame}
+            onFrameLoad={() => {
+              setLauncherLoaded(true);
+              inspectLauncherFrame(launcherGame);
+            }}
+            onFrameError={() => {
+              setLauncherLoaded(true);
+              flagLauncherBroken(launcherGame, "error", "the browser could not load the game");
+            }}
+          />
+        );
+      })()}
+
+      {launcherGame && !detailMode && typeof document !== "undefined"
         ? createPortal(
             <div
               ref={launcherPanelRef}
