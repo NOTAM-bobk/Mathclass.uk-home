@@ -5,6 +5,12 @@
 [build.environment]
   NODE_VERSION = "20"
 
+# Search engines must not index any page of this site.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
 # The Allo files never change under a given path, so the browser keeps them for
 # a year instead of revalidating them on every visit.
 [[headers]]

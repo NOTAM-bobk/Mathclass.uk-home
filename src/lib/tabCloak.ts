@@ -1,7 +1,7 @@
 export const TAB_CLOAK_KEY = "polytrack_tab_cloak";
-// The tab title is also what a crawler and a share sheet see, so it carries the
-// words people search for. Keep this in step with <title> in index.html.
-export const DEFAULT_PAGE_TITLE = 'Math Class Courses and Educational Games for Students';
+// The tab title is also what a crawler and a share sheet see, so it stays a
+// plain math class title. Keep this in step with <title> in index.html.
+export const DEFAULT_PAGE_TITLE = 'Math Class Courses, Lessons and Study Help for Students';
 export const CUSTOM_FAVICON_ID = "custom-tab-favicon";
 
 export interface TabCloakSettings {

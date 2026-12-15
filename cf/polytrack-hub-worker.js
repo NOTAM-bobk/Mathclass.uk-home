@@ -972,9 +972,8 @@ async function gameFlags(r, e) {
   return fail(r, "Use GET for game flags.", 405);
 }
 
-export default {
-  async fetch(r, e) {
-    const p = new URL(r.url).pathname.replace(/\/+$/, "") || "/";
+async function handleRequest(r, e) {
+  const p = new URL(r.url).pathname.replace(/\/+$/, "") || "/";
     if (r.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(r) });
     try {
       if (p === "/" || p === "/api/health") {
@@ -1005,5 +1004,17 @@ export default {
     } catch {
       return fail(r, "The hub API is unavailable right now.", 500);
     }
+}
+
+export default {
+  async fetch(r, e) {
+    const response = await handleRequest(r, e);
+    const headers = new Headers(response.headers);
+    headers.set("X-Robots-Tag", "noindex, nofollow");
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
   },
 };

@@ -1,6 +1,20 @@
 import { handleSiteApi } from "./worker-api.js";
 
 const HUB_ORIGIN = "https://polytrack-hub-api.sawyerbobk563.workers.dev";
+
+// Search engines must not index any route this Worker answers, including the
+// HTML shell, API responses and proxied game files.
+const NOINDEX_HEADER = "noindex, nofollow";
+
+function withNoIndex(response) {
+  const headers = new Headers(response.headers);
+  headers.set("X-Robots-Tag", NOINDEX_HEADER);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 const THUM_BASE = "https://image.thum.io/get/width/800/crop/800/";
 const MAX_COVER_BYTES = 4_000_000;
 
@@ -314,9 +328,8 @@ async function coverResponse(request) {
   }
 }
 
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
+async function handleRequest(request, env) {
+  const url = new URL(request.url);
     const { pathname } = url;
 
     if (pathname === "/api/cover") return coverResponse(request);
@@ -362,5 +375,10 @@ export default {
     }
 
     return staticAsset(request, env, pathname);
+}
+
+export default {
+  async fetch(request, env) {
+    return withNoIndex(await handleRequest(request, env));
   },
 };

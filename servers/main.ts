@@ -1,6 +1,7 @@
 // A very simple web socket client
 function getClientHtml(domain) {
   return `<html>
+    <head><meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex"></head>
     <body>
       <h1>WebSocket Example v2</h1>
       <pre id="pongs"></pre>
@@ -39,6 +40,6 @@ Deno.serve((request: Request) => {
     // Normal HTTP requests receive the client HTML
     const url = new URL(request.url);
     const body = new TextEncoder().encode(getClientHtml(url.host));
-    return new Response(body);
+    return new Response(body, { headers: { "X-Robots-Tag": "noindex, nofollow" } });
   }
 });

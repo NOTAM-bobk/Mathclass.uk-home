@@ -1,9 +1,9 @@
 {
   "id": "/",
-  "name": "math_games",
-  "short_name": "math_games",
+  "name": "math_class",
+  "short_name": "math_class",
   "lang": "en",
-  "description": "math_games gives students free math class courses, lessons and educational games, with no sign-in and no downloads.",
+  "description": "Free math class courses, lessons and study help for students, with no sign-in and no downloads.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

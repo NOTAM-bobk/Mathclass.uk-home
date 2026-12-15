@@ -322,6 +322,7 @@ async function serveFreetogame(req, res) {
 }
 
 module.exports = async function handler(req, res) {
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
   const type = req.query && req.query.type;
   if (type === "cover") return serveCover(req, res);
   if (type === "gifs") return serveGifs(req, res);

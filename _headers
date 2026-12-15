@@ -1,3 +1,7 @@
+# Search engines must not index any page or asset served from this site.
+/*
+  X-Robots-Tag: noindex, nofollow
+
 # Cache rules for the static files that Cloudflare serves without running the
 # Worker. Files under a given path never change, so the browser keeps them
 # instead of asking again on every visit. This file only affects asset

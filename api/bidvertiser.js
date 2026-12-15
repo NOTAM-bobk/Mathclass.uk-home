@@ -283,6 +283,7 @@ async function serveFeed(req, res) {
 }
 
 module.exports = async function handler(req, res) {
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
   if (req.method !== "GET" && req.method !== "HEAD") return res.status(405).json({ ok: false, error: "Use GET." });
 
   const url = new URL(req.url || "/api/bidvertiser", "https://local");
