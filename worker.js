@@ -10,6 +10,7 @@ import {
 } from "./seo/render.mjs";
 
 const HUB_ORIGIN = "https://polytrack-hub-api.sawyerbobk563.workers.dev";
+
 const THUM_BASE = "https://image.thum.io/get/width/800/crop/800/";
 const MAX_COVER_BYTES = 4_000_000;
 
@@ -29,12 +30,12 @@ const PROXY_ORIGINS = {
   y8: "https://storage.y8.com",
 };
 
+
 // Short names for the quality games that live off-site. The browser only ever
 // asks this origin, so a network that blocks the game's own host still plays it,
 // and the address no longer gives the title away.
 const GAME_ORIGINS = {
   sl: "https://slope.benlaunches.icu",
-  sls: "https://super.benlaunches.icu",
   bl: "https://bitlife.benlaunches.icu",
   sr: "https://html5.gamemonetize.co/9km7avlf26r9se5gam8028uq4p6drmx1",
 };
@@ -44,6 +45,8 @@ const GAME_ORIGINS = {
 const EXTERNAL_GAME_ALIASES = {
   ogc: { d: "/games/2025/unity4/dublix" },
 };
+// Font files the mirror may no longer hold; see proxyMathpapers.
+const FONT_FILE = /\/assets\/fonts\/.+\.(?:woff2?|ttf|otf|eot|svg)$/i;
 const MATHPAPERS_ALIASES = {
   vx: "vex5",
   // The mirror folder is "1v1lol-unblocked". A school filter can block the
@@ -51,37 +54,6 @@ const MATHPAPERS_ALIASES = {
   // short name back to the mirror's own folder.
   "1v1lol": "1v1lol-unblocked",
 };
-
-// BidVertiser verifies a site by looking for its own code on the homepage, and
-// it gets it wrong when another account's code comes first. Each domain is its
-// own property, so this rewrite leaves exactly one code on the page: the one
-// for the account that domain was verified under. index.html carries the
-// default; games.mathclass.uk gets its own here. Keep this in step with the
-// comment at the top of index.html.
-const VERIFICATION_HOSTS = {
-  "poly2.benlaunches.icu": "Bidvertiser2108105",
-  "games.mathclass.uk": "Bidvertiser2109175",
-};
-const VERIFICATION_COMMENT = /<!--\s*Bidvertiser\d+\s*-->\s*/g;
-const CHARSET_TAG = /<meta\s+charset\s*=\s*["']?utf-8["']?\s*>/i;
-
-function verificationCommentFor(hostname) {
-  const host = String(hostname || "").toLowerCase();
-  for (const [domain, code] of Object.entries(VERIFICATION_HOSTS)) {
-    if (host === domain || host.endsWith("." + domain)) return `<!-- ${code} -->`;
-  }
-  return null;
-}
-
-function withVerificationComment(html, hostname) {
-  const comment = verificationCommentFor(hostname);
-  if (!comment) return html;
-  const stripped = html.replace(VERIFICATION_COMMENT, "");
-  if (CHARSET_TAG.test(stripped)) {
-    return stripped.replace(CHARSET_TAG, (tag) => `${tag}\n    ${comment}`);
-  }
-  return stripped.replace(/<head[^>]*>/i, (tag) => `${tag}\n    ${comment}`);
-}
 
 // The routes the app itself answers. Any other path that comes back as the
 // SPA shell is a made-up URL: it must answer 404, not a 200 copy of the
@@ -116,8 +88,8 @@ async function notFoundResponse(request, env) {
   return new Response(await response.text(), { status: 404, headers });
 }
 
-// Every SPA route is the same index.html, so the verification code is chosen
-// here rather than in the static file.
+// Every SPA route is the same index.html. A made-up path that comes back as
+// that shell answers 404 instead of a 200 copy of the homepage.
 async function htmlAsset(request, env) {
   const response = await env.ASSETS.fetch(request);
   const type = response.headers.get("content-type") || "";
@@ -125,7 +97,7 @@ async function htmlAsset(request, env) {
     return response;
   }
   const raw = await response.text();
-  const { pathname, hostname } = new URL(request.url);
+  const { pathname } = new URL(request.url);
   const appRoute =
     APP_ROUTES.has(pathname) ||
     pathname === "/game" ||
@@ -135,16 +107,11 @@ async function htmlAsset(request, env) {
     const shell = await indexShell(request, env);
     if (shell && raw === shell) return notFoundResponse(request, env);
   }
-  const html = withVerificationComment(raw, hostname);
   const headers = new Headers(response.headers);
   headers.delete("content-length");
   headers.delete("content-encoding");
   headers.delete("etag");
-  // The body depends on the hostname, so a cached copy must never be replayed
-  // for another domain or left over from before a verification attempt.
-  headers.set("Cache-Control", "no-store");
-  headers.set("CDN-Cache-Control", "no-store");
-  return new Response(html, { status: 200, headers });
+  return new Response(raw, { status: 200, headers });
 }
 
 async function staticAsset(request, env, pathname) {
@@ -209,7 +176,14 @@ async function proxyExternalGame(request, pathname) {
   // drops it too, so both fetch paths look like a direct visit to the CDN.
   const dropHeaders = network === "skc" || network === "skb" ? ["referer"] : [];
   const target = `${PROXY_ORIGINS[network]}${aliasedExternalPath(network, match[2])}${new URL(request.url).search}`;
-  return fetch(forwardedRequest(request, target, {}, dropHeaders));
+  const upstream = await fetch(forwardedRequest(request, target, {}, dropHeaders));
+  // fetch hands back a decoded body, so the CDN's content-encoding and
+  // content-length no longer describe it. A browser that trusts them fails to
+  // decode the file, which is how a proxied script arrives and never runs.
+  const headers = new Headers(upstream.headers);
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+  return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
 }
 
 async function proxyGamePage(request, pathname) {
@@ -228,7 +202,7 @@ function aliasedMathpapersPath(suffix) {
   return [alias, ...rest].join("/");
 }
 
-async function proxyMathpapers(request, pathname) {
+async function proxyMathpapers(request, pathname, env) {
   const rawSuffix = safeExternalPath(pathname, "/api/mp/");
   const suffix = rawSuffix ? aliasedMathpapersPath(rawSuffix) : null;
   if (!suffix || (request.method !== "GET" && request.method !== "HEAD")) {
@@ -247,7 +221,49 @@ async function proxyMathpapers(request, pathname) {
   });
   const range = request.headers.get("Range");
   if (range) headers.set("Range", range);
-  const upstream = await fetch(new Request(target, { method: request.method, headers, redirect: "manual" }));
+  let upstream = await fetch(new Request(target, { method: request.method, headers, redirect: "manual" }));
+  // The mirror answers a font it no longer holds with a redirect or a short
+  // "No Content" note. Moto X3M 2 and Spooky Land ask for three such font
+  // families, so the browser logged 404s and drew their text in a plain system
+  // font. A font file the mirror cannot serve is replaced with the site's own
+  // font, so every family still loads from this origin.
+  const fontSize = Number(upstream.headers.get("content-length") || "0");
+  const fontMissing = upstream.status >= 300 || (upstream.ok && fontSize > 0 && fontSize < 512);
+  if (request.method === "GET" && FONT_FILE.test(suffix) && fontMissing) {
+    const fallback = await env.ASSETS.fetch(
+      new Request(new URL("/fonts/AlloVariableFriendly.woff2", request.url), { method: "GET" }),
+    );
+    if (fallback.ok) {
+      try {
+        await upstream.body?.cancel();
+      } catch {}
+      return new Response(fallback.body, {
+        status: 200,
+        headers: {
+          "Content-Type": "font/woff2",
+          "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
+        },
+      });
+    }
+  }
+  // Cut the Rope picks its UI size from the window width. The mirror keeps only
+  // the 1024 set, so a narrow window asked for /images/768/... and every file
+  // came back as the mirror's redirect. The game counted a short load and sat on
+  // its own loader, and the menu had no buttons. A size the mirror does not keep
+  // now asks for the same file from the 1024 set instead.
+  const imageSizeDir = /\/images\/(\d{3,4})\//.exec(suffix);
+  if (request.method === "GET" && imageSizeDir && imageSizeDir[1] !== "1024" && !upstream.ok) {
+    const sizedTarget = target.replace(/\/images\/\d{3,4}\//, "/images/1024/");
+    const sizedFallback = await fetch(
+      new Request(sizedTarget, { method: "GET", headers, redirect: "manual" }),
+    );
+    if (sizedFallback.ok) {
+      try {
+        await upstream.body?.cancel();
+      } catch {}
+      upstream = sizedFallback;
+    }
+  }
   if (upstream.status >= 300 && upstream.status < 400) {
     return new Response(JSON.stringify({ ok: false, error: "That game file is not available." }), {
       status: 404,
@@ -399,7 +415,7 @@ async function infoPageHtml(request, env, page) {
   const response = await env.ASSETS.fetch(new Request(assetUrl, request));
   const type = response.headers.get("content-type") || "";
   if (response.status !== 200 || !/text\/html/i.test(type)) return notFoundResponse(request, env);
-  const html = withVerificationComment(await response.text(), new URL(request.url).hostname);
+  const html = await response.text();
   const headers = new Headers(response.headers);
   headers.delete("content-length");
   headers.delete("content-encoding");
@@ -410,13 +426,8 @@ async function infoPageHtml(request, env, page) {
   return new Response(html, { status: 200, headers });
 }
 
-export default {
-  async fetch(request, env) {
-    return routeRequest(request, env, new URL(request.url));
-  },
-};
-
-async function routeRequest(request, env, url) {
+async function handleRequest(request, env) {
+  const url = new URL(request.url);
     const { pathname } = url;
 
     if (pathname === "/game" || pathname === "/game/") return notFoundResponse(request, env);
@@ -460,14 +471,15 @@ async function routeRequest(request, env, url) {
       return proxyMathpapers(
         request,
         `/api/mp/1v1lol${pathname.slice("/1v1lol-unblocked".length)}`,
+        env,
       );
     }
-    if (pathname.startsWith("/api/mp/")) return proxyMathpapers(request, pathname);
+    if (pathname.startsWith("/api/mp/")) return proxyMathpapers(request, pathname, env);
     if (pathname.startsWith("/api/g/")) {
       const proxied = await proxyGamePage(request, pathname);
       if (proxied) return proxied;
     }
-    if (pathname.startsWith("/api/proxy/og/") || pathname.startsWith("/api/proxy/ogc/") || pathname.startsWith("/api/proxy/gh/") || pathname.startsWith("/api/proxy/raw/") || pathname.startsWith("/api/proxy/jsd/") || pathname.startsWith("/api/proxy/skc/") || pathname.startsWith("/api/proxy/skb/") || pathname.startsWith("/api/proxy/gs/")) return proxyExternalGame(request, pathname);
+    if (pathname.startsWith("/api/proxy/og/") || pathname.startsWith("/api/proxy/ogc/") || pathname.startsWith("/api/proxy/gh/") || pathname.startsWith("/api/proxy/raw/") || pathname.startsWith("/api/proxy/jsd/") || pathname.startsWith("/api/proxy/skc/") || pathname.startsWith("/api/proxy/skb/") || pathname.startsWith("/api/proxy/gs/") || pathname.startsWith("/api/proxy/y8/")) return proxyExternalGame(request, pathname);
 
     // A removed API route must answer 404, not the SPA: a JSON client cannot
     // parse index.html.
@@ -480,3 +492,8 @@ async function routeRequest(request, env, url) {
 
     return staticAsset(request, env, pathname);
 }
+export default {
+  async fetch(request, env) {
+    return handleRequest(request, env);
+  },
+};

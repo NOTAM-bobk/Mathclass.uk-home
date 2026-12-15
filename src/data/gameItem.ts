@@ -18,6 +18,8 @@ export interface GameItem {
   recentClicks?: number;
   editorsPick?: boolean;
   mobile?: boolean;
+  /** Marked as not optimized for a touch screen. */
+  notMobile?: boolean;
   errorBug?: boolean;
   verified?: boolean;
 }

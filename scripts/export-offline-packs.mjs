@@ -37,6 +37,9 @@ const EXCLUDED_FROM_PACKS = new Set([
   "game-minecraft-1-12-2",
   // OpenFront is ~115 MB across ~1,800 files (maps, flags, translations).
   "game-openfront",
+  // Five Nights at Epstein's is 37 MB of camera art, video and sound. A pack
+  // that large would dominate the Settings list, so it stays online only.
+  "game-five-nights-at-epstein",
 ]);
 const excluded = [];
 

@@ -144,7 +144,7 @@ function NavigationMenuPopup({
     <NavigationMenuPrimitive.Popup
       data-slot="navigation-menu-popup"
       className={cn(
-        "relative h-[var(--popup-height)] w-[var(--popup-width)] max-w-[calc(100vw-1.5rem)] origin-[var(--transform-origin)] rounded-xl border border-white/[0.09] bg-[#1d1d1d] text-zinc-100 shadow-[0_18px_50px_rgba(0,0,0,0.55)] outline-none transition-[opacity,transform,width,height,scale,translate] duration-[var(--duration)] ease-[var(--easing)] data-[ending-style]:scale-90 data-[ending-style]:opacity-0 data-[ending-style]:duration-150 data-[starting-style]:scale-90 data-[starting-style]:opacity-0",
+        "relative h-[var(--popup-height)] w-[var(--popup-width)] max-w-[calc(100vw-1.5rem)] origin-[var(--transform-origin)] rounded-xl border border-white/[0.09] bg-[#1d1d1d] text-zinc-100 shadow-[0_16px_40px_rgba(0,0,0,0.5)] outline-none transition-[opacity,transform,width,height,scale,translate] duration-[var(--duration)] ease-[var(--easing)] data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[ending-style]:duration-150 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
         className
       )}
       {...props}

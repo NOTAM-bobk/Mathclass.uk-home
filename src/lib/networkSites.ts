@@ -1,11 +1,11 @@
-// The math class network's other sites. The header shows three menus
-// (unblocked sites, web proxy & VM, AI), and the catalog's "Math class tools"
-// shelf lists the same sites as cards, so both read this one list.
+// The math class network's other sites. The header shows three menus (Sites,
+// Web proxy & VM, AI) and the phone menu lists the same groups, so both read
+// this one list.
 
 export type NetworkMenuItem = { label: string; href: string; note?: string };
 
 // The three menus in the top nav. Every site belongs to exactly one of them.
-export type NetworkGroupId = "unblocked" | "proxy" | "ai";
+export type NetworkGroupId = "sites" | "proxy" | "ai";
 
 export type NetworkGroup = {
   id: NetworkGroupId;
@@ -20,11 +20,12 @@ export type NetworkGroup = {
 
 export const NETWORK_GROUPS: NetworkGroup[] = [
   {
-    id: "unblocked",
-    label: "Unblocked sites",
-    shortLabel: "Unblocked",
+    id: "sites",
+    label: "Sites",
+    shortLabel: "Sites",
     blurb: "Games, movies and chat on hosts a school filter lets through.",
     upcoming: [
+      { label: "YT unblocked", note: "Coming soon" },
       { label: "Unblocked music", note: "Coming soon" },
       { label: "Unblocked images", note: "Coming soon" },
     ],
@@ -67,7 +68,7 @@ export const NETWORK_SITES: NetworkSite[] = [
     label: "Unblocked games",
     href: "https://mathclass.uk",
     logo: "/images/app-icon.svg",
-    group: "unblocked",
+    group: "sites",
     blurb: "The game hub and its two mirrors.",
     menu: [
       { label: "mathclass.uk", href: "https://mathclass.uk" },
@@ -80,7 +81,7 @@ export const NETWORK_SITES: NetworkSite[] = [
     label: "Unblocked movies",
     href: "https://watch.benlaunches.icu",
     logo: "/images/network/movies.png",
-    group: "unblocked",
+    group: "sites",
     blurb: "Films and shows that stream in the browser.",
     menu: [
       { label: "watch.benlaunches.icu", href: "https://watch.benlaunches.icu" },
@@ -92,7 +93,7 @@ export const NETWORK_SITES: NetworkSite[] = [
     label: "Chat",
     href: "https://chat.mathclass.uk",
     logo: "/images/network/chat.svg",
-    group: "unblocked",
+    group: "sites",
     blurb: "The live message board that runs with the hub.",
   },
   {
@@ -105,6 +106,10 @@ export const NETWORK_SITES: NetworkSite[] = [
     menu: [
       { label: "browse.benlaunches.icu", href: "https://browse.benlaunches.icu", note: "v1 proxy" },
       { label: "studyorbit.benlaunches.icu", href: "https://studyorbit.benlaunches.icu", note: "v2 proxy" },
+      // The v3 proxy serves its own page as an SVG file, which some filters let
+      // through as an image.
+      { label: "newb.benlaunches.icu", href: "https://newb.benlaunches.icu/app.svg", note: "v3 proxy" },
+      { label: "v3.base31.org", href: "https://v3.base31.org/app.svg", note: "v3 proxy" },
       { label: "browse.mathclass.uk", href: "https://browse.mathclass.uk", note: "v1 proxy" },
     ],
   },

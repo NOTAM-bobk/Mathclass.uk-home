@@ -1,7 +1,7 @@
 import * as React from "react";
 
 // The "Go ad free" reward: two sponsor clicks buy one hour without the
-// sponsored link and without the in-game resume popup. The reward is a
+// hub's sponsor ads. The reward is a
 // timestamp so the hour keeps running through a reload. A browser may claim
 // three hours a day. The claim count lives in localStorage under the local
 // calendar day, so a new day starts with three fresh hours at midnight.
@@ -10,8 +10,7 @@ export const AD_FREE_USAGE_KEY = "polytrack_ad_free_usage";
 export const AD_FREE_HOUR_MS = 60 * 60 * 1000;
 export const AD_FREE_DAILY_LIMIT = 3;
 export const AD_FREE_CHANGE_EVENT = "polytrack:ad-free-change";
-// The ad-free form and the feedback survey are the same Typeform, and it pays
-// out one hour once per browser. This flag is set the moment the form is sent
+// The ad-free form pays out one hour once per browser. This flag is set the moment the form is sent
 // and never cleared, so the form card locks for good after the first send.
 // It reuses the survey's own key, so a visitor who already sent the survey is
 // locked out of the ad-free form too.

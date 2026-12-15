@@ -130,9 +130,8 @@ Build scripts also accept optional, build-only variables such as `COVER_SCREENSH
 Only the listed routes count against the Workers request limit. A catalog page needs a few dozen files (covers, chunks, fonts, `catalog.json`), so running the Worker on all of them costs a few dozen requests per visit; with the list above a visit costs one. Keep new static files out of `run_worker_first`, and put `Cache-Control` for them in `_headers`, which Cloudflare applies to asset responses only.
 
 - **Site routes:** answers `/`, `/index.html`, `/games`, `/games/`, `/game/*`, `/genre/*`, `/settings`, `/bug` and the SPA routes behind them. All other files, including the games, covers, fonts and chunks, come from the asset store, and an unknown path gets `404.html` with a real 404.
-- **Per-domain HTML:** for the hostnames in `VERIFICATION_HOSTS`, rewrites the HTML response so BidVertiser sees only that domain's verification comment. The response is `no-store` because it depends on the hostname.
 - **Hub proxy:** forwards `/api/hub/*` to the D1-backed hub Worker at `https://polytrack-hub-api.sawyerbobk563.workers.dev`. That separate Worker owns chat, presence, page views, play counts, game clicks, bug reports, newsletter signups, game flags and the temporary checkout tables.
-- **Site APIs:** handles `/api/submissions`, `/api/gifs`, `/api/media/gifs`, `/api/media/gif`, `/api/media/ftg` and `/api/bidvertiser`. GIPHY and FreeToGame are served here directly, so the Worker does not depend on another deployment's origin.
+- **Site APIs:** handles `/api/submissions`, `/api/gifs`, `/api/media/gifs`, `/api/media/gif` and `/api/media/ftg`. GIPHY and FreeToGame are served here directly, so the Worker does not depend on another deployment's origin.
 - **Game proxies:** forwards `/api/mp/*` to `games.mathpapers.org`, `/api/g/*` to the configured external game hosts, `/api/proxy/*` to the listed CDNs, and `/api/cover` to the screenshot service. Vercel rewrites `/api/mp/*` to the Cloudflare game Worker at `https://polytrack.sawyerbobk563.workers.dev`, so the largest game traffic path does not run a Vercel Function and is cached at the edge.
 - **Unknown APIs:** returns JSON `404` for an unknown `/api/*` path instead of `index.html`, so API clients never receive HTML.
 - **Bindings:** only `ASSETS`. It does not own a database; the hub Worker's D1 database (`polytrack-hub-db`) is separate. `GIPHY_API_KEY` is the only optional Worker secret.
@@ -141,7 +140,6 @@ Only the listed routes count against the Workers request limit. A catalog page n
 | --- | --- |
 | `/api/hub/*` | the D1 hub Worker (`polytrack-hub-api`) |
 | `/api/gifs`, `/api/media/gifs` | `worker-api.js` calls GIPHY directly |
-| `/api/bidvertiser` | served by `worker-api.js` on the Worker itself, so in-page ad requests stay same-origin |
 | `/api/media/gif` | `worker-api.js` proxies a GIPHY image so blocked media hosts still load |
 | `/api/media/ftg` | `worker-api.js` returns a sandboxed FreeToGame page |
 | `/api/cover`, `/api/version`, `/api/mp/*`, `/api/proxy/og*` | `worker.js` |
@@ -212,7 +210,7 @@ It is the only genuinely alive part of the site, and it is already where bug rep
 - [ ] Impressions per session is the real lever. Item 1 is worth more than any new ad unit.
 - [ ] One slot above and one below the frame on `/play/*`, one on the home page. No interstitial before a game loads; if used at all, on exit only.
 - [ ] Sell the existing "Ad space" box directly. A short media kit with sessions, countries and age band will beat a network CPM here, because school networks run ad blockers and most networks either reject or underpay unblocked-game traffic.
-- [ ] Read the terms of the `bidvertiser` route (and any replacement) before scaling it. Network policy on this content category is the usual cause of a sudden, total revenue loss.
+- [ ] Read the terms of each ad network you use before scaling it. Network policy on this content category is the usual cause of a sudden, total revenue loss.
 
 ### Risk worth naming
 

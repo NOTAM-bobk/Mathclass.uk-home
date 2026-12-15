@@ -24,7 +24,7 @@ export function SponsoredLink({ className = "" }: { className?: string }) {
         rel="noopener sponsored nofollow"
         className="shrink-0 truncate text-zinc-400 underline decoration-white/10 underline-offset-2 transition-colors hover:text-zinc-200"
       >
-        Visit our sponsor
+        Download now
       </a>
     </div>
   );

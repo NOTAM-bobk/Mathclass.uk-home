@@ -48,6 +48,7 @@ export const HFMANOR_GAMES: GameItem[] = [
     url: "https://polytrack.sawyerbobk563.workers.dev/api/mp/1v1lol/1v1-lol-3.html",
     description: "A free browser arcade game that loads right here — no download needed.",
     tags: ["Arcade"],
+    notMobile: true,
   },
   {
     id: "hf-1v1space",
@@ -177,8 +178,8 @@ export const HFMANOR_GAMES: GameItem[] = [
   },
   {
     id: "hf-awesometanks2",
-    name: "Awesometanks2",
-    url: "/api/mp/awesometanks2/index.html",
+    name: "Awesome Tanks 2",
+    url: "/games/at.html",
     description: "Fast, arcade-style action you can play right here in the browser.",
     tags: ["Action","Arcade"],
   },
@@ -205,10 +206,10 @@ export const HFMANOR_GAMES: GameItem[] = [
   },
   {
     id: "hf-baldis-basics",
-    name: "Baldis Basics",
+    name: "Baldi's Basics",
     url: "/api/mp/baldis-basics/index.html",
-    description: "A free browser arcade game that loads right here — no download needed.",
-    tags: ["Arcade"],
+    description: "Collect seven notebooks, answer Baldi's questions, and escape the school before he catches you.",
+    tags: ["Horror", "Survival", "School", "3D", "Indie"],
   },
   {
     id: "hf-balldodge",
@@ -927,9 +928,9 @@ export const HFMANOR_GAMES: GameItem[] = [
   {
     id: "hf-idle-breakout",
     name: "Idle Breakout",
-    url: "/api/mp/idle-breakout/index.html",
-    description: "An idle game that keeps ticking along while you play in the browser.",
-    tags: ["Casual","Idle","Clicker"],
+    url: "/games/idle-breakout.html",
+    description: "Smash a wall of bricks, then spend your coins on more balls and stronger upgrades while the game keeps breaking them for you.",
+    tags: ["Casual","Idle","Clicker","Breakout","Arcade"],
   },
   {
     id: "hf-idle-shark",
@@ -1016,11 +1017,14 @@ export const HFMANOR_GAMES: GameItem[] = [
     tags: ["Arcade"],
   },
   {
+    // The mirror had no Krunker files: its page was an <iframe> to another site.
+    // This site now serves its own copy, a fan-made arena shooter, so every file
+    // comes from here.
     id: "hf-krunker",
-    name: "Krunker",
-    url: "/api/mp/krunker/index.html",
-    description: "A free browser arcade game that loads right here — no download needed.",
-    tags: ["Arcade"],
+    name: "Krunker Arena",
+    url: "/games/krunker.html",
+    description: "Low-poly arena shooter: sprint, slide and take down bots, with a fan-made take on Krunker in the browser.",
+    tags: ["Shooter", "Action"],
   },
   {
     id: "hf-learntofly2",
@@ -1123,9 +1127,9 @@ export const HFMANOR_GAMES: GameItem[] = [
   {
     id: "hf-monkey-mart",
     name: "Monkey Mart",
-    url: "/api/mp/MonkeyMart/index.html",
-    description: "A free browser arcade game that loads right here — no download needed.",
-    tags: ["Arcade"],
+    url: "/games/monkey-mart.html",
+    description: "Grow bananas, stock the shelves and hire helper monkeys to build a busy little supermarket tycoon.",
+    tags: ["Arcade", "Tycoon", "Simulation", "Management"],
   },
   {
     id: "hf-monster-tracks",
@@ -1567,6 +1571,7 @@ export const HFMANOR_GAMES: GameItem[] = [
     url: "/api/mp/slope-2/index.html",
     description: "A free browser arcade game that loads right here — no download needed.",
     tags: ["Arcade"],
+    notMobile: true,
   },
   {
     id: "hf-slope-ball",

@@ -2,9 +2,6 @@
 <html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
-    <!-- Bidvertiser2108105 -->
-    <!-- Site verification for this deployment. Other deployments are
-         separate publisher properties; worker.js gives each host its own code. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Keep the install prompt until a button asks for it; it can only be used once. -->
     <script>
@@ -54,7 +51,7 @@
     <!-- Browsers and search engines ask for /favicon.ico on their own, so the
          icon exists there as well as at its sized PNG and SVG URLs. -->
     <link rel="icon" href="/favicon.ico" sizes="48x48">
-    <link rel="icon" href="/images/favicon-32.png?v=2" sizes="32x32" type="image/png">
+<link rel="icon" href="/images/favicon-32.png?v=2" sizes="32x32" type="image/png">
     <link rel="icon" href="/images/app-icon.svg?v=2" type="image/svg+xml">
     <meta name="monetag" content="a71e9b27288f5230ca0709c193abd848">
 
@@ -70,6 +67,7 @@
     </script>
     <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K5VNZW8Z"></script>
 
+
     <!-- Allo is the interface typeface, self-hosted from /fonts (SIL OFL 1.1),
          so no third-party font host is needed. The faces are declared in
          dist/styles.css; this preload starts the one the page always uses. -->
@@ -77,7 +75,7 @@
 
     <!-- Prebuilt Tailwind CSS (npm run build:css) -->
     <link rel="stylesheet" href="/dist/styles.css">
-    <link rel="modulepreload" href="/dist/home.bundle-JPD4OQZO.js">
+    <link rel="modulepreload" href="/dist/home.bundle-K5FKSKPM.js">
 
     <style>
       * {
@@ -238,9 +236,86 @@
         }
       }
 
-      /* Keep the in-feed native ad compact. */
-      .catalog-native-ad img { max-height: 72px !important; width: auto !important; object-fit: cover; }
-      .catalog-native-ad iframe { max-height: 120px !important; }
+      /* Sponsor banners (300x250 and 160x300, one per popup). A small popup at
+         the bottom left of the screen that comes and goes on its own and has a
+         close button (src/components/CatalogAdSlot.tsx). The component sets the
+         width, because the two units differ. A game on screen hides it. */
+      .sponsor-popup {
+        position: fixed;
+        left: 16px;
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        z-index: 55;
+        max-width: calc(100vw - 32px);
+        overflow: hidden;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: #18181b;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+        opacity: 0;
+        transform: translateY(24px);
+        pointer-events: none;
+        transition: opacity 250ms ease, transform 250ms ease;
+      }
+
+      .sponsor-popup[data-shown] {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+      }
+
+      .sponsor-popup__bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 4px 4px 10px;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #a1a1aa;
+      }
+
+      .sponsor-popup__close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        color: #e4e4e7;
+        background: rgba(255, 255, 255, 0.08);
+        transition: background 150ms ease;
+      }
+
+      .sponsor-popup__close:hover {
+        background: rgba(255, 255, 255, 0.18);
+      }
+
+      .sponsor-popup__slot {
+        display: block;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      .sponsor-popup__slot iframe,
+      .sponsor-popup__slot img {
+        display: block;
+        border: 0;
+        max-width: 100%;
+      }
+
+      html.game-running .sponsor-popup {
+        display: none !important;
+      }
+
+      /* The native sponsor card in the catalog (src/components/NativeAdCard.tsx).
+         The network paints its own banner inside this box, so keep the banner
+         inside the card and give it a game card's height. */
+      .native-ad-card__slot { aspect-ratio: 16 / 10; overflow: hidden; }
+      .native-ad-card__slot > * { max-width: 100% !important; }
+      .native-ad-card__slot img { max-width: 100% !important; height: auto !important; }
+      .native-ad-card__slot iframe { max-width: 100% !important; }
+      html.game-running .native-ad-card { display: none !important; }
 
       /* Clean subtle scrollbars */
       ::-webkit-scrollbar {
@@ -316,11 +391,6 @@
 </head>
 <body class="bg-zinc-950 text-zinc-100 antialiased selection:bg-zinc-700 selection:text-white">
     <div id="boot-loader" aria-hidden="true" style="position:fixed;inset:0;z-index:999;background:#09090b;"></div>
-    <!-- Without JavaScript the boot loader would cover the prerendered catalog
-         forever, so it is removed for no-script readers. -->
-    <noscript><style>#boot-loader{display:none !important}</style></noscript>
-    <!-- The crawlable copy of the page. React replaces it as soon as the app
-         mounts, so it is only what a crawler or a no-JavaScript visitor sees. -->
     <div id="root">
       <!-- seo:prerender:start -->
 <div id="seo-prerender">
@@ -418,45 +488,13 @@
 
     <!-- Pre-compiled application bundle. It is an ES module so the settings
          and change log dialogs load as separate chunks on first use. -->
-    <script type="module" src="/dist/home.bundle-JPD4OQZO.js"></script>
+    <script type="module" src="/dist/home.bundle-K5FKSKPM.js"></script>
 
     <!-- No page-level click-handling ad scripts are loaded. The networks'
          clickunder and popunder units used to sit here: they opened a tab on
          any page click and could cover the page with a click layer that
          blocked scrolling. In-feed ads come from the slots the app renders,
-         and the push loader below only handles notifications; neither takes
-         over page clicks. -->
+         and nothing here takes over page clicks. -->
 
-    <!-- BidVertiser push ads. This loader only subscribes to notification
-         ads; it never listens for page clicks. It reads its subscriber id
-         from its own script src and subscribes through /sw.js, whose
-         adkPushParams block names this channel; the account follows the
-         domain, as it does for the widget. The ad CDN is tried first and
-         /api/bidvertiser?what=push takes over when it is blocked. A stored
-         "off" choice from an older build skips the loader. -->
-    <script>
-      (function () {
-        if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
-        try { if (localStorage.getItem('polytrack_notification_ads') === 'off') return; } catch (e) {}
-        var owner = location.hostname.toLowerCase() === 'games.mathclass.uk' ? '2109175' : '2108105';
-        var qs = 'bvpushsubid=' + encodeURIComponent(owner) + '&cb=' + Date.now();
-        var root = document.body || document.documentElement;
-        function load(src) {
-          var s = document.createElement('script');
-          s.type = 'text/javascript';
-          s.async = true;
-          s.src = src;
-          return s;
-        }
-        var script = load('https://cdn.hyperpromote.com/bidvertiser/tags/activejs/bdpush.js?' + qs);
-        // The vendor script looks for itself by its src, so the proxied URL
-        // carries "bdpush" and the same subscriber id.
-        script.onerror = function () {
-          script.remove();
-          root.appendChild(load('/api/bidvertiser?what=push&bdpush=1&' + qs));
-        };
-        root.appendChild(script);
-      })();
-    </script>
 </body>
 </html>

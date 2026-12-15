@@ -1,5 +1,6 @@
 import * as React from "react";
 import { gameCoverMeta, loadGameCoverMeta } from "@/lib/gameCoverMeta";
+import { SITE_VERSION } from "@/lib/changelog";
 
 // The same cover is used by the catalog cards, the recently played row and the
 // game of the day banner: the game's own artwork at its largest stored
@@ -110,7 +111,10 @@ export function GameCoverArt({
     };
   }, [game.id]);
   const coverUrl =
-    meta?.src || (game.cover ? `/covers/${game.id}.webp` : "") || LOCAL_GAME_COVERS[game.id] || "";
+    meta?.src ||
+    (game.cover ? `/covers/${game.id}.webp?v=${SITE_VERSION}` : "") ||
+    LOCAL_GAME_COVERS[game.id] ||
+    "";
   const srcSet = meta?.srcset || undefined;
   const showCover = !!coverUrl && failedCover !== coverUrl;
   const activeSource = showCover ? coverUrl : "";

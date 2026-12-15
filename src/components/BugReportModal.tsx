@@ -1,6 +1,6 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { X, Bug, AlertCircle, CheckCircle2, Loader2, Send } from "lucide-react";
+import { X, Bug, Lightbulb, AlertCircle, CheckCircle2, Loader2, Send } from "lucide-react";
 import { useDialogFocus } from "@/lib/dialogFocus";
 import { describeReportDevice } from "@/lib/siteMeta";
 import { submitBugReport } from "@/lib/hubApi";
@@ -13,6 +13,9 @@ interface BugReportModalProps {
   sourcePath?: string;
   // Set when the report was opened from a running game, so its name is filled in.
   initialGame?: string;
+  // A bug report is the default; a game suggestion uses the same form with
+  // its own words, so both land in one place for the team to read.
+  mode?: "bug" | "suggestion";
 }
 
 const CHIP_STYLE: React.CSSProperties = {
@@ -21,7 +24,39 @@ const CHIP_STYLE: React.CSSProperties = {
   boxShadow: "inset 0 0 0 1px rgba(255, 255, 255, 0.02), inset 0 1px 0 0 rgba(255, 255, 255, 0.04)",
 };
 
-export function BugReportModal({ isOpen, onClose, sourcePath, initialGame }: BugReportModalProps) {
+export function BugReportModal({ isOpen, onClose, sourcePath, initialGame, mode = "bug" }: BugReportModalProps) {
+  const copy =
+    mode === "suggestion"
+      ? {
+          title: "Suggest a Game",
+          intro: "Know a game the hub should add? Tell us its name and why it belongs here.",
+          gameLabel: "Game name or link (Optional)",
+          gamePlaceholder: "e.g. Slither.io, Shell Shockers…",
+          summaryLabel: "Suggestion Summary",
+          summaryPlaceholder: "e.g. Add Slope to the arcade shelf",
+          detailLabel: "Why should we add it?",
+          detailPlaceholder: "Say what the game is, how it plays and where you found it…",
+          send: "Send Suggestion",
+          success: "Suggestion Sent!",
+          successBody: "Thanks for the idea. We read every game suggestion and add the ones that fit.",
+          again: "Suggest another game",
+          mailSubject: "math_games%20game%20suggestion",
+        }
+      : {
+          title: "Report a Bug",
+          intro: "Found a broken game, emulator error, or blocked asset on your network? Let us know so we can proxy or fix it.",
+          gameLabel: "Affected Game or Section (Optional)",
+          gamePlaceholder: "e.g. BitLife, Run 3, Live Chat, Fullscreen…",
+          summaryLabel: "Issue Summary",
+          summaryPlaceholder: "e.g. Flash emulator says network blocked…",
+          detailLabel: "What happened?",
+          detailPlaceholder: "Describe what went wrong, any error text shown, or what you were doing when it occurred…",
+          send: "Send Bug Report",
+          success: "Bug Report Submitted!",
+          successBody: "Thanks for reporting this issue. Your report has been saved and will be reviewed to keep games running smoothly.",
+          again: "Report another issue",
+          mailSubject: "math_games%20bug%20report",
+        };
   const [title, setTitle] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [gameUrl, setGameUrl] = React.useState(initialGame?.trim() || "");
@@ -67,7 +102,11 @@ export function BugReportModal({ isOpen, onClose, sourcePath, initialGame }: Bug
 
     const cleanDesc = description.trim();
     if (cleanDesc.length < 3) {
-      setErrorMessage("Please describe the issue (at least 3 characters).");
+      setErrorMessage(
+        mode === "suggestion"
+          ? "Please say why we should add it (at least 3 characters)."
+          : "Please describe the issue (at least 3 characters)."
+      );
       return;
     }
 
@@ -76,7 +115,7 @@ export function BugReportModal({ isOpen, onClose, sourcePath, initialGame }: Bug
 
     try {
       const res = await submitBugReport({
-        title: title.trim() || cleanDesc.slice(0, 60),
+        title: `${mode === "suggestion" ? "[Game idea] " : ""}${title.trim() || cleanDesc.slice(0, 60)}`,
         description: cleanDesc,
         gameUrl: gameUrl.trim(),
         pageUrl: sourcePath || window.location.pathname || "/",
@@ -153,11 +192,15 @@ export function BugReportModal({ isOpen, onClose, sourcePath, initialGame }: Bug
               }}
               className="p-1.5 text-amber-400"
             >
-              <Bug aria-hidden="true" className="w-4 h-4" />
+              {mode === "suggestion" ? (
+                <Lightbulb aria-hidden="true" className="w-4 h-4" />
+              ) : (
+                <Bug aria-hidden="true" className="w-4 h-4" />
+              )}
             </div>
             <div>
               <h2 id="bug-modal-title" className="text-base font-semibold tracking-tight text-zinc-100">
-                Report a Bug
+                {copy.title}
               </h2>
             </div>
           </div>
@@ -176,10 +219,8 @@ export function BugReportModal({ isOpen, onClose, sourcePath, initialGame }: Bug
             <div className="mb-3 rounded-full bg-emerald-500/10 p-3 text-emerald-400">
               <CheckCircle2 className="h-8 w-8" />
             </div>
-            <h3 ref={successRef} tabIndex={-1} className="text-base font-semibold text-zinc-100 focus:outline-none">Bug Report Submitted!</h3>
-            <p className="mt-1.5 text-xs text-zinc-400 max-w-sm">
-              Thanks for reporting this issue. Your report has been saved and will be reviewed to keep games running smoothly.
-            </p>
+            <h3 ref={successRef} tabIndex={-1} className="text-base font-semibold text-zinc-100 focus:outline-none">{copy.success}</h3>
+            <p className="mt-1.5 text-xs text-zinc-400 max-w-sm">{copy.successBody}</p>
             <div className="mt-6 flex gap-3">
               <button
                 type="button"
@@ -187,7 +228,7 @@ export function BugReportModal({ isOpen, onClose, sourcePath, initialGame }: Bug
                 style={CHIP_STYLE}
                 className="px-4 py-2 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white cursor-pointer"
               >
-                Report another issue
+                {copy.again}
               </button>
               <button
                 type="button"
@@ -200,14 +241,12 @@ export function BugReportModal({ isOpen, onClose, sourcePath, initialGame }: Bug
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Found a broken game, emulator error, or blocked asset on your network? Let us know so we can proxy or fix it.
-            </p>
+            <p className="text-xs text-zinc-400 leading-relaxed">{copy.intro}</p>
 
             {/* Affected Game or URL */}
             <div className="flex flex-col gap-1.5">
               <label htmlFor="bug-game-url" className="text-[11px] font-medium text-zinc-400">
-                Affected Game or Section (Optional)
+                {copy.gameLabel}
               </label>
               <input
                 id="bug-game-url"
@@ -215,7 +254,7 @@ export function BugReportModal({ isOpen, onClose, sourcePath, initialGame }: Bug
                 type="text"
                 value={gameUrl}
                 onChange={(e) => setGameUrl(e.target.value)}
-                placeholder="e.g. BitLife, Run 3, Live Chat, Fullscreen…"
+                placeholder={copy.gamePlaceholder}
                 maxLength={200}
                 style={{
                   borderRadius: 8,
@@ -232,7 +271,7 @@ export function BugReportModal({ isOpen, onClose, sourcePath, initialGame }: Bug
             {/* Bug Title */}
             <div className="flex flex-col gap-1.5">
               <label htmlFor="bug-title" className="text-[11px] font-medium text-zinc-400">
-                Issue Summary
+                {copy.summaryLabel}
               </label>
               <input
                 id="bug-title"
@@ -240,7 +279,7 @@ export function BugReportModal({ isOpen, onClose, sourcePath, initialGame }: Bug
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Flash emulator says network blocked…"
+                placeholder={copy.summaryPlaceholder}
                 maxLength={120}
                 style={{
                   borderRadius: 8,
@@ -255,7 +294,7 @@ export function BugReportModal({ isOpen, onClose, sourcePath, initialGame }: Bug
             <div className="flex flex-col gap-1.5">
               <div className="flex justify-between items-center">
                 <label htmlFor="bug-description" className="text-[11px] font-medium text-zinc-400">
-                  What happened? <span className="text-amber-400">*</span>
+                  {copy.detailLabel} <span className="text-amber-400">*</span>
                 </label>
                 <span className="text-[11px] text-zinc-500">{description.length}/3000</span>
               </div>
@@ -269,7 +308,7 @@ export function BugReportModal({ isOpen, onClose, sourcePath, initialGame }: Bug
                   setDescription(e.target.value);
                   if (errorMessage) setErrorMessage("");
                 }}
-                placeholder="Describe what went wrong, any error text shown, or what you were doing when it occurred…"
+                placeholder={copy.detailPlaceholder}
                 maxLength={3000}
                 style={{
                   borderRadius: 8,
@@ -306,7 +345,7 @@ export function BugReportModal({ isOpen, onClose, sourcePath, initialGame }: Bug
             <p className="text-[11px] text-zinc-500">
               Prefer email? Write to{" "}
               <a
-                href="mailto:games@mathclass.uk?subject=math_games%20bug%20report"
+                href={`mailto:games@mathclass.uk?subject=${copy.mailSubject}`}
                 className="text-zinc-300 underline decoration-white/20 underline-offset-2 transition-colors hover:text-white"
               >
                 games@mathclass.uk
@@ -336,7 +375,7 @@ export function BugReportModal({ isOpen, onClose, sourcePath, initialGame }: Bug
                 ) : (
                   <>
                     <Send className="w-3.5 h-3.5" />
-                    <span>Send Bug Report</span>
+                    <span>{copy.send}</span>
                   </>
                 )}
               </button>

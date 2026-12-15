@@ -2216,7 +2216,7 @@ export function SettingsModal({
                   <a
                     href={referral.url}
                     target="_blank"
-                    rel="noopener noreferrer sponsored"
+                    rel="noopener sponsored nofollow"
                     className="group flex items-start justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 transition-colors hover:border-white/[0.16] hover:bg-white/[0.05]"
                   >
                     <span className="min-w-0">

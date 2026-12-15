@@ -39,8 +39,10 @@ interface DownloadedPack {
 }
 
 // Must match sw.js, which serves a downloaded pack before the network and
-// deletes every other pack cache on activate.
-export const GAME_PACK_CACHE = "polytrack-game-packs-v3";
+// deletes every other pack cache on activate. The two names drifted once, and
+// every pack was saved into a cache the worker never read, so a saved game
+// still needed the network; test/service-worker-cache.test.js now pins them.
+export const GAME_PACK_CACHE = "polytrack-game-packs-v4";
 export const PACKS_URL = "/offline-packs.json";
 const STORAGE_KEY = "polytrack_game_packs";
 const PACKS_CACHE_KEY = "polytrack_offline_packs_cache";

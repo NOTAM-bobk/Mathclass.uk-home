@@ -2,8 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Survival Race – Play Unblocked Games Online | mathclass.uk</title>
+    <title>Survival Race – Play Unblocked Games Online | mathclass.uk</title>
     <!-- seo:game-meta:start -->
 <meta name="description" content="Play Survival Race unblocked in your browser. A free driving game. Race a car around a collapsing hexagonal arena, dodge the falling tiles, and knock…">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
@@ -19,9 +18,13 @@
     <meta name="twitter:description" content="Play Survival Race unblocked in your browser. A free driving game. Race a car around a collapsing hexagonal arena, dodge the falling tiles, and knock…">
     <meta name="twitter:image" content="https://mathclass.uk/covers/game-survival-race.webp">
 <!-- seo:game-meta:end -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+
 <style>
-  html, body { margin: 0; height: 100%; background: #231F20; overflow: hidden; }
-  canvas { display: block; }
+  html, body { margin: 0; height: 100%; background: #231F20; overflow: hidden;
+               touch-action: none; -webkit-user-select: none; user-select: none;
+               -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  canvas { display: block; touch-action: none; }
   #game { width: 100%; height: 100%; position: relative; }
   #unity-canvas { width: 100%; height: 100%; background: #231F20; }
   #loading { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 18px;
@@ -59,6 +62,44 @@
     streamingAssetsUrl: BASE + "/StreamingAssets"
   };
 
+  // A phone reports a pixel ratio of 2 or 3, so Unity would draw three times as
+  // many pixels as the screen shows. A tablet is heavier still: an iPad screen
+  // is 0.9 to 1.4 megapixels. Give a touch screen a pixel budget instead. A
+  // phone still draws one pixel per screen pixel, because 500,000 pixels cover
+  // a phone. A tablet draws 360,000 pixels, about three fifths of the previous
+  // release. Unity hands the browser a smaller canvas and the browser stretches
+  // it to the screen. The picture is a little softer and the frame rate is much
+  // steadier. A desktop keeps its own ratio.
+  var PHONE_PIXEL_BUDGET = 500000;
+  var TABLET_PIXEL_BUDGET = 360000;
+  var MIN_SCALE = 0.5;
+  var viewportWidth = window.innerWidth || 0;
+  var viewportHeight = window.innerHeight || 0;
+  // Ask about the pointer, not the window width: a small desktop window is not
+  // a tablet, and an iPad with a wide screen still has a coarse pointer.
+  var touchScreen = (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+    (navigator.maxTouchPoints || 0) > 0;
+  var tablet = touchScreen && Math.min(viewportWidth, viewportHeight) > 600;
+  config.matchWebGLToCanvasSize = true;
+  if (touchScreen) {
+    var viewportPixels = Math.max(1, viewportWidth) * Math.max(1, viewportHeight);
+    var budget = tablet ? TABLET_PIXEL_BUDGET : PHONE_PIXEL_BUDGET;
+    var scale = Math.min(1, Math.sqrt(budget / viewportPixels));
+    config.devicePixelRatio = Math.max(MIN_SCALE, Math.round(scale * 100) / 100);
+  }
+  // Do not hold on to the drawing buffer after each frame, and do not spend
+  // fill rate on a multisample buffer. Unity's own default, stated here so it
+  // stays true if the loader changes. A desynchronized context lets the browser
+  // show the frame without an extra compositor copy where the browser supports
+  // it, and is ignored where it does not.
+  config.webglContextAttributes = {
+    antialias: false,
+    preserveDrawingBuffer: false,
+    alpha: false,
+    desynchronized: true,
+    powerPreference: "high-performance"
+  };
+
   var canvas = document.querySelector("#unity-canvas");
   var loading = document.querySelector("#loading");
   var bar = document.querySelector("#bar > i");
@@ -70,11 +111,74 @@
   window.addEventListener("pointerdown", focusGame);
   window.addEventListener("touchstart", focusGame);
 
+  // If the smaller picture still cannot hold 40 frames a second, draw every
+  // second frame. Unity draws on each animation frame and reads the real clock
+  // for its timing, so half the frames still runs the game at full speed, at a
+  // steady 30. A steady 30 looks smoother than an uneven 35 to 45, and the iPad
+  // spends less power. Only a touch screen and only a measured shortfall starts
+  // this; a desktop and a fast tablet keep every frame.
+  var frameCapWatched = false;
+  function watchFrameRate() {
+    if (!touchScreen || frameCapWatched) return;
+    frameCapWatched = true;
+    var nativeRaf = window.requestAnimationFrame.bind(window);
+    var minFrameMs = 0;
+    var lastFrameTime = 0;
+    window.requestAnimationFrame = function (callback) {
+      if (!minFrameMs) return nativeRaf(callback);
+      return nativeRaf(function (time) {
+        // A little tolerance under one frame keeps every second display frame
+        // on a 60, 90 or 120 Hz screen.
+        if (time - lastFrameTime < minFrameMs - 8) return window.requestAnimationFrame(callback);
+        lastFrameTime = time;
+        return callback(time);
+      });
+    };
+    function measure(next) {
+      var startTime = -1;
+      var frames = 0;
+      function step(time) {
+        if (startTime < 0) startTime = time;
+        frames++;
+        if (time - startTime < 2000) return nativeRaf(step);
+        next((frames * 1000) / Math.max(1, time - startTime));
+      }
+      nativeRaf(step);
+    }
+    var attempts = 0;
+    var lowReads = 0;
+    function check() {
+      attempts++;
+      if (document.visibilityState === "hidden") {
+        if (attempts < 6) window.setTimeout(check, 5000);
+        return;
+      }
+      measure(function (fps) {
+        // A window that was hidden for part of the read is not a fair sample.
+        if (document.visibilityState !== "visible" || (fps < 24 && attempts < 3)) {
+          if (attempts < 6) window.setTimeout(check, 4000);
+          return;
+        }
+        if (fps >= 24 && fps < 40) lowReads++;
+        else lowReads = 0;
+        // Two short reads in a row, so a slow first moment while the game
+        // warms up does not lock a device that can hold 60 to 30.
+        if (lowReads >= 2) {
+          minFrameMs = 1000 / 30;
+          return;
+        }
+        if (attempts < 6) window.setTimeout(check, 2000);
+      });
+    }
+    window.setTimeout(check, 2000);
+  }
+
   startUnityBr(canvas, config, function (progress) {
     bar.style.width = Math.max(progress, 0.03) * 100 + "%";
   }).then(function (unityInstance) {
     window.unityInstance = unityInstance;
     loading.style.display = "none";
+    watchFrameRate();
   }).catch(function (e) {
     loading.style.display = "flex";
     errBox.style.display = "block";

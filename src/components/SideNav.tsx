@@ -237,31 +237,34 @@ export function SideNavDrawer({
   open,
   sections,
   onClose,
+  top,
 }: {
   open: boolean;
   sections: SideNavSection[];
   onClose: () => void;
+  /** Header actions and site links, shown above the game list on a phone. */
+  top?: React.ReactNode;
 }) {
   React.useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
-    // A mouse brings the desktop rail back, so close the drawer when this
-    // device gains a fine pointer instead of leaving it over the rail.
-    const finePointer = window.matchMedia?.(HOVER_QUERY);
-    if (finePointer?.matches) {
+    // The desktop rail takes over at 768px, so close the drawer when the
+    // window becomes that wide instead of leaving it over the rail.
+    const wide = window.matchMedia?.("(min-width: 768px)");
+    if (wide?.matches) {
       onClose();
       return;
     }
-    const onPointerChange = () => {
-      if (finePointer?.matches) onClose();
+    const onWideChange = () => {
+      if (wide?.matches) onClose();
     };
     window.addEventListener("keydown", onKeyDown);
-    finePointer?.addEventListener("change", onPointerChange);
+    wide?.addEventListener("change", onWideChange);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      finePointer?.removeEventListener("change", onPointerChange);
+      wide?.removeEventListener("change", onWideChange);
     };
   }, [open, onClose]);
 
@@ -278,7 +281,7 @@ export function SideNavDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="Game navigation"
-        className="absolute inset-y-0 left-0 flex w-[15rem] max-w-[85vw] flex-col overflow-hidden shadow-[24px_0_60px_-12px_rgba(0,0,0,0.9)] animate-enter"
+        className="absolute inset-y-0 left-0 flex w-[19rem] max-w-[88vw] flex-col overflow-hidden shadow-[24px_0_60px_-12px_rgba(0,0,0,0.9)] animate-enter"
         style={{ background: "#1d1d1d", borderTopRightRadius: 16, borderBottomRightRadius: 16 }}
       >
         <div className="flex shrink-0 items-center justify-between px-3 pb-1 pt-3">
@@ -292,6 +295,8 @@ export function SideNavDrawer({
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
+        {top ? <div className="shrink-0">{top}</div> : null}
+        <div className="mx-2 border-t border-white/[0.07]" />
         <NavList sections={sections} expanded withHoldTooltips={false} />
       </div>
     </div>

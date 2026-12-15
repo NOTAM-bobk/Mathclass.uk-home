@@ -61,9 +61,7 @@ async function fetchPath(pathname, init) {
 }
 
 const canonicalOf = (body) => (body.match(/<link rel="canonical" href="([^"]+)"/) || [])[1];
-// The head and the crawlable body carry the SEO. The rest of the shell also
-// holds the BidVertiser push loader, whose per-domain subscriber id still names
-// the old host by design; that ad code is not part of the SEO output.
+// The head and the crawlable body carry the SEO.
 const PRERENDER_START = "<!-- seo:prerender:start -->";
 const PRERENDER_END = "<!-- seo:prerender:end -->";
 const servedSeo = (body) => {

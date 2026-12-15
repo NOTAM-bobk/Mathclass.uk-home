@@ -25,6 +25,14 @@
 /games/gunspin/*.unityweb
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
 
+# Super Liquid Soccer ships one 14 MB data file and one 14 MB engine file. A
+# match needs both before it starts, so they are kept for a week like GunSpin.
+/games/super-liquid-soccer/*.pck
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/games/super-liquid-soccer/*.wasm
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
 # BitLife's Unity build (about 20 MB) is hosted under /games/bitlife/. The
 # files never change, so the browser keeps them for a week.
 /games/bitlife/Build/*.unityweb

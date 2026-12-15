@@ -100,9 +100,7 @@ test("no generated SEO file points at the old games host", () => {
       `${file} still names the old host — run npm run build:seo`,
     );
   }
-  // index.html keeps one mention in the body on purpose: the BidVertiser push
-  // loader chooses its subscriber id per domain, and that ad code is left
-  // untouched. The head and the crawlable body must be clean.
+  // The head and the crawlable body must be clean.
   const html = read("index.html");
   const head = html.slice(0, html.indexOf("</head>"));
   assert.ok(head.length > 1000, "index.html should have a head");
@@ -127,7 +125,6 @@ test("index.html is open to crawlers", () => {
   assert.match(html, /<h1>Unblocked Games at School<\/h1>/, "prerendered h1");
   assert.match(html, /id="seo-prerender"/, "prerendered body");
   assert.equal((html.match(/<h1[ >]/g) || []).length, 1, "index.html should have one h1");
-  assert.match(html, /<!-- Bidvertiser\d+ -->/, "the ad verification comment stays");
 });
 
 test("no hosting config or source sends a noindex signal", () => {

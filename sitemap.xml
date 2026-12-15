@@ -190,6 +190,16 @@
     </image:image>
   </url>
   <url>
+    <loc>https://mathclass.uk/game/game-ovo-2</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-ovo-2.webp</image:loc>
+      <image:title>OvO 2</image:title>
+    </image:image>
+  </url>
+  <url>
     <loc>https://mathclass.uk/game/game-stickman-hook</loc>
     <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
@@ -290,6 +300,16 @@
     </image:image>
   </url>
   <url>
+    <loc>https://mathclass.uk/game/game-bob-the-robber</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-bob-the-robber.webp</image:loc>
+      <image:title>Bob the Robber</image:title>
+    </image:image>
+  </url>
+  <url>
     <loc>https://mathclass.uk/game/game-impossible-quiz</loc>
     <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
@@ -297,6 +317,16 @@
     <image:image>
       <image:loc>https://mathclass.uk/covers/game-impossible-quiz.webp</image:loc>
       <image:title>Impossible Quiz</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/game-impossible-quiz-2</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-impossible-quiz-2.webp</image:loc>
+      <image:title>The Impossible Quiz 2</image:title>
     </image:image>
   </url>
   <url>
@@ -790,6 +820,16 @@
     </image:image>
   </url>
   <url>
+    <loc>https://mathclass.uk/game/game-five-nights-at-epstein</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-five-nights-at-epstein.webp</image:loc>
+      <image:title>Five Nights at Epstein&#39;s</image:title>
+    </image:image>
+  </url>
+  <url>
     <loc>https://mathclass.uk/game/game-chess</loc>
     <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
@@ -857,6 +897,16 @@
     <image:image>
       <image:loc>https://mathclass.uk/covers/game-gunspin.webp</image:loc>
       <image:title>GunSpin</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/game-territorial</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-territorial.webp</image:loc>
+      <image:title>Territorial</image:title>
     </image:image>
   </url>
   <url>
@@ -3406,7 +3456,7 @@
     <priority>0.6</priority>
     <image:image>
       <image:loc>https://mathclass.uk/covers/hf-awesometanks2.webp</image:loc>
-      <image:title>Awesometanks2</image:title>
+      <image:title>Awesome Tanks 2</image:title>
     </image:image>
   </url>
   <url>
@@ -3446,7 +3496,7 @@
     <priority>0.6</priority>
     <image:image>
       <image:loc>https://mathclass.uk/covers/hf-baldis-basics.webp</image:loc>
-      <image:title>Baldis Basics</image:title>
+      <image:title>Baldi&#39;s Basics</image:title>
     </image:image>
   </url>
   <url>
@@ -4606,7 +4656,7 @@
     <priority>0.6</priority>
     <image:image>
       <image:loc>https://mathclass.uk/covers/hf-krunker.webp</image:loc>
-      <image:title>Krunker</image:title>
+      <image:title>Krunker Arena</image:title>
     </image:image>
   </url>
   <url>

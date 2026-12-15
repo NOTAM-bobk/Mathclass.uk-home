@@ -354,19 +354,6 @@
       ]
     },
     {
-      "source": "/bidvertiser/(.*)",
-      "headers": [
-        {
-          "key": "x-vercel-enable-rewrite-caching",
-          "value": "1"
-        },
-        {
-          "key": "CDN-Cache-Control",
-          "value": "public, s-maxage=3600, stale-while-revalidate=86400"
-        }
-      ]
-    },
-    {
       "source": "/imasdk/(.*)",
       "headers": [
         {
@@ -530,18 +517,6 @@
     {
       "source": "/api/g/sl/:path*",
       "destination": "https://slope.benlaunches.icu/:path*"
-    },
-    {
-      "source": "/api/g/sls",
-      "destination": "https://super.benlaunches.icu/"
-    },
-    {
-      "source": "/api/g/sls/",
-      "destination": "https://super.benlaunches.icu/"
-    },
-    {
-      "source": "/api/g/sls/:path*",
-      "destination": "https://super.benlaunches.icu/:path*"
     },
     {
       "source": "/api/g/bl",

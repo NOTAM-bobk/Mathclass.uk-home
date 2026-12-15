@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.7.48";
+export const SITE_VERSION = "1.9.19";
 
 export interface ChangelogEntry {
   version: string;
@@ -12,6 +12,753 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.9.19",
+    date: "December 2026",
+    title: "No more game click smart link or 20 minute game popup",
+    changes: [
+      "Opening a game no longer opens the sponsor smart link or a popunder in a new tab on every second click.",
+      "The \"Resume to game\" popup no longer opens every 20 minutes while a game runs, and the 5 minute heads-up note is gone too.",
+    ],
+  },
+  {
+    version: "1.9.18",
+    date: "December 2026",
+    title: "Sponsor links in Settings keep the site referrer",
+    changes: [
+      "The referral links in Settings now open with the site referrer, so an Adsterra sponsor link counts the visit again.",
+    ],
+  },
+  {
+    version: "1.9.17",
+    date: "December 2026",
+    title: "Ads load and count again",
+    changes: [
+      "The sponsor link now opens with the site referrer, so the ad network can attribute the visit and count it again.",
+      "The bottom left sponsor banner now loads in the page instead of a frame, so the network can fill it.",
+    ],
+  },
+  {
+    version: "1.9.16",
+    date: "December 2026",
+    title: "BidVertiser ads removed",
+    changes: [
+      "BidVertiser push-notification ads no longer load or ask for notification permission.",
+      "The site's service worker stops showing BidVertiser ad notifications.",
+    ],
+  },
+  {
+    version: "1.9.15",
+    date: "December 2026",
+    title: "Copyright notice and DMCA link under the top nav",
+    changes: [
+      "A line under the top nav says all games are licensed and copyrighted.",
+      "Its DMCA takedown request link opens the site's Google Form in a new tab.",
+    ],
+  },
+  {
+    version: "1.9.14",
+    date: "December 2026",
+    title: "Search engines are now told to stay away from the site",
+    changes: [
+      "robots.txt blocks every crawler, and every page and route sends noindex tags and headers.",
+      "The page title, description and share text now describe math class courses, lessons and study help for students.",
+      "Game pages no longer put game names or descriptions in their titles, descriptions, alt text or structured data.",
+    ],
+  },
+  {
+    version: "1.9.13",
+    date: "December 2026",
+    title: "Web proxy and AI are separate top-nav menus again",
+    changes: [
+      "The top nav has three menus again: Sites holds unblocked games, movies and chat; Web proxy & VM holds the proxy mirrors and the coming VM; AI holds ChatGPT.",
+      "The Sites menu no longer lists the web proxies, so the three menus match the names they had before.",
+    ],
+  },
+  {
+    version: "1.9.12",
+    date: "December 2026",
+    title: "A flatter top nav and cleaner menus",
+    changes: [
+      "The top nav is flatter now: the lift, tilt and deep shadows are gone, and the buttons only change tone on hover and while their menu is open.",
+      "The Sites, AI and Settings menus now show only names and links. The extra lines of description are gone, and coming-soon rows keep just the hourglass mark.",
+      "The phone menu no longer shows the search hint line.",
+    ],
+  },
+  {
+    version: "1.9.11",
+    date: "December 2026",
+    title: "A 3D top nav, one Sites menu, and one feedback form for bugs and game ideas",
+    changes: [
+      "The top nav now has a raised 3D look: the header bar has a lit top edge, the menu sits in a recessed tray, and each button lifts when you point at it and presses in when its menu opens.",
+      "Unblocked sites and Web proxy & VM are now one menu called Sites. The AI menu is unchanged.",
+      "Report a bug and Suggest a game under Settings, and the same two items in the phone menu, now open the feedback form in a new tab.",
+    ],
+  },
+  {
+    version: "1.9.10",
+    date: "December 2026",
+    title: "A heads-up before the resume popup, a cleaner hero and a second sponsor card",
+    changes: [
+      "Five minutes before the resume game popup opens, a small note in the top right of the game window says it is coming.",
+      "The hero carousel no longer shows the Popular game or Editor's pick label above the title.",
+      "Some Popular Games now holds a second sponsor card at the end of the shelf, built like a game card.",
+    ],
+  },
+  {
+    version: "1.9.9",
+    date: "December 2026",
+    title: "A second v3 proxy address, and krillion's live dive opens through it",
+    changes: [
+      "The Web proxy menu now lists v3.base31.org, a second address for the v3 proxy.",
+      "The krillion start screen's live card now loads v3.base31.org with krillion.io already open in the game window.",
+    ],
+  },
+  {
+    version: "1.9.8",
+    date: "December 2026",
+    title: "Save a game's progress, and Back leads the in-game bar",
+    changes: [
+      "The bar inside a game now shows Back to class at the left and the game tools at the right.",
+      "A new Save button keeps the game's progress in this browser, and the hub puts that copy back the next time you open the game.",
+      "Monkey Mart now keeps its save between visits and copies it into local storage too.",
+    ],
+  },
+  {
+    version: "1.9.7",
+    date: "December 2026",
+    title: "The search title and description now say math class courses and educational games",
+    changes: [
+      "The page title, the description, the share card and the app install text now describe math class courses and educational games for students.",
+      "The words \"unblocked games\" are gone from everything a search engine or a share sheet reads.",
+    ],
+  },
+  {
+    version: "1.9.6",
+    date: "December 2026",
+    title: "Shelves open on their first card after a reload",
+    changes: [
+      "The Top 10 and the other sideways rows reset to their first card once the games load, so a saved sideways offset no longer hides the leaders.",
+    ],
+  },
+  {
+    version: "1.9.5",
+    date: "December 2026",
+    title: "Top 10 back to small cards with big rank numbers",
+    changes: [
+      "The Top 10 cards are smaller again, and each one sits next to a large rank number that turns gold, silver or bronze at the top three places.",
+      "The play count moved onto the card art, so the row reads as one chart.",
+      "The fire mark beside the title is plain again, with no box around it.",
+    ],
+  },
+  {
+    version: "1.9.4",
+    date: "December 2026",
+    title: "A cleaner bar inside a game",
+    changes: [
+      "The bar inside a game no longer shows the line under the game name.",
+      "Favorite, reload, new tab and report now sit at the left of the bar in that order, with Back to class at the right.",
+    ],
+  },
+  {
+    version: "1.9.3",
+    date: "December 2026",
+    title: "Report a bug or suggest a game from the settings menu",
+    changes: [
+      "The settings menu in the header now has Report a bug and Suggest a game buttons.",
+      "Suggest a game opens the same form with its own words, and the idea reaches the team with a game idea label.",
+      "The phone menu has the same two buttons.",
+    ],
+  },
+  {
+    version: "1.9.2",
+    date: "December 2026",
+    title: "New covers show up right away",
+    changes: [
+      "Cover links now carry the site version, so a browser loads the new game art instead of a copy saved a week ago.",
+    ],
+  },
+  {
+    version: "1.9.1",
+    date: "December 2026",
+    title: "A sharper look for the Top 10",
+    changes: [
+      "Each game in the Top 10 now has its own card, with a gold, silver or bronze rank badge and its play count under the name.",
+      "First place wears a crown and a gold edge, so the chart winner stands out.",
+    ],
+  },
+  {
+    version: "1.9.0",
+    date: "December 2026",
+    title: "Real game icons on seven popular cards",
+    changes: [
+      "Awesome Tanks, Moto X3M, Dune Dash, Age of War, Only Up, Idle Breakout and Awesome Tanks 2 now show each game's own official cover art instead of a screenshot or lookalike art.",
+      "Every new cover is stored in the repo, so the cards still need no outside image host.",
+    ],
+  },
+  {
+    version: "1.8.9",
+    date: "December 2026",
+    title: "Soft edges on the chat too",
+    changes: [
+      "The chat log now blurs its top and bottom edge as you scroll, like the game list.",
+    ],
+  },
+  {
+    version: "1.8.8",
+    date: "December 2026",
+    title: "Play now when the bottom left box has no ad",
+    changes: [
+      "If the bottom left box loads no ad, it now says Play now and opens a quick game link in a new tab.",
+      "The link under the game list now reads Download now.",
+    ],
+  },
+  {
+    version: "1.8.7",
+    date: "December 2026",
+    title: "A picture on every shelf heading",
+    changes: [
+      "Each shelf heading now leads with its own emoji: 📈 for Some Popular Games, 🔫 for Action, and a picture for every other genre.",
+      "The Bro games, Bloons, Moto X3M and Duck Life rows have their own emoji too.",
+    ],
+  },
+  {
+    version: "1.8.6",
+    date: "December 2026",
+    title: "Soft edges on the game list and a cleaner site menu",
+    changes: [
+      "The game list now blurs the row at its top and bottom edge as you scroll, and the blur goes away when there is nothing more in that direction.",
+      "The site menus in the header show each site's name and one line about it, without the app icon.",
+    ],
+  },
+  {
+    version: "1.8.5",
+    date: "December 2026",
+    title: "Baldi's Basics: the decompile is back",
+    changes: [
+      "The Baldi's Basics card opens the fan-made decompile version again.",
+      "The newer local page stays in the repo for when its build files arrive.",
+    ],
+  },
+  {
+    version: "1.8.4",
+    date: "December 2026",
+    title: "Real artwork on the popular games",
+    changes: [
+      "Nine games in Some Popular Games now show their own official key art instead of a menu screenshot or a plain tile.",
+      "The new covers are Minecraft Beta, Paper.io 2, Awesome Tanks, Awesome Tanks 2, Age of War, Bloons TD 4, OvO, Krillion and Basketball Legends.",
+      "Every cover is stored in the repo, so the cards need no outside image host.",
+    ],
+  },
+  {
+    version: "1.8.3",
+    date: "December 2026",
+    title: "Baldi's Basics loads again",
+    changes: [
+      "The Baldi's Basics card opens the working game again.",
+      "The new Unity page stays in the repo, but it needs its Build folder before it can run.",
+    ],
+  },
+  {
+    version: "1.8.2",
+    date: "December 2026",
+    title: "Monkey Mart starts cleanly",
+    changes: [
+      "The game page now lets the game start on its own, so the loading screen lifts and play begins.",
+    ],
+  },
+  {
+    version: "1.8.1",
+    date: "December 2026",
+    title: "Monkey Mart on the front shelves",
+    changes: [
+      "Monkey Mart now opens from the catalog and sits in Some Popular Games.",
+      "The game page uses the site's own copy of the game files, so no other host is needed.",
+    ],
+  },
+  {
+    version: "1.8.0",
+    date: "December 2026",
+    title: "A clean top bar on phones",
+    changes: [
+      "On a phone the top bar now shows only the menu button and the mathclass name.",
+      "Search, the ad-free chip, Settings, Share, GitHub and the site links sit in the menu.",
+      "The menu is wider, so the game list under it is still easy to read.",
+    ],
+  },
+  {
+    version: "1.7.99",
+    date: "December 2026",
+    title: "The Settings gear joins the site menus",
+    changes: [
+      "The gear now sits at the right end of the site menu bar, next to AI.",
+      "Tap it to open Settings, Share this page or the GitHub repository.",
+    ],
+  },
+  {
+    version: "1.7.98",
+    date: "December 2026",
+    title: "New top bar icons, a new Idle Breakout cover and Awesome Tanks 2",
+    changes: [
+      "Settings is now a gear at the right of the top bar, with no text. It opens the same panel.",
+      "A GitHub icon next to Settings opens the code repository in a new tab.",
+      "Awesome Tanks 2 joins Some Popular Games.",
+      "Idle Breakout has a new cover that shows its bricks, ball and paddle.",
+      "On a phone, the ad free popup has a small button that scrolls down to the $1 gift.",
+    ],
+  },
+  {
+    version: "1.7.97",
+    date: "December 2026",
+    title: "OvO 2 controls fit the phone",
+    changes: [
+      "The crouch and jump buttons now sit together in one row, so nothing overlaps and the row stays even on a small screen.",
+      "In portrait on a phone, a short tip asks you to turn the phone sideways for a bigger view. You can close it.",
+    ],
+  },
+  {
+    version: "1.7.96",
+    date: "December 2026",
+    title: "Search engines can find the hub again, with a title that says what it is",
+    changes: [
+      "The hub no longer asks search engines to stay away, so it can appear in results.",
+      "The title and description now say \"unblocked games\", and the page states its own address so the mirror hosts do not compete with it.",
+      "robots.txt now lists the new sitemap at /sitemap.xml.",
+    ],
+  },
+  {
+    version: "1.7.95",
+    date: "December 2026",
+    title: "Survival Race draws less on a tablet, and steps down to a steady 30 frames when it must",
+    changes: [
+      "On a tablet, Survival Race now draws 360,000 pixels instead of 500,000, about three fifths of the last release. The browser stretches the picture to the screen, so it is a little softer and the game runs lighter. A phone keeps its picture.",
+      "If a tablet still cannot hold 40 frames a second, the page draws every second frame. The game keeps its speed, the picture stays even, and the iPad spends less power. A device that is fast enough keeps every frame.",
+      "A laptop or desktop window no longer gets a tablet's small picture. The page now asks whether the screen is a touch screen, not how wide the window is.",
+      "Taps on the game no longer select text, show a tap highlight or start a page zoom.",
+    ],
+  },
+  {
+    version: "1.7.94",
+    date: "December 2026",
+    title: "The Impossible Quiz 2 joins the hub",
+    changes: [
+      "The Impossible Quiz 2 is on Some Popular Games and leads Released this week with today's date.",
+    ],
+  },
+  {
+    version: "1.7.93",
+    date: "December 2026",
+    title: "OvO 2 gets a down button",
+    changes: [
+      "The touch controls now have a down button, so you can crouch and slide on a phone or tablet.",
+    ],
+  },
+  {
+    version: "1.7.92",
+    date: "December 2026",
+    title: "OvO 2 joins the hub",
+    changes: [
+      "OvO 2 is on Some Popular Games and leads Released this week with today's date.",
+      "The game page has left, right and jump buttons for phones and tablets.",
+    ],
+  },
+  {
+    version: "1.7.91",
+    date: "December 2026",
+    title: "The home page loads again",
+    changes: [
+      "Fixed a missing icon import that left the home page blank after the last update.",
+    ],
+  },
+  {
+    version: "1.7.90",
+    date: "December 2026",
+    title: "Four cards now say No mobile instead of Mobile",
+    changes: [
+      "Run 3, Slope 2, Snow Rider 3D and 1v1lol show an amber No mobile tag on the cover, because they do not play well on a touch screen.",
+      "OvO keeps its Mobile tag because its page now has on-screen buttons.",
+    ],
+  },
+  {
+    version: "1.7.89",
+    date: "December 2026",
+    title: "A stronger hero, clearer shelf titles and calmer game cards",
+    changes: [
+      "The top game banner now uses the game art as its own background. On phones the title gets the full width, because the art sits behind it.",
+      "Shelf titles are larger, so \"Top 10 today\", \"Some Popular Games\" and the genre rows are easy to find while you scroll.",
+      "Game card marks share one dark pill instead of a row of separate circles. The Mobile tag moved onto the cover, so the title row shows the game name alone.",
+    ],
+  },
+  {
+    version: "1.7.88",
+    date: "December 2026",
+    title: "Baldi's Basics joins the hub",
+    changes: [
+      "Baldi's Basics is on Some Popular Games, and it leads Released this week with today's date.",
+      "The card opens the copy that lives on this site.",
+    ],
+  },
+  {
+    version: "1.7.87",
+    date: "December 2026",
+    title: "Awesome Tanks and Awesome Tanks 2 now open different games",
+    changes: [
+      "Both cards used to open Awesome Tanks 2. The Awesome Tanks card now opens the first game, and the Awesome Tanks 2 card opens the sequel.",
+    ],
+  },
+  {
+    version: "1.7.86",
+    date: "December 2026",
+    title: "OvO gets on-screen buttons for phones and tablets",
+    changes: [
+      "OvO needed a keyboard, so it did not move on a touch screen. The game page now shows a left button, a right button and a Jump button, and the buttons send the same keys to the game.",
+      "The game card also carries the green Mobile tag.",
+    ],
+  },
+  {
+    version: "1.7.85",
+    date: "December 2026",
+    title: "More game cards carry the Mobile tag",
+    changes: [
+      "Run 3, Slope 2, Snow Rider 3D and 1v1lol now show the green Mobile tag, so you can see at a glance that they work on phones and tablets.",
+    ],
+  },
+  {
+    version: "1.7.84",
+    date: "December 2026",
+    title: "Smash Karts starts on tablets that block its ad helper",
+    changes: [
+      "The game asked a CDN for a small ad script. A tablet or a school network can block that CDN, and the game then stopped with a Unity error before the menu. The game page now fetches the script through this site, and it keeps a safe no-ad fallback if the script still does not arrive.",
+    ],
+  },
+  {
+    version: "1.7.83",
+    date: "December 2026",
+    title: "Bob the Robber's direction buttons keep clear of wall buttons",
+    changes: [
+      "The four direction buttons sit in a small square at the bottom left, so the lift buttons on the left wall are free to tap. The action button moved up as well.",
+    ],
+  },
+  {
+    version: "1.7.82",
+    date: "December 2026",
+    title: "Bob the Robber buttons move up and out of the game's way",
+    changes: [
+      "The direction pad and the action button sit above the bottom edge, so the game's own Skip button and the lift buttons on the walls stay reachable.",
+    ],
+  },
+  {
+    version: "1.7.81",
+    date: "December 2026",
+    title: "Survival Race draws a smaller picture on a tablet, so the race runs smoother",
+    changes: [
+      "An iPad now draws about half a megapixel of Survival Race, whatever the size of its screen, and the browser stretches that picture to fill the screen. A tablet with a bigger screen gets a bigger cut.",
+      "A phone keeps the same picture as before, and a desktop keeps its full sharpness.",
+    ],
+  },
+  {
+    version: "1.7.80",
+    date: "December 2026",
+    title: "Bob the Robber gets on-screen buttons for phones and iPads",
+    changes: [
+      "Bob the Robber needed arrow keys, a space bar and a mouse, so it did not move on a tablet or a phone. The game page now shows a direction pad, an action button and a pause button on touch screens, and the buttons send the same keys to the game.",
+      "Taps on the screen still work as clicks, so doors, tools and menus open as before.",
+    ],
+  },
+  {
+    version: "1.7.79",
+    date: "December 2026",
+    title: "A Bloons Tower Defense row, and Bob the Robber plays again",
+    changes: [
+      "The home page has a Bloons Tower Defense row: the first game, the second, the fourth and the fifth, in order.",
+      "Bloons Tower Defense 4 is on the Some Popular Games shelf. Only Up was already there.",
+      "Bob the Robber drew a black screen because the game asked this site for pictures and sounds at an address the page did not answer. The page now answers from the copies it carries, so the game starts.",
+    ],
+  },
+  {
+    version: "1.7.78",
+    date: "December 2026",
+    title: "Three new hero games, and Bob the Robber arrives",
+    changes: [
+      "The top of the home page now turns through Five Nights at Epstein's, Idle Breakout and Impossible Quiz.",
+      "Bob the Robber joins the Some Popular Games shelf and the Released this week shelf.",
+    ],
+  },
+  {
+    version: "1.7.77",
+    date: "December 2026",
+    title: "Games that ask you to type keep the iPad keyboard open",
+    changes: [
+      "When a game puts its text box at the bottom of the screen, the iPad keyboard covered it, the browser scrolled the page, and the keyboard closed. The box now moves up by the height of the keyboard, so it stays in sight and the keyboard stays open.",
+      "The lift covers every game the hub runs from this site, such as Krillion. The page goes back to normal as soon as you tap away from the box.",
+    ],
+  },
+  {
+    version: "1.7.76",
+    date: "December 2026",
+    title: "Five Nights at Epstein's loads on an iPad, and joins the popular shelf",
+    changes: [
+      "Five Nights at Epstein's no longer stops its loading bar at 70 percent. An iPad holds back its sound files until you tap the page, so the bar waited forever. Each sound now counts as loaded after three seconds at most.",
+      "Five Nights at Epstein's is on the Some Popular Games shelf.",
+    ],
+  },
+  {
+    version: "1.7.75",
+    date: "December 2026",
+    title: "Survival Race runs smoother on a phone, and Idle Breakout no longer goes black",
+    changes: [
+      "Survival Race draws one pixel for each screen pixel on a phone or tablet, instead of two or three. The picture is a little softer and the frame rate is steadier.",
+      "Idle Breakout loads its own art, sound and texture files again, so the game shows the bricks after its short loading screen instead of a black screen.",
+      "Five Nights at Epstein's is on the Released this week shelf with its launch date.",
+    ],
+  },
+  {
+    version: "1.7.74",
+    date: "December 2026",
+    title: "Five Nights at Epstein's is on the site",
+    changes: [
+      "Five Nights at Epstein's plays from the hub now, with its own camera, sound and jumpscare files, so it needs no outside link.",
+    ],
+  },
+  {
+    version: "1.7.73",
+    date: "December 2026",
+    title: "Idle Breakout joins the hub and leads the new releases",
+    changes: [
+      "Idle Breakout is on the site, on the Some Popular Games shelf and at the top of Released this week with today's date.",
+    ],
+  },
+  {
+    version: "1.7.72",
+    date: "December 2026",
+    title: "A Duck Life row, the Impossible Quiz on the popular shelf, and Cut the Rope loads again",
+    changes: [
+      "A Duck Life collection sits below the Moto X3M row, with all five games from the first one to Treasure Hunt.",
+      "The Impossible Quiz is on the Some Popular Games shelf.",
+      "The Resume to game popup now comes back every 20 minutes while a game runs, instead of every 5 to 10 minutes.",
+      "Cut the Rope and Cut the Rope Holiday load on a narrow screen again. The game asked for a picture size the mirror no longer keeps, and it looked stuck on its loader.",
+    ],
+  },
+  {
+    version: "1.7.71",
+    date: "December 2026",
+    title: "The character menu fits an iPad, and two classics join the popular shelf",
+    changes: [
+      "YoHoHo.io shows the Characters button again, and its character and pet menu scrolls, so the upgrade button and the close button stay on screen on an iPad.",
+      "Age of War and Bloons Tower Defense are on the Some Popular Games shelf.",
+    ],
+  },
+  {
+    version: "1.7.70",
+    date: "December 2026",
+    title: "A game page that fails to load says so, and tries again",
+    changes: [
+      "A game page that does not load no longer says you are offline when you are not. It says the page did not load, and it has a Try again button.",
+      "The site tries a failed page load three times before it gives up, so one dropped packet does not end your game on a phone or a school network.",
+      "The page reloads by itself when the connection comes back.",
+      "Offline game packs are saved into the folder the site reads, so a game you saved for offline play now opens without a connection.",
+    ],
+  },
+  {
+    version: "1.7.69",
+    date: "December 2026",
+    title: "Minecraft 1.8 asks how to play, and the ad free form moved to Tally",
+    changes: [
+      "Clicking Minecraft 1.8 (Eaglercraft) now shows two choices first: Play here, marked as laggy, and New tab (faster), greyed out until it is ready.",
+      "The ad free form now runs on Tally. Sending it still starts one free hour, once per browser.",
+    ],
+  },
+  {
+    version: "1.7.68",
+    date: "December 2026",
+    title: "Games wake up again when you come back to Safari",
+    changes: [
+      "Leaving the Safari app during a game, then coming back, no longer freezes the game. You do not need to refresh the page.",
+      "The hub now tells the game it is visible again as soon as the page comes back, so the game continues where it stopped. This covers games served from this site, such as Retro Bowl.",
+    ],
+  },
+  {
+    version: "1.7.67",
+    date: "December 2026",
+    title: "The sponsor popup waits, a second sponsor card, and an ad spot for sale",
+    changes: [
+      "The bottom left sponsor popup now waits 15 seconds after the page opens, and it comes back every 5 minutes instead of every 75 seconds.",
+      "A second sponsor card now sits in the All games grid, built like the game cards around it.",
+      "The Go ad free popup has a new greyed out card: Get your site advertised here, $15 on PayPal for a lifetime spot and 50,000 monthly active gamers.",
+      "The Watch 2 ads offer is gone from the Go ad free popup.",
+    ],
+  },
+  {
+    version: "1.7.66",
+    date: "December 2026",
+    title: "The sponsor card is the same size as a game card",
+    changes: [
+      "The sponsor card now takes one place in the grid, at the same width and height as the game cards around it.",
+      "Its banner area keeps the 16:10 shape of a game cover, so the shelf stays in even rows.",
+    ],
+  },
+  {
+    version: "1.7.65",
+    date: "December 2026",
+    title: "A sponsor card sits between the popular games",
+    changes: [
+      "A native sponsor banner now sits in the Some Popular Games grid and looks like a game card, with a Sponsored label.",
+      "The card loads the network's own banner inside the catalog, so it scrolls with the games and takes one card's place.",
+      "If the banner stays empty, the card goes away and the grid closes the gap. An ad free hour and a running game leave it out.",
+    ],
+  },
+  {
+    version: "1.7.64",
+    date: "December 2026",
+    title: "The sponsor popup takes turns between two banner sizes",
+    changes: [
+      "A second sponsor banner, the 300x250 rectangle, now shares the bottom left popup.",
+      "Each time the popup opens it shows one banner, then the other on its next turn, so the two never stack.",
+      "An ad free hour still hides the popup.",
+    ],
+  },
+  {
+    version: "1.7.63",
+    date: "December 2026",
+    title: "The sponsor banner is a small popup at the bottom left",
+    changes: [
+      "The sponsor banner no longer takes room in the game catalog.",
+      "It pops up at the bottom left of the screen every so often and slides away on its own.",
+      "Tap the X to close it until its next turn.",
+    ],
+  },
+  {
+    version: "1.7.62",
+    date: "December 2026",
+    title: "The sponsor banner loads on the right of the catalog",
+    changes: [
+      "The 160x300 sponsor banner now sits on the right side of the game catalog and stays in view while you scroll.",
+      "It loads in place, so the empty gap in the game grid is gone.",
+      "If the banner stays empty, its space folds away after a few seconds.",
+    ],
+  },
+  {
+    version: "1.7.61",
+    date: "December 2026",
+    title: "Every second game click opens the sponsor link",
+    changes: [
+      "Every second game you open also opens the sponsor's link in a new tab, in place of the old popunder code.",
+      "An active ad free hour still keeps it closed.",
+    ],
+  },
+  {
+    version: "1.7.60",
+    date: "December 2026",
+    title: "The sponsor banner sits in the catalog instead of following the page",
+    changes: [
+      "The 160x300 sponsor banner is now one card in the catalog grid. It scrolls away with the games instead of staying at the bottom left of the screen.",
+      "If the ad network leaves the banner empty, the card takes no room and the grid stays as it was.",
+      "If a popunder is blocked, the sponsor link opens instead, and it tries again while the click is still fresh.",
+    ],
+  },
+  {
+    version: "1.7.59",
+    date: "December 2026",
+    title: "No auto hiding, no did this work bar, and a cleaner ad free popup",
+    changes: [
+      "A game that fails to load in your browser no longer hides itself from the catalog. A small notice says the game may not have loaded, and the card stays.",
+      "The “Did this work?” bar at the bottom of a game is gone.",
+      "The ad free popup has one header, a list of offers that scrolls in the panel, and the two free offers side by side.",
+      "The feedback survey no longer opens by itself when the page loads. The same form is still inside the ad free popup.",
+    ],
+  },
+  {
+    version: "1.7.58",
+    date: "December 2026",
+    title: "Super Liquid Soccer is hosted here, and live krillion opens in the v3 proxy",
+    changes: [
+      "Super Liquid Soccer now opens from a copy of the game in this site's files. The outside host it used was switched off, so the game did not start.",
+      "The page asks no outside host for a file and carries no publisher ad code, so a school filter has nothing to block.",
+      "The krillion start screen's live card now loads the v3 proxy in the game window with krillion.io already open, instead of sending you to a new tab.",
+    ],
+  },
+  {
+    version: "1.7.57",
+    date: "December 2026",
+    title: "The sponsor link takes over when a popunder does not open",
+    changes: [
+      "The resume click and every second game click give the ad code 3 seconds to open its tab. If the code fails, or no tab opens, the sponsor link opens instead.",
+    ],
+  },
+  {
+    version: "1.7.56",
+    date: "December 2026",
+    title: "Territorial joins the catalogue",
+    changes: [
+      "The catalogue lists Territorial at /games/territorial.html, a map game where your border tiles grow troops and you spend them to take ground from your neighbours.",
+      "The game is one self-contained page, so it also downloads as an offline pack like the other games this site hosts.",
+    ],
+  },
+  {
+    version: "1.7.55",
+    date: "December 2026",
+    title: "Popular games scroll down the page, and Math class tools is gone",
+    changes: [
+      "Some Popular Games is now a grid that scrolls up and down with the page, in tight rows.",
+      "The Math class tools section is gone, along with its four Coming soon cards.",
+    ],
+  },
+  {
+    version: "1.7.54",
+    date: "December 2026",
+    title: "A tight popular shelf, play counts on the covers, and no Coming soon section",
+    changes: [
+      "Some Popular Games is now two tight rows that scroll left and right, with every hand-picked game loaded.",
+      "Each game card shows its play count on the cover instead of a line under the title, so the cards are shorter.",
+      "The Coming soon section is gone, and Minecraft 1.8 (Eaglercraft) left Some Popular Games.",
+    ],
+  },
+  {
+    version: "1.7.53",
+    date: "December 2026",
+    title: "An 18+ offer for a free hour, and a v3 proxy in the proxy menu",
+    changes: [
+      "The Go ad free popup has a new offer: open one sponsor page and get 1 hour ad free. The visitor must first tick a box to say they are 18 or older, and the card warns that the page may show adult content.",
+      "The Web proxy & VM menu lists the v3 proxy at newb.benlaunches.icu/app.svg.",
+    ],
+  },
+  {
+    version: "1.7.52",
+    date: "December 2026",
+    title: "The sponsor banner loads its code with the page",
+    changes: [
+      "The 160x300 sponsor banner now runs its ad code with the page itself, in place of a frame, so the network can fill it.",
+      "The banner still hides for a free ad free hour, while a game fills the screen, and on narrow views.",
+    ],
+  },
+  {
+    version: "1.7.51",
+    date: "December 2026",
+    title: "A sponsor banner sits at the bottom left of wide screens",
+    changes: [
+      "A 160x300 sponsor banner now loads with the page and stays at the bottom left of wide screens.",
+      "The banner goes away while a free ad free hour runs, and hides while a game fills the screen.",
+      "Phones and small tablets leave the banner out, because the frame would cover the games.",
+    ],
+  },
+  {
+    version: "1.7.50",
+    date: "December 2026",
+    title: "The popunder opens only on the resume click and the second game click",
+    changes: [
+      "The popunder ad code now runs in two places only: the Resume to game button in the in-game popup, and every second game click that opens a game.",
+      "The two offer cards in the Go ad free popup open their sponsor page in a new tab again and run no popunder.",
+    ],
+  },
+  {
+    version: "1.7.49",
+    date: "December 2026",
+    title: "The ad free button opens sponsor ads, and the $1 chip is gone",
+    changes: [
+      "The $1 chip is gone from the Go ad free button in the header.",
+      "The in-game resume popup and every second game click run the sponsor ad code in place of the old direct link.",
+    ],
+  },
+  {
     version: "1.7.48",
     date: "December 2026",
     title: "OpenFront joins Some Popular Games, and the free-hour form works once",
@@ -19,6 +766,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "OpenFront now sits in Some Popular Games.",
       "Fixed stray merge text that showed at the top of the page.",
       "The ad free form now locks after you send it once. It says you can't fill it out anymore instead of giving another free hour.",
+      "In the Unblocked sites menu, YT unblocked now shows as a greyed-out option with no link, so you know it is coming.",
     ],
   },
   {

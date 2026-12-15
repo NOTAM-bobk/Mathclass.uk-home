@@ -1,26 +1,11 @@
-// Notification ad push worker.
-//
-// The offline pack cache lives in this same worker because only one service
-// worker can own the "/" scope. The vendor script is optional: if the ad
-// network's host is unreachable (or blocked on this network), the try/catch
-// keeps the cache handlers below working.
-const adkPushParams = {
-	host: 'push.bvsrv.com',
-	channelId: 128,
-	pubKey: 'BPg5N2jQ21bJcPsMf4-dC0DsznLBXnjsf71qb8oqF2g2bA4RH_527Em0SF1Dy-YBxR2B8wp1Tp4qKtZ8ujOwrw4'
-};
-
-try {
-	importScripts('//data.bvsrv.com/webpush/scripts/v1.1/sw.js');
-} catch (error) {
-	console.warn('Notification push script unavailable; offline caching still works.', error);
-}
-
+// Site service worker: offline game packs and caching. It used to also load
+// BidVertiser's push-notification ads; those are removed, so this worker no
+// longer imports any ad script and never shows ad notifications.
 // ---------------------------------------------------------------------------
 // Offline game packs
 // ---------------------------------------------------------------------------
 
-const SW_VERSION = "1.7.15";
+const SW_VERSION = "1.7.71";
 // The cache version is part of the name so a release that fixes artwork starts
 // from a clean copy.
 const OFFLINE_CACHE = "polytrack-offline-v5";
@@ -70,14 +55,75 @@ async function refresh(cache, request) {
 	}
 }
 
+// A single failed request on a phone is often just one dropped packet: the
+// radio was asleep, or a school proxy dropped the connection. Giving up on the
+// first error left the visitor parked on the failure page with no way back, so
+// a page load asks three times before it stops.
+const RETRY_DELAYS_MS = [300, 1000];
+
+async function fetchWithRetry(request, init) {
+	let lastError;
+	for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
+		if (attempt > 0) {
+			const delay = RETRY_DELAYS_MS[attempt - 1];
+			await new Promise((resolve) => setTimeout(resolve, delay));
+		}
+		try {
+			return await fetch(request, init);
+		} catch (error) {
+			lastError = error;
+		}
+	}
+	throw lastError;
+}
+
+// The browser's own HTTP cache usually holds the page from the last visit.
+// Reading it as a last resort keeps a game playable after a failed request,
+// and unlike the Cache API it holds no extra copy of its own.
+async function fromBrowserCache(request) {
+	try {
+		return await fetch(request, { cache: "force-cache" });
+	} catch (error) {
+		return undefined;
+	}
+}
+
+// One dark page for a document that did not load, with a Try again button. It
+// also reloads by itself when the connection comes back, so a visitor who was
+// offline for a moment does not have to notice and act.
+function failurePage(title, text) {
+	const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090b;color:#fafafa;font-family:'Allo',system-ui,sans-serif;text-align:center;padding:1rem"><div><h1 style="font-size:1.1rem;margin:0 0 .4rem">${title}</h1><p style="margin:0 auto;max-width:26rem;color:#a1a1aa;font-size:.85rem;line-height:1.5">${text}</p><button id="retry" type="button" style="margin-top:1rem;cursor:pointer;border:0;border-radius:999px;background:#fafafa;color:#09090b;font-family:inherit;font-size:.8rem;font-weight:600;padding:.5rem 1.1rem">Try again</button></div><script>document.getElementById("retry").addEventListener("click",function(){location.reload()});addEventListener("online",function(){location.reload()});</script></body></html>`;
+	return new Response(html, {
+		status: 200,
+		headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+	});
+}
+
 async function offlinePage() {
-	return new Response(
-		`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090b;color:#fafafa;font-family:'Allo',system-ui,sans-serif;text-align:center"><div><h1 style="font-size:1.1rem;margin:0 0 .4rem">You are offline</h1><p style="margin:0;color:#a1a1aa;font-size:.85rem">Open Settings &rsaquo; Offline games to save a game for offline play.</p></div></body></html>`,
-		{
-			status: 200,
-			headers: { "Content-Type": "text/html; charset=utf-8" },
-		},
+	return failurePage(
+		"You are offline",
+		"Open Settings &rsaquo; Offline games to save a game for offline play.",
 	);
+}
+
+// A request can fail while the device still has a connection: a school filter
+// stops the game page, or the network loses one packet. Telling the visitor
+// they are offline there is wrong, and it hid the real problem.
+async function unreachablePage() {
+	return failurePage(
+		"This page did not load",
+		"The connection dropped, or the network blocked it. Try again.",
+	);
+}
+
+// WorkerNavigator reports whether the device has a network at all, which is the
+// one fact the failure page must state correctly.
+function deviceIsOffline() {
+	return !!self.navigator && self.navigator.onLine === false;
+}
+
+async function failureFor() {
+	return deviceIsOffline() ? offlinePage() : unreachablePage();
 }
 
 async function handleSameOrigin(request) {
@@ -97,17 +143,22 @@ async function handleSameOrigin(request) {
 		try {
 			// Revalidate instead of trusting the HTTP cache: catalog.json and the
 			// shell keep their names across deploys, so a cached copy can be old.
-			const response = await fetch(request, { cache: "no-cache" });
+			const response = await fetchWithRetry(request, { cache: "no-cache" });
 			if (isCacheable(response)) void cache.put(request, response.clone());
 			return response;
 		} catch (error) {
-			return cached || (await cache.match(request, { ignoreSearch: true })) || Response.error();
+			return (
+				cached ||
+				(await cache.match(request, { ignoreSearch: true })) ||
+				(await fromBrowserCache(request)) ||
+				(await failureFor())
+			);
 		}
 	}
 
 	if (request.mode === "navigate") {
 		try {
-			const response = await fetch(request);
+			const response = await fetchWithRetry(request);
 			if (isCacheable(response)) void cache.put(request, response.clone());
 			return response;
 		} catch (error) {
@@ -122,7 +173,8 @@ async function handleSameOrigin(request) {
 				(await caches.match(directoryIndex)) ||
 				(await cache.match("/index.html")) ||
 				(await cache.match("/")) ||
-				(await offlinePage())
+				(await fromBrowserCache(request)) ||
+				(await failureFor())
 			);
 		}
 	}
@@ -160,9 +212,9 @@ async function handleGameFile(request) {
 	// an updated game shows up; its saved pack is the offline fallback.
 	if (request.mode === "navigate") {
 		try {
-			return await fetch(request);
+			return await fetchWithRetry(request);
 		} catch (error) {
-			return (await fromPack()) || (await offlinePage());
+			return (await fromPack()) || (await fromBrowserCache(request)) || (await failureFor());
 		}
 	}
 	const saved = await fromPack();

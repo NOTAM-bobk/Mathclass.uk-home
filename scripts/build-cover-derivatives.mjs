@@ -14,6 +14,12 @@ import sharp from "sharp";
 
 const COVER_DIR = "covers";
 const META_JSON = path.join(COVER_DIR, "meta.json");
+const CHANGELOG = "src/lib/changelog.ts";
+// A new cover keeps its file name, so the card URLs carry the site version to
+// get past a browser copy saved with the old art.
+const SITE_VERSION = fs.readFileSync(CHANGELOG, "utf8").match(/SITE_VERSION = "([^"]+)"/)?.[1];
+if (!SITE_VERSION) throw new Error(`No SITE_VERSION in ${CHANGELOG}`);
+const versioned = (url) => `${url}?v=${SITE_VERSION}`;
 const WIDTHS = [128, 256];
 const QUALITY = { 128: 70, 256: 76 };
 const BASE_EDGE = 512;
@@ -62,12 +68,12 @@ async function buildEntry(id, file) {
         .webp({ quality: QUALITY[target], effort: 5 })
         .toFile(out);
     }
-    entries.push([`/covers/${name}`, target]);
+    entries.push([versioned(`/covers/${name}`), target]);
   }
-  entries.push([`/covers/${id}.webp`, width]);
+  entries.push([versioned(`/covers/${id}.webp`), width]);
   entries.sort((a, b) => a[1] - b[1]);
   return {
-    src: `/covers/${id}.webp`,
+    src: versioned(`/covers/${id}.webp`),
     width,
     height,
     srcset: entries.map(([url, entryWidth]) => `${url} ${entryWidth}w`).join(", "),

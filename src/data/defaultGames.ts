@@ -78,7 +78,16 @@ export const DEFAULT_GAMES: GameItem[] = [
     name: "OvO",
     url: "/games/ov.html",
     description: "Fast-paced parkour speedrunning platformer: slide, dive, and wall-jump through puzzle stages.",
-    tags: ["Arcade", "Parkour", "Platformer", "Speedrun"]
+    tags: ["Arcade", "Parkour", "Platformer", "Speedrun"],
+    mobile: true
+  },
+  {
+    id: "game-ovo-2",
+    name: "OvO 2",
+    url: "/games/ovo-2.html",
+    description: "The sequel to OvO: run, slide and wall-jump through fast parkour levels with tight controls.",
+    tags: ["Arcade", "Parkour", "Platformer", "Speedrun"],
+    mobile: true
   },
   {
     id: "game-stickman-hook",
@@ -152,6 +161,13 @@ export const DEFAULT_GAMES: GameItem[] = [
     tags: ["Casual", "Simulation", "RPG", "Choice"]
   },
   {
+    id: "game-bob-the-robber",
+    name: "Bob the Robber",
+    url: "/games/bob-the-robber.html",
+    description: "Sneak past guards, pick locks and grab the loot as a gentleman thief who never gets caught.",
+    tags: ["Puzzle", "Stealth", "Adventure", "Escape"]
+  },
+  {
     id: "game-impossible-quiz",
     name: "Impossible Quiz",
     url: "/games/the-impossible-quiz.html",
@@ -159,16 +175,24 @@ export const DEFAULT_GAMES: GameItem[] = [
     tags: ["Puzzle", "Quiz", "Trivia", "Challenge"]
   },
   {
+    id: "game-impossible-quiz-2",
+    name: "The Impossible Quiz 2",
+    url: "/games/impossible-quiz-2.html",
+    description: "The second batch of trick questions, unfair traps and answers that look right but are not.",
+    tags: ["Puzzle", "Quiz", "Trivia", "Challenge"]
+  },
+  {
     id: "game-run3",
     name: "Run 3",
     url: "/games/r3.html",
     description: "Jump around space tunnels, rotate gravity, and unlock alien runners across cosmic pathways.",
-    tags: ["Arcade", "Runner", "Platformer", "Space", "Physics"]
+    tags: ["Arcade", "Runner", "Platformer", "Space", "Physics"],
+    notMobile: true
   },
   {
     id: "game-awsome-tanks",
     name: "Awesome Tanks",
-    url: "/games/at.html",
+    url: "/games/awesome-tanks.html",
     description: "Command a tank, blast enemy strongholds, and buy heavy cannon and armor upgrades.",
     tags: ["Action", "Tanks", "Shooter", "Upgrades"]
   },
@@ -330,7 +354,7 @@ export const DEFAULT_GAMES: GameItem[] = [
   {
     id: "game-super-liquid-soccer",
     name: "Super Liquid Soccer",
-    url: "https://unblockedgames88.gitlab.io/s4/superliquidsoccer/",
+    url: "/games/super-liquid-soccer/index.html",
     description: "Boot wobbling ragdoll players around a chaotic physics pitch and score wild goals in this two-player soccer brawler.",
     tags: ["Sports", "Soccer", "Physics", "2 Player", "Funny"]
   },
@@ -438,7 +462,8 @@ export const DEFAULT_GAMES: GameItem[] = [
     name: "Snow Rider 3D",
     url: "/games/snow-rider.html",
     description: "Sled down snowy slopes, dodge giant snowballs and yetis, and collect gifts to unlock new sleds.",
-    tags: ["Driving", "3D", "Winter", "Obstacles", "Skill"]
+    tags: ["Driving", "3D", "Winter", "Obstacles", "Skill"],
+    notMobile: true
   },
   {
     id: "game-only-up",
@@ -509,6 +534,13 @@ export const DEFAULT_GAMES: GameItem[] = [
     url: "/games/krillion.html",
     description: "Seven prompts, 25 seconds each: answer with the rarest thing you can think of and sink deeper than everyone else in this daily word game.",
     tags: ["Word", "Daily", "Quiz", "Trivia", "Casual"]
+  },
+  {
+    id: "game-five-nights-at-epstein",
+    name: "Five Nights at Epstein's",
+    url: "/games/five-nights-at-epstein/index.html",
+    description: "Watch the cameras, lure the night's visitor away with sound and keep the power on until 6 AM in this fan-made horror game.",
+    tags: ["Horror", "Survival", "Point and Click", "Strategy"]
   },
   {
     id: "game-ducklings",
@@ -592,6 +624,14 @@ export const DEFAULT_GAMES: GameItem[] = [
     url: "/games/gunspin.html",
     description: "Spin the revolver, pick your moment and fire: every bullet pushes the gun further down the range in this one-thumb physics shooter.",
     tags: ["Shooter", "Physics", "Arcade", "Skill", "Casual"]
+  },
+  {
+    id: "game-territorial",
+    name: "Territorial",
+    url: "/games/territorial.html",
+    description: "Claim land tile by tile: your border grows troops, and you spend them to take neutral ground and the land of rival nations until you hold the map.",
+    tags: ["Strategy", "Conquest", "io", "Map", "Singleplayer"],
+    mobile: true
   },
   {
     id: "game-openfront",

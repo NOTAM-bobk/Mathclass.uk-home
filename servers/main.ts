@@ -1,6 +1,7 @@
 // A very simple web socket client
 function getClientHtml(domain) {
   return `<html>
+    <head><meta charset="utf-8"></head>
     <body>
       <h1>WebSocket Example v2</h1>
       <pre id="pongs"></pre>

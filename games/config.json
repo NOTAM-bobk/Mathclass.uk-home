@@ -61,7 +61,7 @@
     {
       "subdomain": "super",
       "name": "Super Liquid Soccer",
-      "url": "/api/g/sls/",
+      "url": "/games/super-liquid-soccer/index.html",
       "description": "Boot wobbling ragdoll players around a chaotic physics pitch and score wild goals in this two-player soccer brawler.",
       "category": "sports"
     },
