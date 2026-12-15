@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.15";
+export const SITE_VERSION = "1.9.16";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.16",
+    date: "December 2026",
+    title: "BidVertiser ads removed",
+    changes: [
+      "BidVertiser push-notification ads no longer load or ask for notification permission.",
+      "The site's service worker stops showing BidVertiser ad notifications.",
+    ],
+  },
   {
     version: "1.9.15",
     date: "December 2026",

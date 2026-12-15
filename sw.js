@@ -1,26 +1,11 @@
-// Notification ad push worker.
-//
-// The offline pack cache lives in this same worker because only one service
-// worker can own the "/" scope. The vendor script is optional: if the ad
-// network's host is unreachable (or blocked on this network), the try/catch
-// keeps the cache handlers below working.
-const adkPushParams = {
-	host: 'push.bvsrv.com',
-	channelId: 128,
-	pubKey: 'BPg5N2jQ21bJcPsMf4-dC0DsznLBXnjsf71qb8oqF2g2bA4RH_527Em0SF1Dy-YBxR2B8wp1Tp4qKtZ8ujOwrw4'
-};
-
-try {
-	importScripts('//data.bvsrv.com/webpush/scripts/v1.1/sw.js');
-} catch (error) {
-	console.warn('Notification push script unavailable; offline caching still works.', error);
-}
-
+// Site service worker: offline game packs and caching. It used to also load
+// BidVertiser's push-notification ads; those are removed, so this worker no
+// longer imports any ad script and never shows ad notifications.
 // ---------------------------------------------------------------------------
 // Offline game packs
 // ---------------------------------------------------------------------------
 
-const SW_VERSION = "1.7.70";
+const SW_VERSION = "1.7.71";
 // The cache version is part of the name so a release that fixes artwork starts
 // from a clean copy.
 const OFFLINE_CACHE = "polytrack-offline-v5";

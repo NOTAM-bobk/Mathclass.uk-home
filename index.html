@@ -2,9 +2,6 @@
 <html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
-    <!-- Bidvertiser2108105 -->
-    <!-- Site verification for this mirror. games.mathclass.uk is a separate
-         publisher property; worker.js gives that host its own code. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Keep the install prompt until a button asks for it; it can only be used once. -->
     <script>
@@ -63,7 +60,7 @@
 
     <!-- Prebuilt Tailwind CSS (npm run build:css) -->
     <link rel="stylesheet" href="./dist/styles.css">
-    <link rel="modulepreload" href="./dist/home.bundle-3X52CNQO.js">
+    <link rel="modulepreload" href="./dist/home.bundle-JN6UFHVW.js">
 
     <style>
       * {
@@ -374,45 +371,13 @@
 
     <!-- Pre-compiled application bundle. It is an ES module so the settings
          and change log dialogs load as separate chunks on first use. -->
-    <script type="module" src="./dist/home.bundle-3X52CNQO.js"></script>
+    <script type="module" src="./dist/home.bundle-JN6UFHVW.js"></script>
 
     <!-- No page-level click-handling ad scripts are loaded. The networks'
          clickunder and popunder units used to sit here: they opened a tab on
          any page click and could cover the page with a click layer that
          blocked scrolling. In-feed ads come from the slots the app renders,
-         and the push loader below only handles notifications; neither takes
-         over page clicks. -->
+         and nothing here takes over page clicks. -->
 
-    <!-- BidVertiser push ads. This loader only subscribes to notification
-         ads; it never listens for page clicks. It reads its subscriber id
-         from its own script src and subscribes through /sw.js, whose
-         adkPushParams block names this channel; the account follows the
-         domain, as it does for the widget. The ad CDN is tried first and
-         /api/bidvertiser?what=push takes over when it is blocked. A stored
-         "off" choice from an older build skips the loader. -->
-    <script>
-      (function () {
-        if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
-        try { if (localStorage.getItem('polytrack_notification_ads') === 'off') return; } catch (e) {}
-        var owner = location.hostname.toLowerCase() === 'games.mathclass.uk' ? '2109175' : '2108105';
-        var qs = 'bvpushsubid=' + encodeURIComponent(owner) + '&cb=' + Date.now();
-        var root = document.body || document.documentElement;
-        function load(src) {
-          var s = document.createElement('script');
-          s.type = 'text/javascript';
-          s.async = true;
-          s.src = src;
-          return s;
-        }
-        var script = load('https://cdn.hyperpromote.com/bidvertiser/tags/activejs/bdpush.js?' + qs);
-        // The vendor script looks for itself by its src, so the proxied URL
-        // carries "bdpush" and the same subscriber id.
-        script.onerror = function () {
-          script.remove();
-          root.appendChild(load('/api/bidvertiser?what=push&bdpush=1&' + qs));
-        };
-        root.appendChild(script);
-      })();
-    </script>
 </body>
 </html>

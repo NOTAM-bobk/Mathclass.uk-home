@@ -85,7 +85,7 @@ The order is fixed and intentional: hero carousel, Recently played (once there i
 
 ## Ads and ad-free
 
-- `index.html` holds the BidVertiser push loader and the domain's verification comment, so that code is in place during page load. The 160x300 banner is not there.
+- BidVertiser is removed entirely (push loader, verification comments, `/api/bidvertiser`, and the push import in `sw.js`). Do not add it back.
 - `src/components/CatalogAdSlot.tsx` shows the filled banner as a bottom-left popup on a timer. The first popup waits 15 seconds, then a gap of 5 minutes follows each popup. It holds two units (300x250 and 160x300) and shows one per popup, taking turns. It closes itself, takes no room when empty, and a running game hides it.
 - `src/components/NativeAdCard.tsx` is the network's native banner, shown as one game-style card. It appears after six cards and again at the end of Some Popular Games (later cards use `framed`), and after six cards in the All games grid. The first card renders the network's container id in the page; every later card uses `framed` so the id appears once per document. An empty card removes itself after 10 seconds, and an ad free hour leaves it out. Style it in `index.html` under `.native-ad-card__slot`.
 - The resume popup runs the ad code and gives it 3 seconds to open a tab; if none opens, the sponsor smart link opens instead. Every second game click also opens the smart link. A blocked popup counts as "no tab".
