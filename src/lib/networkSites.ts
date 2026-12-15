@@ -1,10 +1,11 @@
-// The math class network's other sites. The header shows two menus (Sites, AI)
-// and the phone menu lists the same groups, so both read this one list.
+// The math class network's other sites. The header shows three menus (Sites,
+// Web proxy & VM, AI) and the phone menu lists the same groups, so both read
+// this one list.
 
 export type NetworkMenuItem = { label: string; href: string; note?: string };
 
-// The two menus in the top nav. Every site belongs to exactly one of them.
-export type NetworkGroupId = "sites" | "ai";
+// The three menus in the top nav. Every site belongs to exactly one of them.
+export type NetworkGroupId = "sites" | "proxy" | "ai";
 
 export type NetworkGroup = {
   id: NetworkGroupId;
@@ -22,13 +23,19 @@ export const NETWORK_GROUPS: NetworkGroup[] = [
     id: "sites",
     label: "Sites",
     shortLabel: "Sites",
-    blurb: "Games, movies, chat and proxy mirrors on hosts a school filter lets through.",
+    blurb: "Games, movies and chat on hosts a school filter lets through.",
     upcoming: [
       { label: "YT unblocked", note: "Coming soon" },
       { label: "Unblocked music", note: "Coming soon" },
       { label: "Unblocked images", note: "Coming soon" },
-      { label: "VM", note: "Coming soon" },
     ],
+  },
+  {
+    id: "proxy",
+    label: "Web proxy & VM",
+    shortLabel: "Proxy & VM",
+    blurb: "Proxy mirrors for blocked pages, and a VM for classwork.",
+    upcoming: [{ label: "VM", note: "Coming soon" }],
   },
   {
     id: "ai",
@@ -94,7 +101,7 @@ export const NETWORK_SITES: NetworkSite[] = [
     label: "Web proxy",
     href: "https://browse.benlaunches.icu",
     logo: "/images/network/proxy.svg",
-    group: "sites",
+    group: "proxy",
     blurb: "Open pages a school filter blocks.",
     menu: [
       { label: "browse.benlaunches.icu", href: "https://browse.benlaunches.icu", note: "v1 proxy" },

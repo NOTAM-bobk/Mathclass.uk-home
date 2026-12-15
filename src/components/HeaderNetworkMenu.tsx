@@ -89,9 +89,10 @@ function SiteBlock({ site }: { site: NetworkSite }) {
   );
 }
 
-// The top nav keeps two site menus: Sites (the network's games, movies, chat
-// and web proxies) and AI. The Settings gear sits at the right edge, attached
-// to AI, and it holds Settings, Share, the feedback form links and GitHub.
+// The top nav keeps three site menus: Sites (the network's games, movies and
+// chat), Web proxy & VM, and AI. The Settings gear sits at the right edge,
+// attached to AI, and it holds Settings, Share, the feedback form links and
+// GitHub.
 export function HeaderNetworkMenu({
   onOpenSettings,
   onShare,
