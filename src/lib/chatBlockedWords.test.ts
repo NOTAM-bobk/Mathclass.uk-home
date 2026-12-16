@@ -19,12 +19,13 @@ test("keeps the first and last letter and stars the rest", () => {
   assert.equal(maskWord("ab"), "ab");
 });
 
-test("masks the default list from chatblockedwordlist.txt", () => {
-  assert.equal(censorChatText("hey nigga what"), "hey n***a what");
-  assert.equal(censorChatText("NIGGERS."), "N*****S.");
-  assert.equal(censorChatText("n1gg@ ok"), "n***@ ok");
-  assert.equal(censorChatText("niiiigga"), "n******a");
-  assert.equal(censorChatText("n.i.g.g.a"), "n*******a");
+test("masks blocked words with repeats, lookalikes and separators", () => {
+  const pattern = buildBlockedWordPattern(["nigga", "niggers"]);
+  assert.equal(censorWithPattern("hey nigga what", pattern), "hey n***a what");
+  assert.equal(censorWithPattern("NIGGERS.", pattern), "N*****S.");
+  assert.equal(censorWithPattern("n1gg@ ok", pattern), "n***@ ok");
+  assert.equal(censorWithPattern("niiiigga", pattern), "n******a");
+  assert.equal(censorWithPattern("n.i.g.g.a", pattern), "n*******a");
 });
 
 test("leaves ordinary words alone", () => {
@@ -40,5 +41,7 @@ test("a custom list masks only whole words", () => {
 
 test("the list file exists at the repository root", () => {
   const file = path.resolve(process.cwd(), "chatblockedwordlist.txt");
-  assert.ok(fs.readFileSync(file, "utf8").includes("nigga"));
+  const source = fs.readFileSync(file, "utf8");
+  assert.ok(source.includes("sawyer"));
+  assert.equal(censorChatText("hey sawyer"), "hey s****r");
 });

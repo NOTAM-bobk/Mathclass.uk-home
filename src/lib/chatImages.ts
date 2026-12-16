@@ -1,6 +1,6 @@
-// Chat photos are shrunk in the browser before they are uploaded: the hub keeps
-// them in its database, where a full-size phone photo would not fit, and a
-// smaller file keeps the chat light on classroom connections.
+// Chat photos are shrunk in the browser before they are uploaded: the chat
+// backend keeps them in Supabase Storage, where a smaller file keeps the chat
+// light on classroom connections and under the 500 KB upload limit.
 export const CHAT_IMAGE_ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
 
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];

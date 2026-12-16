@@ -832,19 +832,6 @@ export function App() {
               <ShareButton showButton={false} />
             </div>
           </div>
-          {/* Copyright line under the top nav. The DMCA link opens the site's
-              Google Form in a new tab. */}
-          <p className="mt-1 truncate px-1 text-center text-[10.5px] leading-4 text-zinc-500 sm:mt-1.5 sm:text-[11px]">
-            All games licensed and copyrighted.{" "}
-            <a
-              href={BUG_REPORT_FORM_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-zinc-300 underline decoration-white/25 underline-offset-2 transition-colors hover:text-white hover:decoration-white/60"
-            >
-              DMCA takedown request
-            </a>
-          </p>
         </header>
 
         <BackupBanner />

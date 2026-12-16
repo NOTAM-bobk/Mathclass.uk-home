@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Loader2, Search, X } from "lucide-react";
 import { ChatGif, downloadChatGif, searchChatGifs } from "@/lib/gifs";
+import { GifImage } from "./GifImage";
 
 const SEARCH_DEBOUNCE_MS = 350;
 // How close to the bottom of the list, in pixels, asks for the next page.
@@ -212,16 +213,13 @@ export function GifPicker({
                 title={gif.title}
                 className="group relative aspect-[4/3] cursor-pointer touch-pan-y select-none overflow-hidden rounded-lg bg-white/[0.04] transition-transform active:scale-95 disabled:cursor-wait"
               >
-                <img
+                {/* The proxy is the first choice; GIPHY's own link is the fallback. */}
+                <GifImage
                   src={gif.previewUrl}
+                  fallbackSrc={gif.directPreviewUrl}
                   alt=""
                   loading="lazy"
                   draggable={false}
-                  onError={(event) => {
-                    // The proxy is the first choice; GIPHY's own link is the fallback.
-                    const direct = gif.directPreviewUrl;
-                    if (direct && event.currentTarget.src !== direct) event.currentTarget.src = direct;
-                  }}
                   className="pointer-events-none h-full w-full object-cover transition-transform duration-150 group-hover:scale-105"
                 />
                 {addingId === gif.id && (

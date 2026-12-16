@@ -1,6 +1,11 @@
 import { handleSiteApi } from "./worker-api.js";
 
 const HUB_ORIGIN = "https://polytrack-hub-api.sawyerbobk563.workers.dev";
+// Chat messages, names and photos live in Supabase behind the polytrack-chat
+// Edge Function. Keep this origin in sync with src/lib/hubApi.ts and vercel.json.
+const SUPABASE_CHAT_ORIGIN = "https://efhwczxmqkhceamczhtx.supabase.co";
+const CHAT_FUNCTION_PATH = "/functions/v1/polytrack-chat";
+const CHAT_IMAGE_PATH = /^\/api\/chat\/images\/([a-zA-Z0-9-]{8,64})$/;
 
 // Search engines must not index any route this Worker answers, including the
 // HTML shell, API responses and proxied game files.
@@ -97,6 +102,69 @@ function forwardedRequest(request, target, extraHeaders = {}, dropHeaders = []) 
 async function proxyHub(request, pathname) {
   const suffix = pathname.slice("/api/hub".length) || "/";
   return fetch(forwardedRequest(request, `${HUB_ORIGIN}/api${suffix}${new URL(request.url).search}`));
+}
+
+const CHAT_CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, apikey, authorization",
+  Vary: "Origin",
+};
+
+function withChatCors(response) {
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(CHAT_CORS_HEADERS)) headers.set(name, value);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+function chatJsonError(error, status) {
+  return new Response(JSON.stringify({ ok: false, error }), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": "*",
+    },
+  });
+}
+
+// Same-origin front door for the Supabase chat backend. School networks that
+// block supabase.co still reach chat through the site that served the page.
+async function proxyChat(request, pathname) {
+  const image = pathname.match(CHAT_IMAGE_PATH);
+  if (image) {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return chatJsonError("Use GET for a chat photo.", 405);
+    }
+    try {
+      const upstream = await fetch(
+        `${SUPABASE_CHAT_ORIGIN}/storage/v1/object/public/chat-photos/${image[1]}`,
+        { method: request.method }
+      );
+      if (!upstream.ok) return chatJsonError("That photo is gone.", 404);
+      const headers = new Headers(upstream.headers);
+      headers.set("Cache-Control", "public, max-age=31536000, immutable");
+      headers.set("Access-Control-Allow-Origin", "*");
+      return new Response(request.method === "HEAD" ? null : upstream.body, {
+        status: upstream.status,
+        headers,
+      });
+    } catch {
+      return chatJsonError("The chat service is unavailable right now.", 502);
+    }
+  }
+
+  const suffix = pathname.slice("/api/chat".length) || "/";
+  const target = `${SUPABASE_CHAT_ORIGIN}${CHAT_FUNCTION_PATH}${suffix}${new URL(request.url).search}`;
+  try {
+    return withChatCors(await fetch(forwardedRequest(request, target)));
+  } catch {
+    return chatJsonError("The chat service is unavailable right now.", 502);
+  }
 }
 
 function safeExternalPath(pathname, prefix) {
@@ -292,6 +360,10 @@ async function handleRequest(request, env) {
     const siteApi = await handleSiteApi(request, url, env);
     if (siteApi) return siteApi;
 
+    if (pathname === "/api/chat" || pathname.startsWith("/api/chat/")) {
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CHAT_CORS_HEADERS });
+      return proxyChat(request, pathname);
+    }
     if (pathname.startsWith("/api/hub/")) {
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" } });
       return withCors(await proxyHub(request, pathname));

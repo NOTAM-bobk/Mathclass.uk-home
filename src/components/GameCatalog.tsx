@@ -20,6 +20,7 @@ import { loadGameOfTheDayId, onGameOfTheDayChange } from "@/lib/gameOfTheDay";
 import { GameCoverArt } from "./GameCoverArt";
 import { SponsoredLink } from "./SponsoredLink";
 import { NativeAdCard } from "./NativeAdCard";
+import { SiteFooter } from "./SiteFooter";
 import { useAdFreeActive } from "@/lib/adFree";
 import { RANDOM_GAME_EVENT } from "./RandomGameButton";
 import { useDialogFocus } from "@/lib/dialogFocus";
@@ -3146,13 +3147,7 @@ export function GameCatalog({
                 {/* The hand-picked list reads down the page in tight rows, so it
                     scrolls up and down with the catalog instead of sideways. */}
                 <div className="grid grid-cols-2 items-start gap-2 sm:grid-cols-3 xl:grid-cols-4">
-                  {qualityGames.slice(0, NATIVE_AD_AFTER_CARD).map((game) => renderGameCard(game, "rail"))}
-                  {!adFree && (
-                    <NativeAdCard className="self-stretch" />
-                  )}
-                  {qualityGames.slice(NATIVE_AD_AFTER_CARD).map((game) => renderGameCard(game, "rail"))}
-                  {/* A second sponsor card closes the shelf, built like a game card. */}
-                  {!adFree && <NativeAdCard framed className="self-stretch" />}
+                  {qualityGames.map((game) => renderGameCard(game, "rail"))}
                 </div>
               </section>
             )}
@@ -3342,6 +3337,11 @@ export function GameCatalog({
                 </button>
               </div>
             )}
+
+            {/* Mount the footer only after the catalog resolves, so its
+                signature does not start loading while the loading message is
+                still short enough to leave the footer on screen. */}
+            {!catalogLoading && <SiteFooter />}
           </div>
         </div>
         <div
