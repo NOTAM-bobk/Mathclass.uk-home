@@ -52,7 +52,8 @@ Math Class brings hundreds of browser games and PolyTrack builds together in one
 
 | Mirror | Notes |
 | --- | --- |
-| [games.mathclass.uk](https://games.mathclass.uk) | Primary mirror |
+| [mathclass.uk](https://mathclass.uk) | Full site mirror (apex domain) |
+| [games.mathclass.uk](https://games.mathclass.uk) | Primary mirror hostname; may not resolve |
 | [poly2.benlaunches.icu](https://poly2.benlaunches.icu) | Original mirror |
 | [polytrack.sawyerbobk563.deno.net](https://polytrack.sawyerbobk563.deno.net) | May lag behind updates |
 | [polytrack.sawyerbobk563.workers.dev](https://polytrack.sawyerbobk563.workers.dev) | Cloudflare mirror |

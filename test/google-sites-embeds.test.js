@@ -18,6 +18,15 @@ const generatorUrl = pathToFileURL(path.join(ROOT, "scripts", "build-google-site
 const loadGenerator = () => import(generatorUrl);
 const coverExists = (cover) => fs.existsSync(path.join(ROOT, cover));
 
+const EXPECTED_MIRRORS = [
+  ["https://poly2.benlaunches.icu", 1],
+  ["https://polytrack.sawyerbobk563.workers.dev", 1],
+  ["https://mathclass.uk", 1],
+  ["https://games.base31.org", 0],
+  ["https://basket-random-1df0d.containers.snapdeploy.app", 0],
+  ["https://vh-prod-math-class-main-6f638f-09230ec8.livemy.site", 0],
+];
+
 const EXPECTED_GAMES = [
   ["game-retro-bowl", "Retro Bowl", "/games/rb.html", "01-retro-bowl.html"],
   ["game-krillion", "Krillion", "/games/krillion.html", "02-krillion.html"],
@@ -30,6 +39,14 @@ const EXPECTED_GAMES = [
   ["game-monster-track", "Monster Track", "/games/mt.html", "09-monster-track.html"],
   ["game-gunspin", "GunSpin", "/games/gunspin.html", "10-gunspin.html"],
 ];
+
+test("the mirror list puts the three reachable full copies first and keeps per-game checks for the rest", async () => {
+  const { MIRRORS } = await loadGenerator();
+  assert.deepEqual(
+    MIRRORS.map((mirror) => [mirror.origin, mirror.fullCopy ? 1 : 0]),
+    EXPECTED_MIRRORS
+  );
+});
 
 test("the ten embeds follow the live top 10 order and use root-relative game paths", async () => {
   const { TOP_GAME_IDS, topGamesFromCatalog } = await loadGenerator();
@@ -107,8 +124,9 @@ test("each single-game embed is self-contained and includes its own game only", 
       assert.ok(at > previous, `${file} mirror ${mirror.origin} in priority order`);
       previous = at;
     }
+    assert.equal((html.match(/,c:"\/covers\//g) || []).length, 1, `${file} cover count`);
     for (const [, otherName] of EXPECTED_GAMES) {
-      if (otherName !== name) assert.ok(!html.includes(`"n":"${otherName}"`), `${file} has ${otherName}`);
+      if (otherName !== name) assert.ok(!html.includes(`n:"${otherName}"`), `${file} has ${otherName}`);
     }
   }
 });

@@ -34,7 +34,7 @@ Live: https://poly2.benlaunches.icu (the mirror this repo deploys to) and https:
 
 - `npm run build`: CSS, catalog, offline packs, client bundle.
 - `npm run build:embeds`: regenerate the Google Sites embed codes from the top 10 game list and mirror list. `node scripts/build-google-sites-embeds.mjs --check` verifies the committed files are current.
-- `npm test`: the test suite, 64 tests now. The runner needs no framework: esbuild compiles each `*.test.ts`/`*.test.js` file and `node --test` runs it.
+- `npm test`: the test suite, 65 tests now. The runner needs no framework: esbuild compiles each `*.test.ts`/`*.test.js` file and `node --test` runs it.
 - `npm run build:cover-meta`: regenerate the 128/256 cover derivatives and `covers/meta.json`. Needs `sharp`.
 - `npm run check:games`: scans every game page for 404s, errors, blank pages and off-site redirects, then writes `src/lib/autoHiddenGames.ts` and a report. It scans the live site by default.
 

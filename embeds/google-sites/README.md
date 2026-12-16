@@ -42,7 +42,7 @@ answers:
 
 - `https://poly2.benlaunches.icu`
 - `https://polytrack.sawyerbobk563.workers.dev`
-- `https://games.mathclass.uk`
+- `https://mathclass.uk`
 - `https://games.base31.org` (each game page is checked before use)
 - `https://basket-random-1df0d.containers.snapdeploy.app` (each game page is checked before use)
 - `https://vh-prod-math-class-main-6f638f-09230ec8.livemy.site` (each game page is checked before use)
@@ -52,7 +52,7 @@ answers:
   `/games/*` is skipped instead of showing a 404 page.
 - All mirrors are tested at the same time. The first one in the list that
   answers wins, so a blocked `poly2.benlaunches.icu` does not add a long wait.
-- If the game page does not finish loading in 25 seconds, the block marks that
+- If the game page does not finish loading in 35 seconds, the block marks that
   mirror and tries the next one.
 - The **↻** button clears the failed-mirror list and loads the game again,
   testing the mirrors from the top of the list. The **Try again** button does

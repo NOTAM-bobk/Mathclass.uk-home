@@ -40,7 +40,7 @@ export const TOP_GAME_IDS = [
 export const MIRRORS = [
   { origin: "https://poly2.benlaunches.icu", fullCopy: true },
   { origin: "https://polytrack.sawyerbobk563.workers.dev", fullCopy: true },
-  { origin: "https://games.mathclass.uk", fullCopy: true },
+  { origin: "https://mathclass.uk", fullCopy: true },
   { origin: "https://games.base31.org", fullCopy: false },
   { origin: "https://basket-random-1df0d.containers.snapdeploy.app", fullCopy: false },
   { origin: "https://vh-prod-math-class-main-6f638f-09230ec8.livemy.site", fullCopy: false },
@@ -180,7 +180,7 @@ function runtimeJs({ rootId, games, hub }) {
   var G = ${jsonForScript(games)};
   var M = ${jsonForScript(mirrorsForScript())};
   var HUB = ${hub ? "true" : "false"};
-  var IMG_MS = 2400, PAGE_MS = 2400, LOAD_MS = 25000;
+  var IMG_MS = 2400, PAGE_MS = 2400, LOAD_MS = 35000;
   var F = R.querySelector(".fr"), LT = R.querySelector(".lt"), LS = R.querySelector(".ls");
   var SP = R.querySelector(".sp"), RB = R.querySelector(".rb"), RL = R.querySelector(".rl");
   var TT = R.querySelector(".tt"), BK = R.querySelector(".bk"), GR = R.querySelector(".gr");
@@ -218,20 +218,20 @@ function runtimeJs({ rootId, games, hub }) {
       });
     });
   }
-  function verify(i, game) {
+  function verify(i, game, coversOnly) {
     if (S.blocked[i]) return Promise.resolve(false);
     return probeImage(origin(i) + game.c + "?p=" + STAMP + i, IMG_MS).then(function (ok) {
-      if (!ok) return false;
-      if (M[i][1]) return true;
+      if (!ok || coversOnly || M[i][1]) return !!ok;
       return probePage(origin(i) + game.p + (game.p.indexOf("?") < 0 ? "?" : "&") + "p=" + STAMP + i, PAGE_MS);
     });
   }
   // Test every mirror at once; the earliest mirror in priority order that
   // answers wins, so a blocked first mirror does not hold up the others.
-  function pick(game, exclude) {
+  // coversOnly skips the game-page check for mirrors used only for cover art.
+  function pick(game, coversOnly) {
     var ids = [];
     for (var i = 0; i < M.length; i++) {
-      if (!S.blocked[i] && !(exclude && exclude.indexOf(i) >= 0)) ids.push(i);
+      if (!S.blocked[i]) ids.push(i);
     }
     if (!ids.length) return Promise.resolve(-1);
     return new Promise(function (resolve) {
@@ -246,7 +246,7 @@ function runtimeJs({ rootId, games, hub }) {
         if (settled === ids.length) finish(-1);
       }
       ids.forEach(function (idx) {
-        verify(idx, game).then(function (ok) { ans[idx] = ok; settled += 1; check(); });
+        verify(idx, game, coversOnly).then(function (ok) { ans[idx] = ok; settled += 1; check(); });
       });
     });
   }
@@ -257,8 +257,6 @@ function runtimeJs({ rootId, games, hub }) {
     S.game = gi;
     S.loaded = false;
     S.loading = true;
-    if (TT) TT.textContent = game.n;
-    F.title = game.n;
     loader("Loading " + game.n + "…", "Connected to " + hostName(host));
     clearTimeout(S.timer);
     S.timer = setTimeout(function () {
@@ -339,9 +337,10 @@ function runtimeJs({ rootId, games, hub }) {
         cards.push(card);
       })(i);
     }
-    // Pick a working mirror for the cover art. The game's own mirror is checked
-    // again when a card is opened.
-    pick(G[0]).then(function (host) {
+    // Pick a working mirror for the cover art. Some mirrors only host the front
+    // end and covers, so this probe skips the game-page check; the chosen game's
+    // own mirror is checked again when a card is opened.
+    pick(G[0], true).then(function (host) {
       if (host < 0) return;
       for (var k = 0; k < cards.length; k++) {
         (function (card) {
@@ -426,7 +425,7 @@ ${mirrorList}
   \`/games/*\` is skipped instead of showing a 404 page.
 - All mirrors are tested at the same time. The first one in the list that
   answers wins, so a blocked \`poly2.benlaunches.icu\` does not add a long wait.
-- If the game page does not finish loading in 25 seconds, the block marks that
+- If the game page does not finish loading in 35 seconds, the block marks that
   mirror and tries the next one.
 - The **↻** button clears the failed-mirror list and loads the game again,
   testing the mirrors from the top of the list. The **Try again** button does
