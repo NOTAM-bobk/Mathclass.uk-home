@@ -27,20 +27,20 @@ test("chat cooldown is stored and survives a reload", () => {
 
   const limited = checkChatRateLimit(10_500);
   assert.equal(limited.allowed, false);
-  if (!limited.allowed) assert.match(limited.message, /try again in 4s/i);
+  if (!limited.allowed) assert.match(limited.message, /try again in 5s/i);
 
-  assert.deepEqual(checkChatRateLimit(14_000), { allowed: true });
+  assert.deepEqual(checkChatRateLimit(15_000), { allowed: true });
   assert.deepEqual(JSON.parse(localStorage.getItem("math_class_chat_send_times") || "[]"), [10_000]);
 });
 
-test("chat allows six sends in a minute, then asks the sender to wait", () => {
+test("chat allows five sends in a minute, then asks the sender to wait", () => {
   localStorage.clear();
 
-  for (let index = 0; index < 6; index += 1) {
-    recordChatSend(4_100 * index);
+  for (let index = 0; index < 5; index += 1) {
+    recordChatSend(5_100 * index);
   }
 
-  const limited = checkChatRateLimit(24_600);
+  const limited = checkChatRateLimit(25_500);
   assert.equal(limited.allowed, false);
   if (!limited.allowed) {
     assert.ok(limited.retryInMs > 0);

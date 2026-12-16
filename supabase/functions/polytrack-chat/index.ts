@@ -186,7 +186,7 @@ async function claimName(name: string, owner: string): Promise<"owned" | "taken"
 
 async function claimUsername(request: Request): Promise<Response> {
   const ipHash = await sha256Hex(clientIp(request));
-  const limit = await rateLimit(`chat_name:${ipHash}`, 20, 600);
+  const limit = await rateLimit(`chat_name:${ipHash}`, 12, 600);
   if (!limit.allowed) {
     return fail("Too many name changes. Try again in a few minutes.", 429, { resetIn: limit.resetIn });
   }
@@ -320,9 +320,13 @@ async function loadStoredChatImage(path: string): Promise<ModerationImage | null
 
 async function postMessage(request: Request): Promise<Response> {
   const ipHash = await sha256Hex(clientIp(request));
-  const limit = await rateLimit(`message:${ipHash}`, 30, 60);
+  const limit = await rateLimit(`message:${ipHash}`, 20, 60);
   if (!limit.allowed) {
-    return fail("Slow down a little. Try sending again in a moment.", 429, { resetIn: limit.resetIn });
+    return fail(
+      `Slow down a little. Try sending again in ${Math.max(1, Math.ceil(limit.resetIn))}s.`,
+      429,
+      { resetIn: limit.resetIn }
+    );
   }
 
   const body = await readJson(request);
@@ -389,7 +393,7 @@ async function postMessage(request: Request): Promise<Response> {
 
 async function uploadImage(request: Request): Promise<Response> {
   const ipHash = await sha256Hex(clientIp(request));
-  const limit = await rateLimit(`chat_image:${ipHash}`, 8, 600);
+  const limit = await rateLimit(`chat_image:${ipHash}`, 6, 600);
   if (!limit.allowed) {
     return fail(
       `Too many photos. Try again in ${Math.ceil(limit.resetIn / 60)} minute(s).`,

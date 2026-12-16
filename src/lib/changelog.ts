@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.33";
+export const SITE_VERSION = "1.9.34";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.34",
+    date: "December 2026",
+    title: "A first-open chat disclaimer, a good-behavior checkbox, and tighter rate limits",
+    changes: [
+      "The first time you open the chat in a browser, a disclaimer explains that reports of bad behavior mean chat has to be moderated.",
+      "You must tick \"I will be a good boy\" before the chat opens; the answer is remembered in this browser.",
+      "The chat is rate limited to 5 messages a minute with a 5-second gap, and the server allows 20 messages a minute and 6 photos every 10 minutes.",
+    ],
+  },
   {
     version: "1.9.33",
     date: "December 2026",

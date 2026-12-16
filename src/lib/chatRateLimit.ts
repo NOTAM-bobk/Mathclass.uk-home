@@ -4,9 +4,9 @@
 // No `polytrack_` prefix: this is an ephemeral limit, not a setting that the
 // cookie mirror should restore after localStorage is cleared.
 const STORAGE_KEY = "math_class_chat_send_times";
-const SEND_COOLDOWN_MS = 4_000;
+const SEND_COOLDOWN_MS = 5_000;
 const WINDOW_MS = 60_000;
-const WINDOW_MAX = 6;
+const WINDOW_MAX = 5;
 
 export type ChatRateLimit =
   | { allowed: true }

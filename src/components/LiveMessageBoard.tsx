@@ -1,6 +1,6 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Send, Radio, RefreshCw, AlertTriangle, ArrowDown, Sparkles, X, ImagePlus, Loader2, Smile, Bug } from "lucide-react";
+import { Send, Radio, RefreshCw, AlertTriangle, ArrowDown, Sparkles, X, ImagePlus, Loader2, Smile, Bug, Check } from "lucide-react";
 import {
   ChatSendError,
   HubMessage,
@@ -22,6 +22,12 @@ import { formatChatText } from "@/lib/chatFormat";
 import { censorChatText, useChatBlockedWords } from "@/lib/chatBlockedWords";
 import { useOnlineCount } from "@/lib/presence";
 import { checkChatRateLimit, recordChatSend } from "@/lib/chatRateLimit";
+import {
+  CHAT_DISCLAIMER_TEXT,
+  CHAT_PROMISE_TEXT,
+  acceptChatDisclaimer,
+  isChatDisclaimerAccepted,
+} from "@/lib/chatDisclaimer";
 import { useOnScreen } from "@/lib/useOnScreen";
 import { chatTimeLabel } from "@/lib/chatTime";
 import { BUG_REPORT_FORM_URL } from "@/lib/siteMeta";
@@ -241,9 +247,14 @@ export function LiveMessageBoard({
   // poll: behind the mobile Games tab it is display:none and off screen, and a
   // hidden chat must not spend requests.
   const panelRef = React.useRef<HTMLDivElement>(null);
+  // The disclaimer gate is remembered per browser, so it is only shown on the
+  // first open. Messages and presence do not start until it is accepted.
+  const [disclaimerAccepted, setDisclaimerAccepted] = React.useState(isChatDisclaimerAccepted);
+  const [promiseChecked, setPromiseChecked] = React.useState(false);
   const panelOnScreen = useOnScreen(panelRef);
+  const chatActive = panelOnScreen && disclaimerAccepted;
   // How many people are on the site right now, straight from the hub.
-  const onlineCount = useOnlineCount(panelOnScreen);
+  const onlineCount = useOnlineCount(chatActive);
   const [nickname, setNickname] = React.useState(() => localStorage.getItem("polytrack_nickname") || `Racer_${Math.floor(100 + Math.random() * 900)}`);
   // What's typed in the name box. It only becomes the chat name once the hub
   // confirms nobody else has it; a taken name snaps back to the current one.
@@ -466,16 +477,16 @@ export function LiveMessageBoard({
   // opened.
   const firstLoadDoneRef = React.useRef(false);
   React.useEffect(() => {
-    if (!panelOnScreen || firstLoadDoneRef.current) return;
+    if (!chatActive || firstLoadDoneRef.current) return;
     firstLoadDoneRef.current = true;
     void refreshMessagesRef.current("full");
-  }, [panelOnScreen]);
+  }, [chatActive]);
 
   // Only read while the panel is on screen. The mount above already loaded the
   // log, so a reveal only catches up once that copy is stale, then settles into
   // the poll.
   React.useEffect(() => {
-    if (!panelOnScreen) return;
+    if (!chatActive) return;
     // The first paint above already covers a panel that has never been read.
     if (lastLoadedAtRef.current !== 0 && Date.now() - lastLoadedAtRef.current > 15_000) {
       void refreshMessagesRef.current("poll");
@@ -486,16 +497,16 @@ export function LiveMessageBoard({
       void refreshMessagesRef.current("poll");
     }, POLL_MS);
     return () => window.clearInterval(interval);
-  }, [panelOnScreen]);
+  }, [chatActive]);
 
   // The first paint jumps to the newest message; everything after that glides
   // down, so a poll never snaps the log out from under the reader.
   const autoScrolledRef = React.useRef(false);
   React.useEffect(() => {
-    if (isScrolledUp || messages.length === 0) return;
+    if (!disclaimerAccepted || isScrolledUp || messages.length === 0) return;
     scrollToBottom(autoScrolledRef.current);
     autoScrolledRef.current = true;
-  }, [messages.length, isScrolledUp, scrollToBottom]);
+  }, [messages.length, isScrolledUp, scrollToBottom, disclaimerAccepted]);
 
   // A reload always lands on the newest message. Browsers restore the scroll
   // position of scrollable panels, and the phone's chat tab starts hidden with
@@ -528,7 +539,7 @@ export function LiveMessageBoard({
       window.setTimeout(pinToLatestOnLoad, delay)
     );
     return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [pinToLatestOnLoad, messages.length]);
+  }, [pinToLatestOnLoad, messages.length, disclaimerAccepted]);
 
   React.useEffect(() => {
     const container = scrollContainerRef.current;
@@ -536,7 +547,7 @@ export function LiveMessageBoard({
     const observer = new ResizeObserver(() => pinToLatestOnLoad());
     observer.observe(container);
     return () => observer.disconnect();
-  }, [pinToLatestOnLoad]);
+  }, [pinToLatestOnLoad, disclaimerAccepted]);
 
   React.useEffect(() => {
     window.PolyTrackChat = {
@@ -609,8 +620,16 @@ export function LiveMessageBoard({
     });
   }, []);
 
+  const handleAcceptDisclaimer = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!promiseChecked) return;
+    acceptChatDisclaimer();
+    setDisclaimerAccepted(true);
+  };
+
   const handleSendMessage = async (event?: React.FormEvent) => {
     event?.preventDefault();
+    if (!disclaimerAccepted) return;
     const cleanText = inputText.trim();
     const photo = pendingImage;
     if ((!cleanText && !photo) || sending) return;
@@ -734,6 +753,8 @@ export function LiveMessageBoard({
           <h2 className={`font-semibold text-zinc-200 ${onClose ? "text-sm" : "text-xs"}`}>{title}</h2>
         </div>
         <div className="flex items-center gap-1.5">
+          {disclaimerAccepted && (
+            <>
           {/* One merged label, and nothing at all until the first heartbeat answers. */}
           {onlineCount !== null && (
             <span
@@ -766,6 +787,8 @@ export function LiveMessageBoard({
               <span className="text-[11px] font-medium text-zinc-400">Offline</span>
             </span>
           )}
+            </>
+          )}
           {onClose && (
             <button
               type="button"
@@ -781,6 +804,59 @@ export function LiveMessageBoard({
         </div>
       </div>
 
+      {!disclaimerAccepted ? (
+        <form
+          onSubmit={handleAcceptDisclaimer}
+          aria-labelledby="chat-disclaimer-title"
+          className="flex flex-1 min-h-0 flex-col justify-center gap-4 overflow-y-auto p-5"
+        >
+          <div className="mx-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-amber-400/20 bg-amber-400/10 text-amber-300">
+            <AlertTriangle aria-hidden="true" className="h-5 w-5" />
+          </div>
+          <div className="text-center">
+            <h3 id="chat-disclaimer-title" className="text-sm font-semibold text-zinc-100">
+              Before you join the chat
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-zinc-400">{CHAT_DISCLAIMER_TEXT}</p>
+          </div>
+          <div className="rounded-xl border border-amber-400/15 bg-amber-400/[0.06] px-3 py-2.5 text-[11px] leading-relaxed text-amber-200/90">
+            Bad messages are not sent. Chat is also rate limited, so take your time between messages.
+          </div>
+          <label
+            htmlFor="chat-disclaimer-check"
+            className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/[0.07] bg-white/[0.03] p-3 transition-colors hover:border-white/[0.14]"
+          >
+            <input
+              id="chat-disclaimer-check"
+              name="good-boy"
+              type="checkbox"
+              checked={promiseChecked}
+              onChange={(event) => setPromiseChecked(event.target.checked)}
+              className="peer sr-only"
+            />
+            <span
+              aria-hidden="true"
+              className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border border-white/20 bg-white/[0.04] text-zinc-950 transition-colors peer-checked:border-amber-400 peer-checked:bg-amber-400 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-amber-300"
+            >
+              {promiseChecked && <Check className="h-3 w-3" strokeWidth={3} />}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-xs font-semibold text-zinc-100">{CHAT_PROMISE_TEXT}</span>
+              <span className="mt-0.5 block text-[11px] leading-snug text-zinc-500">
+                I understand that bad messages are blocked and spam is limited.
+              </span>
+            </span>
+          </label>
+          <button
+            type="submit"
+            disabled={!promiseChecked}
+            className="w-full shrink-0 cursor-pointer rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-zinc-950 shadow-sm transition-[background-color,transform] duration-150 ease-out hover:bg-zinc-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-30"
+          >
+            Agree and open chat
+          </button>
+        </form>
+      ) : (
+        <>
       {/* Smooth Scrollable Messages Container */}
       <div
         className="flex-1 min-h-0 relative flex flex-col"
@@ -1153,6 +1229,8 @@ export function LiveMessageBoard({
         </button>
       </form>
       </div>
+        </>
+      )}
     </div>
   );
 }
