@@ -18,7 +18,6 @@ import { formatPlays, totalPlays } from "@/lib/playCounts";
 import { loadGameCardLayout, onGameCardLayoutChange, type GameCardLayout } from "@/lib/gameCardLayout";
 import { loadGameOfTheDayId, onGameOfTheDayChange } from "@/lib/gameOfTheDay";
 import { GameCoverArt } from "./GameCoverArt";
-import { HeroBannerBackdrop, HeroScene } from "./HeroBannerArt";
 import { SponsoredLink } from "./SponsoredLink";
 import { NativeAdCard } from "./NativeAdCard";
 import { SiteFooter } from "./SiteFooter";
@@ -1617,6 +1616,10 @@ const RAIL_COVER_SIZES =
   "(min-width: 1280px) 13.5rem, (min-width: 1024px) 13rem, (min-width: 640px) 11.5rem, 8.5rem";
 const MOSAIC_COVER_SIZES = "(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw";
 const CLASSIC_COVER_SIZES = "(min-width: 1536px) 33vw, (min-width: 640px) 50vw, 100vw";
+// The hero backdrop covers the whole banner, so it asks for a larger file than
+// the small frame beside the title.
+const HERO_BACKDROP_SIZES = "(min-width: 1024px) 64rem, 100vw";
+
 const GameCard = React.memo(function GameCard({
   game,
   isPopular,
@@ -2938,7 +2941,6 @@ export function GameCatalog({
                     const active = index === heroIndex % heroGames.length;
                     const heroCategory = gameCategory(game);
                     const HeroCategoryIcon = CATEGORY_ICONS[heroCategory] ?? Gamepad2;
-                    const heroAccent = gameAccent(game);
                     return (
                       <a
                         key={game.id}
@@ -2954,33 +2956,37 @@ export function GameCatalog({
                         }}
                         aria-hidden={!active}
                         tabIndex={active ? undefined : -1}
-                        className={`hero-banner-slide group relative col-start-1 row-start-1 min-w-0 overflow-hidden transition-opacity duration-200 ease-out ${
-                          active ? "is-active z-10 opacity-100" : "pointer-events-none z-0 opacity-0"
+                        className={`group relative col-start-1 row-start-1 min-w-0 overflow-hidden transition-opacity duration-200 ease-out ${
+                          active ? "z-10 opacity-100" : "pointer-events-none z-0 opacity-0"
                         }`}
                       >
-                        {/* The living midnight-arcade art fills the card, and
-                            the sharp scene frame beside the title stays in front
-                            of everything. */}
+                        {/* The cover also fills the card as a dim backdrop, so the
+                            banner reads like a game shelf instead of a text box.
+                            The sharp frame beside the title stays on top. */}
                         <div
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-0 overflow-hidden"
                         >
-                          <HeroBannerBackdrop accent={heroAccent} />
-                          {/* Phones keep the title full width, so a smaller copy
-                              of the loop plays in the lower-right corner. */}
-                          <div className="hero-banner-ambient">
-                            <HeroScene accent={heroAccent} ambient />
+                          <div className="absolute inset-0 opacity-60 sm:scale-110 sm:blur-xl">
+                            <GameCoverArt
+                              game={game}
+                              accent={gameAccent(game)}
+                              eager={index === 0}
+                              sizes={HERO_BACKDROP_SIZES}
+                            />
                           </div>
+                          <div className="absolute inset-0 bg-[#0d0d0f]/30" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#131315] via-[#151517]/85 to-[#151517]/45 sm:bg-gradient-to-r sm:from-[#151517] sm:via-[#151517]/85 sm:to-[#151517]/20" />
                         </div>
-                        <div className="relative flex h-full flex-col sm:flex-row">
+                        <div className="relative flex h-full">
                           <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 p-4 sm:p-5">
                             <h2
                               id={active ? "top-game-heading" : undefined}
-                              className="line-clamp-2 text-[22px] font-semibold leading-[1.15] text-white [text-shadow:0_1px_10px_rgba(8,6,19,0.55)] sm:text-[28px] lg:text-[30px]"
+                              className="line-clamp-2 text-[22px] font-semibold leading-[1.15] text-white sm:text-[28px] lg:text-[30px]"
                             >
                               {game.name}
                             </h2>
-                            <p className="line-clamp-2 max-w-[46ch] text-[13px] leading-relaxed text-zinc-300 [text-shadow:0_1px_8px_rgba(8,6,19,0.65)]">
+                            <p className="line-clamp-2 max-w-[46ch] text-[13px] leading-relaxed text-zinc-300">
                               {game.description}
                             </p>
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-0.5">
@@ -3001,16 +3007,16 @@ export function GameCatalog({
                             </div>
                           </div>
 
-                          {/* Wider screens get the living scene in the frame
-                              beside the title. Phones use the corner copy above. */}
+                          {/* Phones let the backdrop carry the art, so the title
+                              gets the full width. Wider screens keep the frame. */}
                           <div className="hidden w-[34%] max-w-[19rem] shrink-0 items-center p-3 pl-0 sm:flex sm:w-[38%]">
-                            <div
-                              className="hero-banner-frame relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/[0.14] bg-[#100a2a]"
-                              style={{
-                                boxShadow: `0 22px 56px -22px ${heroAccent}, inset 0 1px 0 rgba(255, 255, 255, 0.12)`,
-                              }}
-                            >
-                              <HeroScene accent={heroAccent} />
+                            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-black/30">
+                              <GameCoverArt
+                                game={game}
+                                accent={gameAccent(game)}
+                                eager={index === 0}
+                                sizes="(min-width: 1024px) 20rem, 34vw"
+                              />
                             </div>
                           </div>
                         </div>

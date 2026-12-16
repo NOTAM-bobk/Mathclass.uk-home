@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.26";
+export const SITE_VERSION = "1.9.25";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,16 +11,6 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
-  {
-    version: "1.9.26",
-    date: "December 2026",
-    title: "An animated midnight arcade banner leads the home page",
-    changes: [
-      "The top game banner now has its own animated art: a pixel runner hops crates and collects coins under a ringed moon, with a scrolling city, twinkling stars, glowing orbit rings and drifting sparks behind it.",
-      "The banner colours follow the featured game, and the scene pauses on slides that are off screen and turns still for visitors who ask for reduced motion.",
-      "Phones keep the title full width and get a smaller copy of the animated scene in the lower-right corner of the banner.",
-    ],
-  },
   {
     version: "1.9.25",
     date: "December 2026",
