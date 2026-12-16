@@ -115,6 +115,7 @@ test("an unavailable moderator is reported without the naughty wording", async (
       () => sendMessage("Racer_130", "hello"),
       (error) => {
         assert.ok(error instanceof ChatSendError);
+        assert.equal(error.message, "Unable to send messages.");
         assert.equal(error.code, "moderation_unavailable");
         assert.equal(error.status, 503);
         assert.equal(error.moderated, false);

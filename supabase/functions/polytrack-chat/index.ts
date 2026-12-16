@@ -363,7 +363,7 @@ async function postMessage(request: Request): Promise<Response> {
         failure: verdict.failure,
       })
     );
-    return fail("The chat can't check messages right now. Please try again in a moment.", 503, {
+    return fail("Unable to send messages.", 503, {
       code: "moderation_unavailable",
     });
   }

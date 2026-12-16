@@ -330,11 +330,16 @@ export async function sendMessage(author: string, text: string, image?: string):
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.message) {
-    throw new ChatSendError(data.error || "Message could not be sent", {
-      code: typeof data.code === "string" ? data.code : "",
-      status: response.status,
-      moderated: data.moderated === true || data.code === "message_blocked",
-    });
+    const code = typeof data.code === "string" ? data.code : "";
+    const moderationUnavailable = response.status === 503 || code === "moderation_unavailable";
+    throw new ChatSendError(
+      moderationUnavailable ? "Unable to send messages." : data.error || "Message could not be sent",
+      {
+        code,
+        status: response.status,
+        moderated: data.moderated === true || data.code === "message_blocked",
+      }
+    );
   }
   // The log just grew, so the next read must not reuse the older copy.
   invalidateMessages();
