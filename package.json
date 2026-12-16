@@ -9,6 +9,7 @@
     "build:covers": "node scripts/build-game-covers.mjs",
     "build:cover-art": "node scripts/fetch-cover-art.mjs",
     "build:cover-meta": "node scripts/build-cover-derivatives.mjs",
+    "build:embeds": "node scripts/build-google-sites-embeds.mjs",
     "build:packs": "node scripts/export-offline-packs.mjs",
     "test": "node scripts/run-tests.mjs"
   },

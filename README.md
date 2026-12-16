@@ -59,6 +59,10 @@ Math Class brings hundreds of browser games and PolyTrack builds together in one
 | [basket-random-1df0d.containers.snapdeploy.app](https://basket-random-1df0d.containers.snapdeploy.app) | May take a minute to start |
 | [vh-prod-math-class-main-6f638f-09230ec8.livemy.site](https://vh-prod-math-class-main-6f638f-09230ec8.livemy.site) | May lag behind updates |
 
+## Google Sites backup embeds
+
+Ready-to-paste embed codes for the ten most-played games and one hub block that lists all ten are in [embeds/google-sites/README.md](embeds/google-sites/README.md). Each block is self-contained and tries the mirrors in order on its own, so it keeps working when `poly2.benlaunches.icu` or another host is blocked. The game list, mirror order and generated files live in `scripts/build-google-sites-embeds.mjs`; run `npm run build:embeds` after changing them.
+
 ## Quick start
 
 **Requirements:** Node.js 18+ and npm.
