@@ -19,6 +19,7 @@ import {
   resolveModerationKey,
   type ModerationImage,
 } from "./moderation.ts";
+import { serverBlockedWordReason } from "./blockedWords.ts";
 
 const FUNCTION_SLUG = "polytrack-chat";
 const MESSAGE_MAX_LENGTH = 280;
@@ -361,6 +362,34 @@ async function postMessage(request: Request): Promise<Response> {
   const author = clean(body?.author, 32, "Guest");
   const image = await resolveChatImage(body?.image);
   if (!text && !image) return fail("Write a message or add a photo first.", 422);
+
+  // The blocked word list is enforced here too, so a caller cannot skip the
+  // browser check and store a listed word.
+  const wordCheck = await serverBlockedWordReason({ text, author });
+  if (wordCheck === "unavailable") {
+    console.error(
+      JSON.stringify({
+        level: "error",
+        service: FUNCTION_SLUG,
+        moderation: "unavailable",
+        failure: "blocked_list_unavailable",
+      })
+    );
+    return fail("Unable to send messages.", 503, {
+      code: "moderation_unavailable",
+    });
+  }
+  if (wordCheck === "blocked") {
+    console.warn(
+      JSON.stringify({
+        level: "warn",
+        service: FUNCTION_SLUG,
+        moderation: "blocked",
+        reason: "blocked_word",
+      })
+    );
+    return fail(NAUGHTY_MESSAGE, 422, { code: "message_blocked", moderated: true });
+  }
 
   const attachment = image ? await loadStoredChatImage(image) : null;
   const verdict = await moderateMessage({

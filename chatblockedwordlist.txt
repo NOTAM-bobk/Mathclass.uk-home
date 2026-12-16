@@ -10,7 +10,8 @@
 # longer word that happens to contain one is left alone.
 #
 # Edit this file on GitHub and the chat picks up the new list on the next page
-# load after the site redeploys.
+# load after the site redeploys. The chat server also loads this file and rejects
+# messages with a listed word before anything is saved.
 
 nigger
 niggers
