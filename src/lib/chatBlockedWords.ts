@@ -54,17 +54,16 @@ export function buildBlockedWordPattern(words: string[]): RegExp | null {
   return new RegExp(`(?<![\\p{L}\\p{N}])(?:${parts.join("|")})(?![\\p{L}])`, "giu");
 }
 
-/** Keeps the first and last character and stars out everything in between. */
-export function maskWord(word: string): string {
-  const chars = [...word];
-  if (chars.length <= 2) return word;
-  return chars[0] + "*".repeat(chars.length - 2) + chars[chars.length - 1];
+/** True when the text contains a word from the blocked list. */
+export function hasBlockedWord(text: string, pattern: RegExp | null): boolean {
+  if (!text || !pattern) return false;
+  pattern.lastIndex = 0;
+  return pattern.test(text);
 }
 
+/** Deletes the whole text when any blocked word matches; otherwise returns it unchanged. */
 export function censorWithPattern(text: string, pattern: RegExp | null): string {
-  if (!text || !pattern) return text;
-  pattern.lastIndex = 0;
-  return text.replace(pattern, maskWord);
+  return hasBlockedWord(text, pattern) ? "" : text;
 }
 
 let currentPattern: RegExp | null = buildBlockedWordPattern(parseBlockedWordList(bundledList));
@@ -92,7 +91,12 @@ export function loadChatBlockedWords(): void {
     .catch(() => {});
 }
 
-/** Masks every blocked word in a chat message. */
+/** True when the text contains a blocked word from the live list. */
+export function hasBlockedChatWord(text: string): boolean {
+  return hasBlockedWord(text, currentPattern);
+}
+
+/** Deletes the whole text of a chat message if it contains a blocked word. */
 export function censorChatText(text: string): string {
   return censorWithPattern(text, currentPattern);
 }

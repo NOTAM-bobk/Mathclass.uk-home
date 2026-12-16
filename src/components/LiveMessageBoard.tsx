@@ -19,7 +19,7 @@ import { GifImage } from "./GifImage";
 import { EmojiPicker } from "./EmojiPicker";
 import { SponsoredLink } from "./SponsoredLink";
 import { formatChatText } from "@/lib/chatFormat";
-import { censorChatText, useChatBlockedWords } from "@/lib/chatBlockedWords";
+import { censorChatText, hasBlockedChatWord, useChatBlockedWords } from "@/lib/chatBlockedWords";
 import { useOnlineCount } from "@/lib/presence";
 import { checkChatRateLimit, recordChatSend } from "@/lib/chatRateLimit";
 import {
@@ -57,6 +57,8 @@ function toChatMessage(message: HubMessage, from: ChatMessage["from"] = "racer")
 function ChatPhoto({ message }: { message: ChatMessage }) {
   const proxied = proxiedChatImageUrl(message.image) || message.image || "";
   const direct = directChatImageUrl(message.image);
+  const author = censorChatText(message.author) || "Guest";
+  const caption = censorChatText(message.text);
   const [viewerOpen, setViewerOpen] = React.useState(false);
   const closeRef = React.useRef<HTMLButtonElement>(null);
 
@@ -78,15 +80,15 @@ function ChatPhoto({ message }: { message: ChatMessage }) {
         type="button"
         onClick={() => setViewerOpen(true)}
         title="View photo"
-        aria-label={`View the photo from ${message.author}`}
+        aria-label={`View the photo from ${author}`}
         className="block cursor-zoom-in rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
       >
         <GifImage
           src={proxied}
           fallbackSrc={direct}
-          alt={`Photo from ${message.author}`}
+          alt={`Photo from ${author}`}
           loading="lazy"
-          className={`max-h-52 w-auto max-w-full rounded-xl object-cover ${message.text ? "mb-1.5" : ""}`}
+          className={`max-h-52 w-auto max-w-full rounded-xl object-cover ${caption ? "mb-1.5" : ""}`}
         />
       </button>
 
@@ -95,7 +97,7 @@ function ChatPhoto({ message }: { message: ChatMessage }) {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label={`Photo from ${message.author}`}
+            aria-label={`Photo from ${author}`}
             onClick={() => setViewerOpen(false)}
             className="fixed inset-0 z-[130] flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm animate-enter"
           >
@@ -105,7 +107,7 @@ function ChatPhoto({ message }: { message: ChatMessage }) {
             >
               <div className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#1d1d1d]/95 px-3 py-2 text-zinc-200">
                 <span className="min-w-0 truncate text-xs font-semibold">
-                  Photo from {censorChatText(message.author)}
+                  Photo from {author}
                 </span>
                 <button
                   ref={closeRef}
@@ -121,7 +123,7 @@ function ChatPhoto({ message }: { message: ChatMessage }) {
               <GifImage
                 src={proxied}
                 fallbackSrc={direct}
-                alt={`Photo from ${message.author}`}
+                alt={`Photo from ${author}`}
                 className="max-h-[calc(100dvh-8rem)] w-auto max-w-full rounded-xl bg-black object-contain shadow-[0_24px_60px_rgba(0,0,0,0.6)]"
               />
             </div>
@@ -608,6 +610,14 @@ export function LiveMessageBoard({
     const cleanText = inputText.trim();
     const photo = pendingImage;
     if ((!cleanText && !photo) || sending) return;
+    // A blocked word deletes the whole message text: clear the draft and do
+    // not send any part of it.
+    if (cleanText && hasBlockedChatWord(cleanText)) {
+      setInputText("");
+      setError("That word is blocked, so the whole message was deleted.");
+      setErrorRetryable(false);
+      return;
+    }
     const limit = checkChatRateLimit();
     if (!limit.allowed) {
       setError(limit.message);
@@ -895,6 +905,10 @@ export function LiveMessageBoard({
 
           {visibleMessages.map((message) => {
             const isUser = message.from === "user";
+            const author = censorChatText(message.author) || "Guest";
+            const text = censorChatText(message.text);
+            // A deleted caption leaves only its photo; a text-only message is gone.
+            if (!message.image && message.text && !text) return null;
             return (
               <div
                 key={message.id}
@@ -905,7 +919,7 @@ export function LiveMessageBoard({
               >
                 <div className="flex items-center gap-1.5 px-1 mb-1 text-[11px]">
                   <span className="font-semibold text-zinc-300">
-                    {censorChatText(message.author)}
+                    {author}
                   </span>
                   <span className="text-zinc-500 text-[11px]">
                     {chatTimeLabel(message.createdAt) || message.timestamp}
@@ -928,7 +942,7 @@ export function LiveMessageBoard({
                   }
                 >
                   {message.image && <ChatPhoto message={message} />}
-                  {message.text ? formatChatText(message.text) : null}
+                  {text ? formatChatText(message.text) : null}
                 </div>
 
               </div>

@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.38";
+export const SITE_VERSION = "1.9.39";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.39",
+    date: "December 2026",
+    title: "Blocked chat words now delete the whole message text",
+    changes: [
+      "When a chat message contains a word from chatblockedwordlist.txt, the whole message text is deleted instead of keeping the first and last letters.",
+      "The chat does not send a message with a blocked word. The draft is cleared and the chat says the whole message was deleted.",
+      "Saved messages with a blocked word show no text, or only their photo when one was attached.",
+    ],
+  },
   {
     version: "1.9.38",
     date: "December 2026",

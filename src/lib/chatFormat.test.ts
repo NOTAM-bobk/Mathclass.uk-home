@@ -120,6 +120,14 @@ test("relative markdown links resolve against the hub origin", () => {
   assert.equal(link.props?.href, "https://hub.test/settings");
 });
 
+test("a blocked word deletes the whole message text, even inside formatting", () => {
+  assert.equal(formatChatText("hey sawyer what"), null);
+  assert.equal(formatChatText("hey **sawyer** what"), null);
+  assert.equal(formatChatText("`seb`"), null);
+  assert.equal(formatChatText("[label](https://example.com/sawyer)"), null);
+  assert.notEqual(formatChatText("hey racer what"), null);
+});
+
 test.afterEach(() => {
   delete (globalThis as { window?: unknown }).window;
 });
