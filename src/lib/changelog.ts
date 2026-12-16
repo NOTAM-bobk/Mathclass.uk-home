@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.25";
+export const SITE_VERSION = "1.9.26";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.26",
+    date: "December 2026",
+    title: "Google Sites backup embed codes for the top 10 games",
+    changes: [
+      "Added ready-to-paste Google Sites embed codes for the ten most-played games and one hub block that lists all ten.",
+      "Each block switches mirrors on its own when a host is blocked or offline, and checks the game page before using a front-end-only mirror.",
+    ],
+  },
   {
     version: "1.9.25",
     date: "December 2026",
