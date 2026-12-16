@@ -8,6 +8,7 @@ import { HeaderNetworkMenu } from "./components/HeaderNetworkMenu";
 import { MobileNavMenu } from "./components/MobileNavMenu";
 import { LiveMessageBoard } from "./components/LiveMessageBoard";
 import { VisitorCounter } from "./components/VisitorCounter";
+import { CHAT_UI_ENABLED } from "./lib/chatFeature";
 import { ShareButton, SHARE_EVENT } from "./components/ShareButton";
 import { RANDOM_GAME_EVENT } from "./components/RandomGameButton";
 import { CommandPalette, type CommandPaletteItem } from "./components/CommandPalette";
@@ -119,7 +120,7 @@ export function App() {
   // The same form takes a bug report or a game idea.
   const [bugReportMode, setBugReportMode] = React.useState<"bug" | "suggestion">("bug");
   const [changelogOpen, setChangelogOpen] = React.useState(false);
-  const [sideChatEnabled, setSideChatEnabled] = React.useState(() => localStorage.getItem("polytrack_side_chat_enabled") !== "false");
+  const [sideChatEnabled, setSideChatEnabled] = React.useState(() => CHAT_UI_ENABLED && localStorage.getItem("polytrack_side_chat_enabled") !== "false");
   // Settings > Show side navigation hides the left rail when turned off.
   const [sideNavHidden, setSideNavHidden] = React.useState(() => {
     try {
@@ -155,6 +156,15 @@ export function App() {
   const [chatFocusOpen, setChatFocusOpen] = React.useState(false);
   const chatDialogRef = React.useRef<HTMLDivElement>(null);
   const searchRef = React.useRef<HTMLInputElement>(null);
+
+  // Chat stays hidden while CHAT_UI_ENABLED is off, even if an old tab was on it.
+  React.useEffect(() => {
+    if (!CHAT_UI_ENABLED) {
+      setSideChatEnabled(false);
+      setMobilePanel("games");
+      setChatFocusOpen(false);
+    }
+  }, []);
   const searchMenuRef = React.useRef<HTMLDivElement>(null);
 
   // The mobile search button opens the panel; focus lands in the field once it

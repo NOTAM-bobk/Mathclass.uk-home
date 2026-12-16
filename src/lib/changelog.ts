@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.30";
+export const SITE_VERSION = "1.9.31";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.31",
+    date: "December 2026",
+    title: "The chat is hidden from the site",
+    changes: [
+      "The chat panel, visitor counter, Community chat link and mobile Chat tab are hidden.",
+      "The Chat link is gone from the Sites menu and phone menu, and the chat settings cards are hidden.",
+      "The chat backend stays in place, so the chat can come back with one switch.",
+    ],
+  },
   {
     version: "1.9.30",
     date: "December 2026",

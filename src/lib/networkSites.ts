@@ -1,6 +1,7 @@
 // The math class network's other sites. The header shows three menus (Sites,
 // Web proxy & VM, AI) and the phone menu lists the same groups, so both read
 // this one list.
+import { CHAT_UI_ENABLED } from "./chatFeature";
 
 export type NetworkMenuItem = { label: string; href: string; note?: string };
 
@@ -23,7 +24,7 @@ export const NETWORK_GROUPS: NetworkGroup[] = [
     id: "sites",
     label: "Sites",
     shortLabel: "Sites",
-    blurb: "Games, movies and chat on hosts a school filter lets through.",
+    blurb: "Games and movies on hosts a school filter lets through.",
     upcoming: [
       { label: "YT unblocked", note: "Coming soon" },
       { label: "Unblocked music", note: "Coming soon" },
@@ -62,7 +63,7 @@ export type NetworkSite = {
   menu?: NetworkMenuItem[];
 };
 
-export const NETWORK_SITES: NetworkSite[] = [
+const ALL_NETWORK_SITES: NetworkSite[] = [
   {
     id: "games",
     label: "Unblocked games",
@@ -122,3 +123,8 @@ export const NETWORK_SITES: NetworkSite[] = [
     blurb: "The AI assistant, on a host the filter lets through.",
   },
 ];
+
+// The chat link is hidden with the chat panel while CHAT_UI_ENABLED is off.
+export const NETWORK_SITES: NetworkSite[] = CHAT_UI_ENABLED
+  ? ALL_NETWORK_SITES
+  : ALL_NETWORK_SITES.filter((site) => site.id !== "chat");
