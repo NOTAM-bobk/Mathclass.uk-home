@@ -62,7 +62,7 @@ Math Class brings hundreds of browser games and PolyTrack builds together in one
 
 ## Google Sites backup embeds
 
-Ready-to-paste embed codes for the ten most-played games and one hub block that lists all ten are in [embeds/google-sites/README.md](embeds/google-sites/README.md). Each block is self-contained and tries the mirrors in order on its own, so it keeps working when `poly2.benlaunches.icu` or another host is blocked. The game list, mirror order and generated files live in `scripts/build-google-sites-embeds.mjs`; run `npm run build:embeds` after changing them.
+Ready-to-paste embed codes for the ten most-played games, one hub block that lists all ten, and a live chat panel that connects directly to Supabase are in [embeds/google-sites/README.md](embeds/google-sites/README.md). Each game block is self-contained and tries the mirrors in order on its own, so it keeps working when `poly2.benlaunches.icu` or another host is blocked. The game list, mirror order and generated files live in `scripts/build-google-sites-embeds.mjs`, and the chat embed builder lives in `scripts/build-chat-embed.mjs`; run `npm run build:embeds` after changing them.
 
 ## Quick start
 

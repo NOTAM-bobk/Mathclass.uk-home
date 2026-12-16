@@ -16,6 +16,8 @@ const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, "catalog.json"), "utf
 // entry point into the test file.
 const generatorUrl = pathToFileURL(path.join(ROOT, "scripts", "build-google-sites-embeds.mjs")).href;
 const loadGenerator = () => import(generatorUrl);
+const chatBuilderUrl = pathToFileURL(path.join(ROOT, "scripts", "build-chat-embed.mjs")).href;
+const loadChatBuilder = () => import(chatBuilderUrl);
 const coverExists = (cover) => fs.existsSync(path.join(ROOT, cover));
 
 const EXPECTED_MIRRORS = [
@@ -176,11 +178,47 @@ test("game names are escaped in markup and script data", async () => {
   assert.ok(html.includes("&quot;x&quot;"));
 });
 
+test("the chat embed connects straight to Supabase and stays self-contained", async () => {
+  const { MAX_EMBED_CHARS } = await loadGenerator();
+  const { CHAT_SUPABASE_ORIGIN, CHAT_PUBLISHABLE_KEY, parseBlockedWords } = await loadChatBuilder();
+  const html = fs.readFileSync(path.join(EMBED_DIR, "chat.html"), "utf8");
+  const hubApi = fs.readFileSync(path.join(ROOT, "src", "lib", "hubApi.ts"), "utf8");
+
+  assert.ok(html.length <= MAX_EMBED_CHARS, `chat.html is ${html.length} characters`);
+  assert.ok(html.includes('id="mc"'));
+  assert.ok(html.includes(CHAT_SUPABASE_ORIGIN));
+  assert.ok(html.includes(CHAT_PUBLISHABLE_KEY));
+  assert.ok(html.includes("/functions/v1/polytrack-chat"));
+  assert.ok(html.includes("/storage/v1/object/public/chat-photos/"));
+  assert.ok(html.includes("/messages?limit=100"));
+  assert.ok(html.includes("/upload"));
+  assert.ok(html.includes("chatblockedwordlist") === false);
+  const words = parseBlockedWords(fs.readFileSync(path.join(ROOT, "chatblockedwordlist.txt"), "utf8"));
+  assert.ok(words.length > 0, "blocked word list is empty");
+  for (const word of words) assert.ok(html.includes(word), `chat embed is missing blocked word ${word}`);
+  assert.ok(!html.includes("/api/chat"), "chat embed must not use the site proxy");
+  assert.ok(!html.includes("/api/hub"), "chat embed must not use the hub proxy");
+  assert.ok(!html.includes("chat.mathclass.uk"), "chat embed must not depend on the chat subdomain");
+  assert.ok(hubApi.includes(`CHAT_SUPABASE_ORIGIN = "${CHAT_SUPABASE_ORIGIN}"`));
+  assert.ok(hubApi.includes(`CHAT_PUBLISHABLE_KEY = "${CHAT_PUBLISHABLE_KEY}"`));
+
+  const hosts = new Set(
+    [...html.matchAll(/https?:\/\/[a-z0-9.-]+/gi)].map((match) => new URL(match[0]).host)
+  );
+  assert.deepEqual([...hosts], ["efhwczxmqkhceamczhtx.supabase.co"]);
+  assert.ok(!/<script[^>]+\bsrc=/i.test(html), "chat embed has an external script");
+  assert.ok(!/<link\b/i.test(html), "chat embed has a link tag");
+  assert.ok(!/@import\b/i.test(html), "chat embed has a CSS import");
+  assert.ok(!/url\(\s*['\"]?https?:/i.test(html), "chat embed has a remote CSS url");
+});
+
 test("the generated README lists every file and mirror and explains the limits", async () => {
   const { MIRRORS } = await loadGenerator();
   const readme = fs.readFileSync(path.join(EMBED_DIR, "README.md"), "utf8");
   for (const [, , , file] of EXPECTED_GAMES) assert.ok(readme.includes(`[\`${file}\`](${file})`), file);
   assert.ok(readme.includes("[`popular-games.html`](popular-games.html)"));
+  assert.ok(readme.includes("[`chat.html`](chat.html)"));
+  assert.match(readme, /connects straight to Supabase/i);
   for (const mirror of MIRRORS) {
     assert.ok(readme.includes(mirror.origin), mirror.origin);
     if (!mirror.fullCopy) assert.ok(readme.includes(`${mirror.origin}\` (each game page is checked`), mirror.origin);
@@ -197,5 +235,5 @@ test("the --check command passes on the committed output", () => {
     { cwd: ROOT, encoding: "utf8" }
   );
   assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.match(result.stdout, /up to date \(12 files\)/);
+      assert.match(result.stdout, /up to date \(13 files\)/);
 });

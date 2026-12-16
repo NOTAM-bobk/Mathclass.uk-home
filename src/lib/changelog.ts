@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.26";
+export const SITE_VERSION = "1.9.27";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.27",
+    date: "December 2026",
+    title: "Google Sites chat embed that connects directly to Supabase",
+    changes: [
+      "Added a ready-to-paste Google Sites chat embed in embeds/google-sites/chat.html.",
+      "The chat embed reads and sends messages and photos straight to Supabase with the public project key, with no site proxy in between.",
+      "It checks for new messages every 15 seconds and uses the same chat history, photos and blocked word list as the main site chat.",
+    ],
+  },
   {
     version: "1.9.26",
     date: "December 2026",
