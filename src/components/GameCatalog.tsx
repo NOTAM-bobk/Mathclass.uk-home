@@ -21,6 +21,7 @@ import { GameCoverArt } from "./GameCoverArt";
 import { SponsoredLink } from "./SponsoredLink";
 import { NativeAdCard } from "./NativeAdCard";
 import { SiteFooter } from "./SiteFooter";
+import { ScrollRail } from "./ScrollRail";
 import { useAdFreeActive } from "@/lib/adFree";
 import { RANDOM_GAME_EVENT } from "./RandomGameButton";
 import { useDialogFocus } from "@/lib/dialogFocus";
@@ -2907,11 +2908,12 @@ export function GameCatalog({
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div
           ref={catalogScrollRef}
+          id="catalog-scroll"
           onScroll={handleCatalogScroll}
           onWheel={markCatalogScrollTouched}
           onTouchStart={markCatalogScrollTouched}
           onKeyDown={markCatalogScrollTouched}
-          className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4"
+          className="no-scrollbar min-h-0 flex-1 overflow-y-auto py-3 pl-3 pr-7 sm:py-4 sm:pl-4 sm:pr-8"
           style={{
             background: "rgba(0, 0, 0, 0.18)",
             boxShadow: "inset 0 1px 4px rgba(0, 0, 0, 0.3)",
@@ -3147,13 +3149,7 @@ export function GameCatalog({
                 {/* The hand-picked list reads down the page in tight rows, so it
                     scrolls up and down with the catalog instead of sideways. */}
                 <div className="grid grid-cols-2 items-start gap-2 sm:grid-cols-3 xl:grid-cols-4">
-                  {qualityGames.slice(0, NATIVE_AD_AFTER_CARD).map((game) => renderGameCard(game, "rail"))}
-                  {!adFree && (
-                    <NativeAdCard className="self-stretch" />
-                  )}
-                  {qualityGames.slice(NATIVE_AD_AFTER_CARD).map((game) => renderGameCard(game, "rail"))}
-                  {/* A second sponsor card closes the shelf, built like a game card. */}
-                  {!adFree && <NativeAdCard framed className="self-stretch" />}
+                  {qualityGames.map((game) => renderGameCard(game, "rail"))}
                 </div>
               </section>
             )}
@@ -3362,6 +3358,7 @@ export function GameCatalog({
             scrollEdges.bottom ? "opacity-100" : "opacity-0"
           }`}
         />
+        <ScrollRail targetRef={catalogScrollRef} label="Scroll games" controlsId="catalog-scroll" />
       </div>
 
       {/* Minecraft 1.8 asks first how to play. The in-page launcher is the way

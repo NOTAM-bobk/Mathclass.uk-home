@@ -14,6 +14,7 @@ import {
 import { CHAT_IMAGE_ACCEPT, prepareChatImage } from "@/lib/chatImages";
 import { notifyNewChatMessage } from "@/lib/chatNotifications";
 import { GifPicker } from "./GifPicker";
+import { GifImage } from "./GifImage";
 import { EmojiPicker } from "./EmojiPicker";
 import { SponsoredLink } from "./SponsoredLink";
 import { formatChatText } from "@/lib/chatFormat";
@@ -49,7 +50,6 @@ function toChatMessage(message: HubMessage, from: ChatMessage["from"] = "racer")
 function ChatPhoto({ message }: { message: ChatMessage }) {
   const proxied = proxiedChatImageUrl(message.image) || message.image || "";
   const direct = directChatImageUrl(message.image);
-  const [src, setSrc] = React.useState(proxied);
   const [viewerOpen, setViewerOpen] = React.useState(false);
   const closeRef = React.useRef<HTMLButtonElement>(null);
 
@@ -65,10 +65,6 @@ function ChatPhoto({ message }: { message: ChatMessage }) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [viewerOpen]);
 
-  const photoError = () => {
-    if (direct && src !== direct) setSrc(direct);
-  };
-
   return (
     <>
       <button
@@ -78,11 +74,11 @@ function ChatPhoto({ message }: { message: ChatMessage }) {
         aria-label={`View the photo from ${message.author}`}
         className="block cursor-zoom-in rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
       >
-        <img
-          src={src}
+        <GifImage
+          src={proxied}
+          fallbackSrc={direct}
           alt={`Photo from ${message.author}`}
           loading="lazy"
-          onError={photoError}
           className={`max-h-52 w-auto max-w-full rounded-xl object-cover ${message.text ? "mb-1.5" : ""}`}
         />
       </button>
@@ -115,10 +111,10 @@ function ChatPhoto({ message }: { message: ChatMessage }) {
                   <X aria-hidden="true" className="h-4 w-4" />
                 </button>
               </div>
-              <img
-                src={src}
+              <GifImage
+                src={proxied}
+                fallbackSrc={direct}
                 alt={`Photo from ${message.author}`}
-                onError={photoError}
                 className="max-h-[calc(100dvh-8rem)] w-auto max-w-full rounded-xl bg-black object-contain shadow-[0_24px_60px_rgba(0,0,0,0.6)]"
               />
             </div>
@@ -998,8 +994,9 @@ export function LiveMessageBoard({
       {pendingImage && (
         <div className="flex shrink-0 items-center gap-2.5 border-t border-white/[0.04] bg-[#191919] px-3 pt-2">
           <div className="relative">
-            <img
+            <GifImage
               src={pendingImage.url}
+              blob={pendingImage.blob}
               alt="Photo ready to send"
               className="h-12 w-12 rounded-lg object-cover"
             />

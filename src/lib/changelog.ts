@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.24";
+export const SITE_VERSION = "1.9.25";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.25",
+    date: "December 2026",
+    title: "Go Ultra, no sponsor card in popular games, GIFs that always play, and a side scrollbar",
+    changes: [
+      "The Go ad free button in the header and its popup are now called Go Ultra.",
+      "The sponsored card is gone from Some Popular Games, so the shelf is all games.",
+      "Chat GIFs and GIF search results now play on every device, even on phones and tablets that pause animated images, because the site draws the frames itself.",
+      "The game list has a visible side scrollbar with arrow buttons and a draggable thumb, so it can still be scrolled when the normal scroll does not work.",
+    ],
+  },
   {
     version: "1.9.24",
     date: "December 2026",
