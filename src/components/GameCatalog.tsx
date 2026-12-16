@@ -21,7 +21,6 @@ import { GameCoverArt } from "./GameCoverArt";
 import { SponsoredLink } from "./SponsoredLink";
 import { NativeAdCard } from "./NativeAdCard";
 import { SiteFooter } from "./SiteFooter";
-import { ScrollRail } from "./ScrollRail";
 import { useAdFreeActive } from "@/lib/adFree";
 import { RANDOM_GAME_EVENT } from "./RandomGameButton";
 import { useDialogFocus } from "@/lib/dialogFocus";
@@ -2908,12 +2907,11 @@ export function GameCatalog({
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div
           ref={catalogScrollRef}
-          id="catalog-scroll"
           onScroll={handleCatalogScroll}
           onWheel={markCatalogScrollTouched}
           onTouchStart={markCatalogScrollTouched}
           onKeyDown={markCatalogScrollTouched}
-          className="no-scrollbar min-h-0 flex-1 overflow-y-auto py-3 pl-3 pr-7 sm:py-4 sm:pl-4 sm:pr-8"
+          className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4"
           style={{
             background: "rgba(0, 0, 0, 0.18)",
             boxShadow: "inset 0 1px 4px rgba(0, 0, 0, 0.3)",
@@ -3358,7 +3356,6 @@ export function GameCatalog({
             scrollEdges.bottom ? "opacity-100" : "opacity-0"
           }`}
         />
-        <ScrollRail targetRef={catalogScrollRef} label="Scroll games" controlsId="catalog-scroll" />
       </div>
 
       {/* Minecraft 1.8 asks first how to play. The in-page launcher is the way

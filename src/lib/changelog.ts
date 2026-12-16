@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.27";
+export const SITE_VERSION = "1.9.28";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.28",
+    date: "December 2026",
+    title: "Football Bros loads from the site again, the copyright notice moves to the footer, and the side scrollbar is gone",
+    changes: [
+      "Football Bros now loads its engine, art and sound from the site instead of a blocked CDN, so the loading icons show and the game starts.",
+      "The all games licensed and copyrighted notice with the DMCA takedown link now sits in the footer at the bottom of the game list.",
+      "The visible side scrollbar with arrows on the game list is removed.",
+    ],
+  },
   {
     version: "1.9.27",
     date: "December 2026",

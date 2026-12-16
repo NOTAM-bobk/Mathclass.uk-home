@@ -2,6 +2,7 @@ import * as React from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Github, Globe, Instagram, type LucideIcon } from "lucide-react";
 import { useOnScreen } from "@/lib/useOnScreen";
+import { BUG_REPORT_FORM_URL } from "@/lib/siteMeta";
 
 // Mrs Saint Delafield is a fine-tip signature face under the SIL Open Font
 // License (fonts/MrsSaintDelafield-OFL.txt). It lives in /fonts so school
@@ -430,6 +431,19 @@ export function SiteFooter() {
             </div>
           </div>
         </div>
+
+        {/* Copyright notice and the DMCA link to the site's form. */}
+        <p className="relative border-t border-white/[0.06] px-4 py-3 text-center text-[11px] leading-5 text-zinc-500 sm:px-6">
+          All games licensed and copyrighted.{" "}
+          <a
+            href={BUG_REPORT_FORM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-zinc-300 underline decoration-white/25 underline-offset-2 transition-colors hover:text-white hover:decoration-white/60"
+          >
+            DMCA takedown request
+          </a>
+        </p>
       </div>
     </footer>
   );
