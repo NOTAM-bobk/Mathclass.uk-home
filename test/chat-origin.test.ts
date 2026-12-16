@@ -30,13 +30,19 @@ test("the chat backend accepts only the poly2 origin or referer", () => {
 
 test("the Worker chat proxy rejects other hosts and origins before calling upstream", async () => {
   const originalFetch = globalThis.fetch;
-  const calls: { url: string; origin: string | null; referer: string | null }[] = [];
+  const calls: {
+    url: string;
+    origin: string | null;
+    referer: string | null;
+    geminiKey: string | null;
+  }[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const request = input instanceof Request ? input : new Request(input);
     calls.push({
       url: request.url,
       origin: request.headers.get("origin"),
       referer: request.headers.get("referer"),
+      geminiKey: request.headers.get("x-chat-gemini-key"),
     });
     return new Response(JSON.stringify({ ok: true, messages: [] }), {
       status: 200,
@@ -110,6 +116,62 @@ test("the Worker chat proxy rejects other hosts and origins before calling upstr
       ),
       true
     );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("message posts fail closed without a Cloudflare Gemini key and forward it when present", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls: { url: string; geminiKey: string | null }[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const request = input instanceof Request ? input : new Request(input);
+    calls.push({
+      url: request.url,
+      geminiKey: request.headers.get("x-chat-gemini-key"),
+    });
+    return new Response(JSON.stringify({ ok: true, message: { id: "m1" } }), {
+      status: 201,
+      headers: { "content-type": "application/json" },
+    });
+  }) as typeof fetch;
+
+  const makePost = (headers: Record<string, string> = {}) =>
+    new Request("https://poly2.benlaunches.icu/api/chat/messages", {
+      method: "POST",
+      headers: {
+        Origin: CHAT_ORIGIN,
+        "Content-Type": "application/json",
+        ...headers,
+      },
+      body: JSON.stringify({ author: "Racer", text: "hello", owner: "test-owner-token-1234" }),
+    });
+
+  try {
+    const missingEntry = await worker.fetch(makePost(), {});
+    assert.equal(missingEntry.status, 503);
+    assert.deepEqual(await missingEntry.json(), {
+      ok: false,
+      error: "Unable to send messages.",
+      code: "moderation_unavailable",
+    });
+    assert.equal(calls.length, 0);
+
+    const blankKey = await worker.fetch(makePost(), { GEMINI_API_KEY: "   " });
+    assert.equal(blankKey.status, 503);
+    assert.equal(calls.length, 0);
+
+    const allowed = await worker.fetch(makePost({ "x-chat-gemini-key": "browser-tried" }), {
+      GEMINI_API_KEY: "cf-gemini-test-key",
+    });
+    assert.equal(allowed.status, 201);
+    assert.equal(allowed.headers.get("access-control-allow-origin"), CHAT_ORIGIN);
+    assert.equal(calls.length, 1);
+    assert.equal(
+      calls[0].url,
+      "https://efhwczxmqkhceamczhtx.supabase.co/functions/v1/polytrack-chat/messages"
+    );
+    assert.equal(calls[0].geminiKey, "cf-gemini-test-key");
   } finally {
     globalThis.fetch = originalFetch;
   }

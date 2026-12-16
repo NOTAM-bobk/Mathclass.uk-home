@@ -13,7 +13,12 @@ import {
   CHAT_ORIGIN_ERROR,
   isAllowedChatSource,
 } from "./access.ts";
-import { moderateMessage, NAUGHTY_MESSAGE, type ModerationImage } from "./moderation.ts";
+import {
+  moderateMessage,
+  NAUGHTY_MESSAGE,
+  resolveModerationKey,
+  type ModerationImage,
+} from "./moderation.ts";
 
 const FUNCTION_SLUG = "polytrack-chat";
 const MESSAGE_MAX_LENGTH = 280;
@@ -41,6 +46,13 @@ const JSON_HEADERS: Record<string, string> = {
 
 function env(name: string): string {
   return Deno.env.get(name) ?? "";
+}
+
+// The Cloudflare Worker holds GEMINI_API_KEY in its environment and sends it
+// on message sends only. Direct requests without that key fail closed inside
+// moderateMessage, so no message is stored unless the AI check succeeds.
+function geminiApiKey(request: Request): string {
+  return resolveModerationKey(request.headers.get("x-chat-gemini-key"), env("GEMINI_API_KEY"));
 }
 
 function projectUrl(): string {
@@ -355,7 +367,7 @@ async function postMessage(request: Request): Promise<Response> {
     text,
     author,
     image: attachment,
-    apiKey: env("GEMINI_API_KEY"),
+    apiKey: geminiApiKey(request),
     model: env("GEMINI_MODERATION_MODEL"),
   });
   if (!verdict.allowed) {

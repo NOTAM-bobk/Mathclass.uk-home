@@ -9,6 +9,7 @@ import {
   hardBlockReason,
   moderateMessage,
   parseModerationResponse,
+  resolveModerationKey,
 } from "../supabase/functions/polytrack-chat/moderation.ts";
 
 function geminiJson(allowed, reason = "") {
@@ -217,6 +218,12 @@ test("the hard-block screen leaves ordinary chat for Gemini to judge", () => {
   assert.equal(hardBlockReason("hello chat"), null);
   assert.equal(hardBlockReason("I like playing PolyTrack and eating spices"), null);
   assert.equal(hardBlockReason("that was a classic race"), null);
+});
+
+test("the forwarded Worker key wins and a missing key stays empty", () => {
+  assert.equal(resolveModerationKey(" cf-gemini-key ", "supabase-key"), "cf-gemini-key");
+  assert.equal(resolveModerationKey("", " fallback-key "), "fallback-key");
+  assert.equal(resolveModerationKey(null, undefined), "");
 });
 
 test("the moderation model can be overridden and photo messages include the image", () => {

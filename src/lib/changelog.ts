@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.37";
+export const SITE_VERSION = "1.9.38";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.38",
+    date: "December 2026",
+    title: "Gemini key stays in Cloudflare and messages need a successful AI check",
+    changes: [
+      "The chat Worker now reads the GEMINI_API_KEY Cloudflare environment variable and sends it only on message posts.",
+      "If that key is missing or the AI check cannot succeed, the message is not saved and the chat says \"Unable to send messages.\"",
+    ],
+  },
   {
     version: "1.9.37",
     date: "December 2026",

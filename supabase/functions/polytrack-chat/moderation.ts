@@ -336,6 +336,16 @@ export function geminiModelName(model?: string): string {
   return trimmed || GEMINI_MODEL;
 }
 
+/** Prefers the key forwarded by the Cloudflare Worker, then a local fallback. */
+export function resolveModerationKey(
+  forwardedKey: string | null | undefined,
+  fallbackKey?: string
+): string {
+  const forwarded = typeof forwardedKey === "string" ? forwardedKey.trim() : "";
+  if (forwarded) return forwarded;
+  return typeof fallbackKey === "string" ? fallbackKey.trim() : "";
+}
+
 export function geminiModerationUrl(model?: string): string {
   return `${GEMINI_ENDPOINT_BASE}/${encodeURIComponent(geminiModelName(model))}:generateContent`;
 }

@@ -94,12 +94,16 @@ function forwardedRequest(request, target, extraHeaders = {}, dropHeaders = []) 
   for (const name of dropHeaders) headers.delete(name);
   for (const [key, value] of Object.entries(extraHeaders)) headers.set(key, value);
   const body = request.method === "GET" || request.method === "HEAD" ? undefined : request.body;
-  return new Request(target, {
+  const init = {
     method: request.method,
     headers,
     body,
     redirect: "manual",
-  });
+  };
+  // Node's Request requires duplex when forwarding a streamed body; Workers
+  // and browsers ignore the option.
+  if (body) init.duplex = "half";
+  return new Request(target, init);
 }
 
 async function proxyHub(request, pathname) {
@@ -168,8 +172,8 @@ function withChatCors(response) {
   });
 }
 
-function chatJsonError(error, status) {
-  return new Response(JSON.stringify({ ok: false, error }), {
+function chatJsonError(error, status, extra = {}) {
+  return new Response(JSON.stringify({ ok: false, error, ...extra }), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
@@ -182,7 +186,7 @@ function chatJsonError(error, status) {
 
 // Same-origin front door for the Supabase chat backend. School networks that
 // block supabase.co still reach chat through the site that served the page.
-async function proxyChat(request, pathname) {
+async function proxyChat(request, pathname, env = {}) {
   const image = pathname.match(CHAT_IMAGE_PATH);
   if (image) {
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -208,9 +212,18 @@ async function proxyChat(request, pathname) {
   }
 
   const suffix = pathname.slice("/api/chat".length) || "/";
+  const isMessagePost = request.method === "POST" && (suffix === "/messages" || suffix === "/messages/");
+  const extraHeaders = {};
+  if (isMessagePost) {
+    const geminiKey = String(env?.GEMINI_API_KEY || "").trim();
+    if (!geminiKey) {
+      return chatJsonError("Unable to send messages.", 503, { code: "moderation_unavailable" });
+    }
+    extraHeaders["x-chat-gemini-key"] = geminiKey;
+  }
   const target = `${SUPABASE_CHAT_ORIGIN}${CHAT_FUNCTION_PATH}${suffix}${new URL(request.url).search}`;
   try {
-    return withChatCors(await fetch(forwardedRequest(request, target)));
+    return withChatCors(await fetch(forwardedRequest(request, target, extraHeaders)));
   } catch {
     return chatJsonError("The chat service is unavailable right now.", 502);
   }
@@ -412,7 +425,7 @@ async function handleRequest(request, env) {
     if (pathname === "/api/chat" || pathname.startsWith("/api/chat/")) {
       if (!isAllowedChatRequest(request)) return chatOriginDenied();
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CHAT_CORS_HEADERS });
-      return proxyChat(request, pathname);
+      return proxyChat(request, pathname, env);
     }
     if (pathname.startsWith("/api/hub/")) {
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" } });
