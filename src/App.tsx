@@ -1,13 +1,11 @@
 import { checkForUpdate, applyUpdate } from "./lib/updateChecker";
 import * as React from "react";
-import { createPortal, flushSync } from "react-dom";
+import { flushSync } from "react-dom";
 import { GameCatalog, initialCategory, initialSearchQuery, type CategoryId } from "./components/GameCatalog";
 import { SideNav, SideNavDrawer, canHoverPointer, type SideNavSection } from "./components/SideNav";
 import { AdFreeButton } from "./components/AdFreeButton";
 import { HeaderNetworkMenu } from "./components/HeaderNetworkMenu";
 import { MobileNavMenu } from "./components/MobileNavMenu";
-import { LiveMessageBoard } from "./components/LiveMessageBoard";
-import { VisitorCounter } from "./components/VisitorCounter";
 import { ShareButton, SHARE_EVENT } from "./components/ShareButton";
 import { RANDOM_GAME_EVENT } from "./components/RandomGameButton";
 import { CommandPalette, type CommandPaletteItem } from "./components/CommandPalette";
@@ -33,7 +31,6 @@ import {
   Hourglass,
   Infinity as InfinityIcon,
   Link2,
-  MessageCircle,
   Puzzle,
   Rocket,
   ScrollText,
@@ -54,7 +51,6 @@ import { maybeNotifyNewGames, notifySiteUpdate } from "./lib/gameNotifications";
 import { canInstall, onInstallAvailabilityChange, promptInstall } from "./lib/pwaInstall";
 import { finalizePlaySession, startPlayStatsClock } from "./lib/playStats";
 import { loadCatalog } from "./lib/catalog";
-import { useDialogFocus } from "./lib/dialogFocus";
 
 // The settings and change log dialogs are large and most visits never
 // open them, so each one is a separate chunk loaded on first use.
@@ -106,8 +102,6 @@ function settingsOpenFromUrl() {
 
 
 export function App() {
-  // Presence moved into the chat panel: it beats only while the live online
-  // count is on screen, so visitors who never open chat send no heartbeat.
   const [settingsOpen, setSettingsOpen] = React.useState(settingsOpenFromUrl);
   const [commandPaletteOpen, setCommandPaletteOpen] = React.useState(false);
   const [installAvailable, setInstallAvailable] = React.useState(canInstall);
@@ -119,7 +113,6 @@ export function App() {
   // The same form takes a bug report or a game idea.
   const [bugReportMode, setBugReportMode] = React.useState<"bug" | "suggestion">("bug");
   const [changelogOpen, setChangelogOpen] = React.useState(false);
-  const [sideChatEnabled, setSideChatEnabled] = React.useState(() => localStorage.getItem("polytrack_side_chat_enabled") !== "false");
   // Settings > Show side navigation hides the left rail when turned off.
   const [sideNavHidden, setSideNavHidden] = React.useState(() => {
     try {
@@ -131,7 +124,6 @@ export function App() {
   // A new worker taking over means this tab is still running the previous
   // bundle; offer the reload instead of letting it sit on old features.
   const [updateReady, setUpdateReady] = React.useState(false);
-  const [mobilePanel, setMobilePanel] = React.useState<"games" | "chat">("games");
   const [isUnlocked, setIsUnlocked] = React.useState(false);
   // Search and the active filter live here so the top nav and side nav can
   // drive the catalog without passing refs around.
@@ -150,10 +142,6 @@ export function App() {
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   // Phones show a search button; this panel holds the field until it is opened.
   const [mobileSearchOpen, setMobileSearchOpen] = React.useState(false);
-  // Chat opened from the side navigation takes over the middle of the screen,
-  // instead of living in its usual narrow column.
-  const [chatFocusOpen, setChatFocusOpen] = React.useState(false);
-  const chatDialogRef = React.useRef<HTMLDivElement>(null);
   const searchRef = React.useRef<HTMLInputElement>(null);
   const searchMenuRef = React.useRef<HTMLDivElement>(null);
 
@@ -181,12 +169,6 @@ export function App() {
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [mobileSearchOpen]);
-
-  useDialogFocus({
-    active: chatFocusOpen,
-    onClose: () => setChatFocusOpen(false),
-    panelRef: chatDialogRef,
-  });
 
   // The left rail is a computer affordance: touch screens (a phone or an iPad,
   // whatever their width) get the drawer from the header instead.
@@ -487,8 +469,6 @@ export function App() {
     setSelectedCategory(category);
     setMobileSearchOpen(false);
     setMobileNavOpen(false);
-    setChatFocusOpen(false);
-    setMobilePanel("games");
   }, []);
 
   const commandPaletteCommands = React.useMemo<CommandPaletteItem[]>(() => {
@@ -631,20 +611,6 @@ export function App() {
       },
       {
         items: [
-          ...(sideChatEnabled
-            ? [
-                {
-                  id: "chat",
-                  label: "Community chat",
-                  icon: MessageCircle,
-                  active: chatFocusOpen,
-                  onSelect: () => {
-                    setMobileNavOpen(false);
-                    setChatFocusOpen(true);
-                  },
-                },
-              ]
-            : []),
           {
             id: "report",
             label: "Report a bug",
@@ -657,7 +623,7 @@ export function App() {
         ],
       },
     ];
-  }, [selectedCategory, selectCategory, sideChatEnabled, chatFocusOpen, openBugReport, focusSearch]);
+  }, [selectedCategory, selectCategory, openBugReport]);
 
   // Animate the collapse over the links' real width: transitioning a fixed max-width
   // leaves dead time before the links start to shrink, which reads as a snap.
@@ -707,11 +673,7 @@ export function App() {
 
             {/* The search bar leads the nav, so the field is the first thing on
                 the left. Phones keep the search inside the hamburger menu. */}
-            <div
-              className={`order-2 min-w-0 shrink-0 ${
-                mobilePanel === "chat" ? "hidden md:block" : "hidden sm:block"
-              }`}
-            >
+            <div className="order-2 hidden min-w-0 shrink-0 sm:block">
               <div ref={searchMenuRef} className="relative w-9 sm:w-[11rem] xl:w-[16rem]">
                 {/* Phones get a search button; the field opens in a dropdown
                     under it so the header keeps one compact row. */}
@@ -814,11 +776,7 @@ export function App() {
 
             {/* Centre: the network menu, with the Settings gear at its right
                 edge. A phone shows these links inside the hamburger menu. */}
-            <div
-              className={`order-4 hidden w-full min-w-0 items-center justify-start sm:order-3 sm:flex sm:w-auto sm:flex-1 sm:justify-center ${
-                mobilePanel === "chat" ? "md:flex" : ""
-              }`}
-            >
+            <div className="order-4 hidden w-full min-w-0 items-center justify-start sm:order-3 sm:flex sm:w-auto sm:flex-1 sm:justify-center">
               <div className="topnav-tray-3d flex w-full max-w-full items-center overflow-x-auto rounded-xl p-1.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:w-auto">
                 <HeaderNetworkMenu
                   onOpenSettings={openSettings}
@@ -878,7 +836,7 @@ export function App() {
           <section
             id="games-panel"
             aria-label="Games"
-            className={`${mobilePanel === "games" ? "flex" : "hidden"} md:flex flex-1 flex-col min-h-0 min-w-0`}
+            className="flex flex-1 flex-col min-h-0 min-w-0"
           >
             <div id="games" className="flex-1 flex flex-col min-h-0">
               <GameCatalog
@@ -891,20 +849,6 @@ export function App() {
             </div>
           </section>
 
-          {sideChatEnabled && (
-            <aside
-              id="chat-panel"
-              aria-label="Chat and visitor count"
-              className={`${mobilePanel === "chat" ? "flex" : "hidden"} md:flex w-full md:w-72 lg:w-[22rem] flex-1 md:flex-none flex-col gap-3 shrink-0 min-h-0 md:h-full md:max-h-full`}
-            >
-              <div className="flex-1 min-h-0 flex flex-col">
-                <LiveMessageBoard />
-              </div>
-              <div className="shrink-0">
-                <VisitorCounter />
-              </div>
-            </aside>
-          )}
         </main>
 
         <SideNavDrawer
@@ -928,69 +872,6 @@ export function App() {
           }
         />
 
-        {/* The community chat on its own, centred and much wider than its column. */}
-        {chatFocusOpen && sideChatEnabled &&
-          createPortal(
-            <div className="fixed inset-0 z-[80] flex items-center justify-center p-2 sm:p-6">
-              <div
-                aria-hidden="true"
-                onClick={() => setChatFocusOpen(false)}
-                className="absolute inset-0 bg-black/75 backdrop-blur-sm animate-enter"
-              />
-              <div
-                ref={chatDialogRef}
-                role="dialog"
-                aria-modal="true"
-                aria-label="Community chat"
-                tabIndex={-1}
-                className="relative flex h-[min(46rem,calc(100dvh-1rem))] w-full max-w-5xl flex-col overflow-hidden outline-none animate-enter sm:h-[min(46rem,calc(100dvh-3rem))]"
-              >
-                <LiveMessageBoard
-                  title="Community chat"
-                  onClose={() => setChatFocusOpen(false)}
-                />
-              </div>
-            </div>,
-            document.body
-          )}
-
-        <nav
-          aria-label="Mobile navigation"
-          className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-center bg-gradient-to-t from-zinc-950/95 via-zinc-950/70 to-transparent px-3 pt-3 pb-[calc(0.4rem+env(safe-area-inset-bottom))] md:hidden"
-        >
-          <div className="flex w-full max-w-sm items-center gap-1 rounded-2xl border border-white/[0.06] bg-[#171717]/90 p-1 shadow-[0_8px_28px_rgba(0,0,0,0.38)] backdrop-blur-xl">
-            <button
-              type="button"
-              onClick={() => setMobilePanel("games")}
-              aria-controls="games-panel"
-              aria-pressed={mobilePanel === "games"}
-              className={`flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-                mobilePanel === "games"
-                  ? "bg-white/[0.09] text-zinc-100 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
-                  : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100"
-              }`}
-            >
-              <Gamepad2 aria-hidden="true" className="h-4 w-4" />
-              <span>Games</span>
-            </button>
-            {sideChatEnabled && (
-              <button
-                type="button"
-                onClick={() => setMobilePanel("chat")}
-                aria-controls="chat-panel"
-                aria-pressed={mobilePanel === "chat"}
-                className={`flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-                  mobilePanel === "chat"
-                    ? "bg-white/[0.09] text-zinc-100 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
-                    : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100"
-                }`}
-              >
-                <MessageCircle aria-hidden="true" className="h-4 w-4" />
-                <span>Chat</span>
-              </button>
-            )}
-          </div>
-        </nav>
       </div>
 
       {settingsOpen && (
@@ -1008,21 +889,12 @@ export function App() {
         onConfigChange={handleConfigChange}
         tabCloakSettings={tabCloakSettings}
         onTabCloakChange={handleTabCloakChange}
-        sideChatEnabled={sideChatEnabled}
         sideNavHidden={sideNavHidden}
         onSideNavHiddenChange={(hidden) => {
           try {
             localStorage.setItem("polytrack_side_nav_hidden", hidden ? "true" : "false");
           } catch {}
           setSideNavHidden(hidden);
-        }}
-        onSideChatChange={(enabled) => {
-          localStorage.setItem("polytrack_side_chat_enabled", enabled ? "true" : "false");
-          setSideChatEnabled(enabled);
-          if (!enabled) {
-            setMobilePanel("games");
-            setChatFocusOpen(false);
-          }
         }}
       />
         </React.Suspense>

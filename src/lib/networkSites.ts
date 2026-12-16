@@ -23,7 +23,7 @@ export const NETWORK_GROUPS: NetworkGroup[] = [
     id: "sites",
     label: "Sites",
     shortLabel: "Sites",
-    blurb: "Games, movies and chat on hosts a school filter lets through.",
+    blurb: "Games and movies on hosts a school filter lets through.",
     upcoming: [
       { label: "YT unblocked", note: "Coming soon" },
       { label: "Unblocked music", note: "Coming soon" },
@@ -87,14 +87,6 @@ export const NETWORK_SITES: NetworkSite[] = [
       { label: "watch.benlaunches.icu", href: "https://watch.benlaunches.icu" },
       { label: "videos.mathclass.uk", href: "https://videos.mathclass.uk" },
     ],
-  },
-  {
-    id: "chat",
-    label: "Chat",
-    href: "https://chat.mathclass.uk",
-    logo: "/images/network/chat.svg",
-    group: "sites",
-    blurb: "The live message board that runs with the hub.",
   },
   {
     id: "proxy",

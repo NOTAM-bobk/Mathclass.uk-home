@@ -1884,9 +1884,9 @@ export function GameCatalog({
   const launcherCloseTimerRef = React.useRef<number | null>(null);
   // When the page was hidden, for the freeze recovery below.
   const hiddenSinceRef = React.useRef(0);
-  // While a game fills the screen, the catalog behind it (thousands of cards,
-  // ads and the chat) is still laid out and painted on every frame the game
-  // draws. Skipping its rendering frees that work and memory for the game; the
+  // While a game fills the screen, the catalog behind it (thousands of cards
+  // and ads) is still laid out and painted on every frame the game draws.
+  // Skipping its rendering frees that work and memory for the game; the
   // catalog keeps its state and scroll position and comes back on close.
   React.useEffect(() => {
     const root = document.documentElement;
@@ -3337,9 +3337,6 @@ export function GameCatalog({
               </div>
             )}
 
-            {/* Bottom room on phones keeps the last cards above the fixed
-                Games/Chat bar. */}
-            <div aria-hidden="true" className="h-[4.25rem] sm:h-[4.5rem] md:h-2" />
           </div>
         </div>
         <div

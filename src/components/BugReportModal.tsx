@@ -46,7 +46,7 @@ export function BugReportModal({ isOpen, onClose, sourcePath, initialGame, mode 
           title: "Report a Bug",
           intro: "Found a broken game, emulator error, or blocked asset on your network? Let us know so we can proxy or fix it.",
           gameLabel: "Affected Game or Section (Optional)",
-          gamePlaceholder: "e.g. BitLife, Run 3, Live Chat, Fullscreen…",
+          gamePlaceholder: "e.g. BitLife, Run 3, Fullscreen…",
           summaryLabel: "Issue Summary",
           summaryPlaceholder: "e.g. Flash emulator says network blocked…",
           detailLabel: "What happened?",

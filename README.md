@@ -4,7 +4,6 @@ bug report: https://forms.gle/mwMz7hApSVHR9zPJ6
 Watch any movie or show free and unblocked here: [math_class-streaming](https://github.com/NOTAM-bobk/math_class-streaming).
 
 - **YouTube Proxy:** Watch YouTube videos (link not yet built)
-- **Chat:** Chat with anyone, anywhere, and create your own groups (link not yet built)
 - **More coming soon**
 
 # Math Class

@@ -7,8 +7,7 @@
 
 import { transform } from "esbuild";
 
-// Must match the public constants in src/lib/hubApi.ts. The test suite checks
-// that both files stay in step.
+// Public Supabase project constants used by the standalone embed.
 export const CHAT_SUPABASE_ORIGIN = "https://efhwczxmqkhceamczhtx.supabase.co";
 export const CHAT_PUBLISHABLE_KEY = "sb_publishable_6H0sq1hqJzRwnKx5HizxbA_LqSNgyg5";
 export const CHAT_FUNCTION_ORIGIN = `${CHAT_SUPABASE_ORIGIN}/functions/v1/polytrack-chat`;

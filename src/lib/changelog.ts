@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.30";
+export const SITE_VERSION = "1.9.31";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.31",
+    date: "December 2026",
+    title: "The chat is gone from the site",
+    changes: [
+      "Removed the chat panel, the full-screen chat view, the Chat link in the side navigation and the Chat tab on phones.",
+      "Removed the Chat link from the Sites menu, the side chat switch and the chat notification option in Settings.",
+      "The chat column and the visitor counter under it are gone, so the game catalog now uses the full width of the screen.",
+    ],
+  },
   {
     version: "1.9.30",
     date: "December 2026",
