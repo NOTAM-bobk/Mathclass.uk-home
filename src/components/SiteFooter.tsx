@@ -225,6 +225,7 @@ export function Signature({
   const onScreen = useOnScreen(hostRef);
   const reducedMotion = useReducedMotion();
   const [layout, setLayout] = React.useState<SignatureLayout | null>(null);
+  const [failed, setFailed] = React.useState(false);
 
   const horizontalPadding = fontSize * 0.1;
   const topMargin = Math.max(5, (SVG_HEIGHT - fontSize) / 2);
@@ -244,10 +245,13 @@ export function Signature({
       fontPath: SIGNATURE_FONT_URL,
     })
       .then((nextLayout) => {
-        if (!isCancelled) setLayout(nextLayout);
+        if (isCancelled) return;
+        setLayout(nextLayout);
+        setFailed(false);
       })
       .catch(() => {
-        // The name remains on screen as styled text, so the footer never breaks.
+        // Show the name as styled text only if the font cannot load at all.
+        if (!isCancelled) setFailed(true);
       });
 
     return () => {
@@ -308,10 +312,14 @@ export function Signature({
             ))}
           </g>
         </motion.svg>
-      ) : (
+      ) : failed ? (
         <span className="bg-gradient-to-r from-zinc-100 via-amber-100 to-amber-300 bg-clip-text text-[30px] font-semibold leading-none tracking-tight text-transparent sm:text-[36px]">
           {text}
         </span>
+      ) : (
+        // Keep the space empty while the font loads so plain text never flashes
+        // before the signature starts drawing.
+        <span className="sr-only">{text}</span>
       )}
     </div>
   );
@@ -347,8 +355,8 @@ export function NavSns({ links }: { links: SocialLink[] }) {
 // profiles are created later.
 const socialLinks: SocialLink[] = [
   { href: "https://github.com/NOTAM-bobk", Icon: Github, label: "GitHub" },
-  { href: "https://www.instagram.com/sawyer.sch1/", Icon: Instagram, label: "Instagram" },
-  { href: "https://sawyer-sch1.vercel.app", Icon: Globe, label: "Portfolio" },
+  { href: "https://www.instagram.com/sawyer_schulz2/", Icon: Instagram, label: "Instagram" },
+  { href: "https://sawyerschulz.base31.org/", Icon: Globe, label: "Portfolio" },
 ];
 
 const currentYear = new Date().getFullYear();
