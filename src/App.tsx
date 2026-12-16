@@ -54,6 +54,7 @@ import { maybeNotifyNewGames, notifySiteUpdate } from "./lib/gameNotifications";
 import { canInstall, onInstallAvailabilityChange, promptInstall } from "./lib/pwaInstall";
 import { finalizePlaySession, startPlayStatsClock } from "./lib/playStats";
 import { loadCatalog } from "./lib/catalog";
+import { isChatHost } from "./lib/chatAccess";
 import { useDialogFocus } from "./lib/dialogFocus";
 
 // The settings and change log dialogs are large and most visits never
@@ -119,7 +120,9 @@ export function App() {
   // The same form takes a bug report or a game idea.
   const [bugReportMode, setBugReportMode] = React.useState<"bug" | "suggestion">("bug");
   const [changelogOpen, setChangelogOpen] = React.useState(false);
+  const [chatAvailable] = React.useState(isChatHost);
   const [sideChatEnabled, setSideChatEnabled] = React.useState(() => localStorage.getItem("polytrack_side_chat_enabled") !== "false");
+  const chatVisible = chatAvailable && sideChatEnabled;
   // Settings > Show side navigation hides the left rail when turned off.
   const [sideNavHidden, setSideNavHidden] = React.useState(() => {
     try {
@@ -183,7 +186,7 @@ export function App() {
   }, [mobileSearchOpen]);
 
   useDialogFocus({
-    active: chatFocusOpen,
+    active: chatFocusOpen && chatVisible,
     onClose: () => setChatFocusOpen(false),
     panelRef: chatDialogRef,
   });
@@ -631,7 +634,7 @@ export function App() {
       },
       {
         items: [
-          ...(sideChatEnabled
+          ...(chatVisible
             ? [
                 {
                   id: "chat",
@@ -657,7 +660,7 @@ export function App() {
         ],
       },
     ];
-  }, [selectedCategory, selectCategory, sideChatEnabled, chatFocusOpen, openBugReport, focusSearch]);
+  }, [selectedCategory, selectCategory, chatVisible, chatFocusOpen, openBugReport, focusSearch]);
 
   // Animate the collapse over the links' real width: transitioning a fixed max-width
   // leaves dead time before the links start to shrink, which reads as a snap.
@@ -891,7 +894,7 @@ export function App() {
             </div>
           </section>
 
-          {sideChatEnabled && (
+          {chatVisible && (
             <aside
               id="chat-panel"
               aria-label="Chat and visitor count"
@@ -929,7 +932,7 @@ export function App() {
         />
 
         {/* The community chat on its own, centred and much wider than its column. */}
-        {chatFocusOpen && sideChatEnabled &&
+        {chatFocusOpen && chatVisible &&
           createPortal(
             <div className="fixed inset-0 z-[80] flex items-center justify-center p-2 sm:p-6">
               <div
@@ -973,7 +976,7 @@ export function App() {
               <Gamepad2 aria-hidden="true" className="h-4 w-4" />
               <span>Games</span>
             </button>
-            {sideChatEnabled && (
+            {chatVisible && (
               <button
                 type="button"
                 onClick={() => setMobilePanel("chat")}
@@ -1009,6 +1012,7 @@ export function App() {
         tabCloakSettings={tabCloakSettings}
         onTabCloakChange={handleTabCloakChange}
         sideChatEnabled={sideChatEnabled}
+        chatAvailable={chatAvailable}
         sideNavHidden={sideNavHidden}
         onSideNavHiddenChange={(hidden) => {
           try {

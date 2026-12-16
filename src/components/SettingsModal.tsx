@@ -55,6 +55,7 @@ interface SettingsModalProps {
   onTabCloakChange: (settings: TabCloakSettings) => void;
   sideChatEnabled: boolean;
   onSideChatChange: (enabled: boolean) => void;
+  chatAvailable?: boolean;
   sideNavHidden?: boolean;
   onSideNavHiddenChange?: (hidden: boolean) => void;
   updateReady?: boolean;
@@ -156,6 +157,7 @@ export function SettingsModal({
   onTabCloakChange,
   sideChatEnabled,
   onSideChatChange,
+  chatAvailable = true,
   sideNavHidden = false,
   onSideNavHiddenChange,
   updateReady = false,
@@ -222,11 +224,26 @@ export function SettingsModal({
     () =>
       DESKTOP_NAV.map((group) => ({
         ...group,
-        items: group.items.filter(
-          (item) => (item.id !== "shortcuts" || hasKeyboard) && (item.id !== "install" || !installed)
-        ),
+        items: group.items
+          .filter(
+            (item) => (item.id !== "shortcuts" || hasKeyboard) && (item.id !== "install" || !installed)
+          )
+          .map((item) =>
+            chatAvailable
+              ? item
+              : {
+                  ...item,
+                  keywords: item.keywords
+                    .replace(/\bside chat\b/g, "side")
+                    .replace(/\bvisitor counter\b/g, "")
+                    .replace(/\bchat alerts\b/g, "notifications")
+                    .replace(/\bchat\b/g, "")
+                    .replace(/\s+/g, " ")
+                    .trim(),
+                }
+          ),
       })).filter((group) => group.items.length > 0),
-    [hasKeyboard, installed]
+    [hasKeyboard, installed, chatAvailable]
   );
 
   React.useEffect(() => {
@@ -971,7 +988,9 @@ export function SettingsModal({
         <section className="flex flex-col gap-3 border-t border-white/[0.08] pt-3" aria-labelledby="layout-controls-title">
           <div>
             <h3 id="layout-controls-title" className="hidden text-base font-medium text-zinc-100 md:block">Layout & startup</h3>
-            <p className="mt-0.5 text-xs text-zinc-400">The side navigation and side chat.</p>
+            <p className="mt-0.5 text-xs text-zinc-400">
+              {chatAvailable ? "The side navigation and side chat." : "The side navigation."}
+            </p>
           </div>
           <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
             <div>
@@ -982,15 +1001,17 @@ export function SettingsModal({
               <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-150 ease-out ${!sideNavHidden ? "translate-x-5" : "translate-x-0"}`} />
             </button>
           </div>
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
-            <div>
-              <div className="text-sm font-medium text-zinc-200">Side chat and visitor counter</div>
-              <div className="text-xs text-zinc-500">Keep the chat panel visible beside the game catalog</div>
+          {chatAvailable && (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
+              <div>
+                <div className="text-sm font-medium text-zinc-200">Side chat and visitor counter</div>
+                <div className="text-xs text-zinc-500">Keep the chat panel visible beside the game catalog</div>
+              </div>
+              <button type="button" onClick={() => onSideChatChange(!sideChatEnabled)} className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-150 ease-out ${sideChatEnabled ? "bg-emerald-600" : "bg-zinc-700"}`} role="switch" aria-checked={sideChatEnabled} aria-label="Side chat and visitor counter">
+                <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-150 ease-out ${sideChatEnabled ? "translate-x-5" : "translate-x-0"}`} />
+              </button>
             </div>
-            <button type="button" onClick={() => onSideChatChange(!sideChatEnabled)} className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-150 ease-out ${sideChatEnabled ? "bg-emerald-600" : "bg-zinc-700"}`} role="switch" aria-checked={sideChatEnabled} aria-label="Side chat and visitor counter">
-              <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-150 ease-out ${sideChatEnabled ? "translate-x-5" : "translate-x-0"}`} />
-            </button>
-          </div>
+          )}
           {/* Check for updates card */}
           <div
             style={{
@@ -1544,7 +1565,7 @@ export function SettingsModal({
             >
               <Bell
                 aria-hidden="true"
-                className={`w-4 h-4 ${notificationsOn || chatNotificationsOn ? "text-emerald-400" : "text-zinc-400"}`}
+                className={`w-4 h-4 ${notificationsOn || (chatAvailable && chatNotificationsOn) ? "text-emerald-400" : "text-zinc-400"}`}
               />
             </div>
             <div>
@@ -1552,7 +1573,7 @@ export function SettingsModal({
                 <span id="notifications-title">Notification settings</span>
               </div>
               <div className="text-xs text-zinc-400">
-                Alerts for live chat and new games.
+                {chatAvailable ? "Alerts for live chat and new games." : "Alerts for new games."}
               </div>
             </div>
           </div>
@@ -1563,28 +1584,30 @@ export function SettingsModal({
           </div>
 
           {/* Option: Notify me when new chat message */}
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
-            <div>
-              <div className="text-sm font-medium text-zinc-200">Notify me when new chat message</div>
-              <div className="text-xs text-zinc-400">Get browser notifications when other racers post in live chat</div>
-            </div>
-            <button
-              type="button"
-              onClick={handleToggleChatNotifications}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-150 ease-out ease-out ${
-                chatNotificationsOn ? "bg-emerald-600" : "bg-zinc-700"
-              }`}
-              role="switch"
-              aria-checked={chatNotificationsOn}
-              aria-label="Notify me when new chat message"
-            >
-              <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition-transform duration-150 ease-out ease-out ${
-                  chatNotificationsOn ? "translate-x-5" : "translate-x-0"
+          {chatAvailable && (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+              <div>
+                <div className="text-sm font-medium text-zinc-200">Notify me when new chat message</div>
+                <div className="text-xs text-zinc-400">Get browser notifications when other racers post in live chat</div>
+              </div>
+              <button
+                type="button"
+                onClick={handleToggleChatNotifications}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-150 ease-out ease-out ${
+                  chatNotificationsOn ? "bg-emerald-600" : "bg-zinc-700"
                 }`}
-              />
-            </button>
-          </div>
+                role="switch"
+                aria-checked={chatNotificationsOn}
+                aria-label="Notify me when new chat message"
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition-transform duration-150 ease-out ease-out ${
+                    chatNotificationsOn ? "translate-x-5" : "translate-x-0"
+                  }`}
+                />
+              </button>
+            </div>
+          )}
 
           {/* Option: New game notifications */}
           <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">

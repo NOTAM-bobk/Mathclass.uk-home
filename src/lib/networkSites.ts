@@ -91,10 +91,10 @@ export const NETWORK_SITES: NetworkSite[] = [
   {
     id: "chat",
     label: "Chat",
-    href: "https://chat.mathclass.uk",
+    href: "https://poly2.benlaunches.icu",
     logo: "/images/network/chat.svg",
     group: "sites",
-    blurb: "The live message board that runs with the hub.",
+    blurb: "The live message board, only on poly2.benlaunches.icu.",
   },
   {
     id: "proxy",

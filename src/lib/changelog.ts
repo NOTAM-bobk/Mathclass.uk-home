@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.36";
+export const SITE_VERSION = "1.9.37";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.37",
+    date: "December 2026",
+    title: "Chat only on poly2, stricter moderation, and the Google Sites chat embed is gone",
+    changes: [
+      "The chat panel, chat links, visitor counter and chat settings now appear only on poly2.benlaunches.icu. Other hosts hide them, and the chat backend rejects their requests.",
+      "The chat AI now refuses racism, slurs, fights, violence and guns. A fixed server-side screen blocks clear violations before Gemini is called, including leet and spaced-out attempts.",
+      "Removed the Google Sites chat embed and its builder. The game embed codes for Google Sites stay.",
+    ],
+  },
   {
     version: "1.9.36",
     date: "December 2026",

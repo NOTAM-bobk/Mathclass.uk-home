@@ -8,6 +8,11 @@
 // Every outgoing message is checked by Gemini before it is stored. The Gemini
 // key stays in this function's environment; the browser never sees it.
 
+import {
+  CHAT_ORIGIN,
+  CHAT_ORIGIN_ERROR,
+  isAllowedChatSource,
+} from "./access.ts";
 import { moderateMessage, NAUGHTY_MESSAGE, type ModerationImage } from "./moderation.ts";
 
 const FUNCTION_SLUG = "polytrack-chat";
@@ -22,7 +27,7 @@ const CURSOR_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]
 const OWNER_TOKEN = /^[a-zA-Z0-9-]{16,128}$/;
 
 const CORS_HEADERS: Record<string, string> = {
-  "access-control-allow-origin": "*",
+  "access-control-allow-origin": CHAT_ORIGIN,
   "access-control-allow-methods": "GET, POST, OPTIONS",
   "access-control-allow-headers": "content-type, apikey, authorization, x-client-info",
   "access-control-max-age": "86400",
@@ -80,6 +85,16 @@ function json(data: unknown, status = 200): Response {
 
 function fail(error: string, status = 400, extra: Record<string, unknown> = {}): Response {
   return json({ ok: false, error, ...extra }, status);
+}
+
+function originForbidden(): Response {
+  return new Response(
+    JSON.stringify({ ok: false, error: CHAT_ORIGIN_ERROR, code: "origin_not_allowed" }),
+    {
+      status: 403,
+      headers: { ...JSON_HEADERS, vary: "Origin" },
+    }
+  );
 }
 
 async function readJson(request: Request): Promise<Record<string, unknown> | null> {
@@ -454,6 +469,9 @@ function routePath(url: URL): string {
 }
 
 Deno.serve(async (request: Request) => {
+  if (!isAllowedChatSource(request.headers.get("origin"), request.headers.get("referer"))) {
+    return originForbidden();
+  }
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }

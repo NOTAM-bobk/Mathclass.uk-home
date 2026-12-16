@@ -2,9 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   GEMINI_MODEL,
+  MODERATION_SYSTEM_PROMPT,
   NAUGHTY_MESSAGE,
   buildModerationRequest,
   geminiModerationUrl,
+  hardBlockReason,
   moderateMessage,
   parseModerationResponse,
 } from "../supabase/functions/polytrack-chat/moderation.ts";
@@ -163,6 +165,58 @@ test("a malformed Gemini answer fails closed instead of allowing the message", a
     fetchImpl: async () => new Response("not json", { status: 200 }),
   });
   assert.deepEqual(brokenBody, { allowed: false, blocked: false, failure: "invalid_response" });
+});
+
+test("the moderation prompt covers racism, slurs, fights, violence and guns", () => {
+  const prompt = MODERATION_SYSTEM_PROMPT.toLowerCase();
+  for (const term of ["racism", "slurs", "fights", "violence", "guns"]) {
+    assert.ok(prompt.includes(term), `prompt is missing ${term}`);
+  }
+  assert.ok(prompt.includes("leetspeak"));
+});
+
+test("hard-blocked messages are refused before Gemini is called", async () => {
+  const cases = [
+    ["I have a gun", "guns"],
+    ["g.u.n in my bag", "guns"],
+    ["lets fight after school", "fights"],
+    ["throw hands at lunch", "fights"],
+    ["I will stab you", "violence"],
+    ["I love racism", "racism"],
+    ["sp1c", "slur"],
+  ];
+
+  for (const [text, category] of cases) {
+    let called = false;
+    const result = await moderateMessage({
+      apiKey: "test-gemini-key",
+      text,
+      fetchImpl: async () => {
+        called = true;
+        return jsonResponse(geminiJson(true));
+      },
+    });
+    assert.equal(called, false, `Gemini was called for: ${text}`);
+    assert.deepEqual(result, { allowed: false, blocked: true, reason: `hard_block:${category}` });
+  }
+
+  let called = false;
+  const dotted = await moderateMessage({
+    apiKey: "test-gemini-key",
+    text: "n.i.g.g.e.r",
+    fetchImpl: async () => {
+      called = true;
+      return jsonResponse(geminiJson(true));
+    },
+  });
+  assert.equal(called, false);
+  assert.deepEqual(dotted, { allowed: false, blocked: true, reason: "hard_block:slur" });
+});
+
+test("the hard-block screen leaves ordinary chat for Gemini to judge", () => {
+  assert.equal(hardBlockReason("hello chat"), null);
+  assert.equal(hardBlockReason("I like playing PolyTrack and eating spices"), null);
+  assert.equal(hardBlockReason("that was a classic race"), null);
 });
 
 test("the moderation model can be overridden and photo messages include the image", () => {
