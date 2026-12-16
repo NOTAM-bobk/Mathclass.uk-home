@@ -19,6 +19,7 @@
     "clsx": "^2.1.1",
     "framer-motion": "^14.14.0",
     "lucide-react": "^0.460.0",
+    "opentype.js": "^2.0.2",
     "qrcode-generator": "^1.4.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

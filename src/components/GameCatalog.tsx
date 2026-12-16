@@ -20,6 +20,7 @@ import { loadGameOfTheDayId, onGameOfTheDayChange } from "@/lib/gameOfTheDay";
 import { GameCoverArt } from "./GameCoverArt";
 import { SponsoredLink } from "./SponsoredLink";
 import { NativeAdCard } from "./NativeAdCard";
+import { SiteFooter } from "./SiteFooter";
 import { useAdFreeActive } from "@/lib/adFree";
 import { RANDOM_GAME_EVENT } from "./RandomGameButton";
 import { useDialogFocus } from "@/lib/dialogFocus";
@@ -3342,6 +3343,11 @@ export function GameCatalog({
                 </button>
               </div>
             )}
+
+            {/* Mount the footer only after the catalog resolves, so its
+                signature does not start loading while the loading message is
+                still short enough to leave the footer on screen. */}
+            {!catalogLoading && <SiteFooter />}
           </div>
         </div>
         <div

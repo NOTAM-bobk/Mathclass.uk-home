@@ -166,3 +166,79 @@
 html.game-running #root {
   content-visibility: hidden;
 }
+
+/* Maker footer at the bottom of the game list (src/components/SiteFooter.tsx).
+   The chat column can make the catalog panel narrow even on a desktop screen,
+   so the three-column arrangement follows the panel's own width. Below the
+   breakpoint the signature sits above the copyright and social links. */
+.site-footer-card {
+  container-type: inline-size;
+}
+
+.site-footer-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.site-footer-signature {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+}
+
+.site-footer-brand {
+  display: none;
+}
+
+.site-footer-bottom {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.site-footer-copyright-mobile {
+  display: block;
+}
+
+@container (min-width: 760px) {
+  .site-footer-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .site-footer-signature {
+    grid-column: 2;
+    grid-row: 1;
+    width: auto;
+  }
+
+  .site-footer-brand {
+    display: flex;
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 0.625rem;
+    justify-self: start;
+  }
+
+  .site-footer-bottom {
+    display: contents;
+  }
+
+  .site-footer-copyright-mobile {
+    display: none;
+  }
+
+  .site-footer-social {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+}
