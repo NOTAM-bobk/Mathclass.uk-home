@@ -14,6 +14,7 @@ import { CommandPalette, type CommandPaletteItem } from "./components/CommandPal
 import { SiteLock } from "./components/SiteLock";
 import { BugReportModal } from "./components/BugReportModal";
 import { SocialAdBar } from "./components/SocialAdBar";
+import { BackupBanner } from "./components/BackupBanner";
 import {
   Bug,
   Car,
@@ -845,6 +846,8 @@ export function App() {
             </a>
           </p>
         </header>
+
+        <BackupBanner />
 
         {updateReady && (
           <div className="fixed left-1/2 top-3 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-zinc-900/95 py-1.5 pl-3.5 pr-1.5 text-xs text-zinc-100 shadow-[0_16px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl animate-enter" role="status">

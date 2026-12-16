@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.20";
+export const SITE_VERSION = "1.9.21";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.21",
+    date: "December 2026",
+    title: "A backup link if the site gets blocked",
+    changes: [
+      "A banner under the top nav says we will still be here if the site gets blocked, with a link to the backup Google Site.",
+      "The little X button closes the banner and keeps it closed in this browser.",
+    ],
+  },
   {
     version: "1.9.20",
     date: "December 2026",

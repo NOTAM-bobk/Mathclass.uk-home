@@ -80,6 +80,7 @@ The order is fixed and intentional: hero carousel, Recently played (once there i
 - Some Popular Games is a hand-picked list in `QUALITY_GAME_IDS` in `src/components/GameCatalog.tsx`, shown as a grid (2 columns on phones, 3 on tablets, 4 on wide screens) that scrolls up and down with the page, not sideways. Games are ordered by plays, with the curated order as the tie-break.
 - Released this week reads from `FRESH_RELEASES` in `src/components/GameCatalog.tsx`: a hand-kept list of `{ id, date }` pairs, newest first, with no automatic date filter. The shelf and its card dates come from that list, and the same set drives the "Released this week" nav item and the See all grid. A game that is not in the list never shows on the shelf, so add every new game there at the top (see "Games and catalog"). An entry only renders if its id also matches a playable feed game.
 - Do not bring back the Math class tools section, "Coming soon" cards or the footer.
+- A backup banner sits under the header. It says "If we get blocked, we will still be here." and links to `BACKUP_SITE_URL` (the Google Site). Its X button closes it and remembers that in this browser. Keep it.
 - Show a play count only when it is above zero.
 - The side navigation holds Home, Recently played, Favorites, Trending, Released this week, the genres, Editor's picks, chat and Report a bug. `Hidden` is a catalog filter, not a nav item. Do not add back the Verified, Mobile only, Turnstile or "Run blocked check" filters. They were removed on purpose.
 
