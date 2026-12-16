@@ -132,47 +132,15 @@ function ChatPhoto({ message }: { message: ChatMessage }) {
   );
 }
 
-const LOCAL_SENT_MESSAGES_KEY = "polytrack_sent_messages";
+// The legacy chat kept copies of sent messages and history in the browser.
+// Those keys are cleared on mount so a reset chat shows no old local rows.
+const LEGACY_LOCAL_CHAT_KEYS = ["polytrack_sent_messages", "polytrack_chat_history"];
 
-function readStoredMessages(key: string): ChatMessage[] {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(key) || "[]");
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (message): message is ChatMessage =>
-        !!message &&
-        typeof message.id === "string" &&
-        typeof message.createdAt === "string" &&
-        typeof message.author === "string" &&
-        typeof message.text === "string" &&
-        typeof message.from === "string"
-    );
-  } catch {
-    return [];
-  }
-}
-
-function loadLocalSentMessages(): ChatMessage[] {
-  return readStoredMessages(LOCAL_SENT_MESSAGES_KEY);
-}
-
-// Loaded history is kept whole; the local storage snapshots below are the
-// only places that cap the copy at 100 rows.
 function mergeMessages(...groups: ChatMessage[][]): ChatMessage[] {
   const unique = new Map<string, ChatMessage>();
   for (const message of groups.flat()) unique.set(message.id, message);
   return [...unique.values()].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
 }
-
-function persistSentMessage(message: ChatMessage) {
-  try {
-    const saved = mergeMessages(loadLocalSentMessages(), [message]).slice(-100);
-    localStorage.setItem(LOCAL_SENT_MESSAGES_KEY, JSON.stringify(saved));
-  } catch {}
-}
-
-const fallbackMessages = (): ChatMessage[] =>
-  mergeMessages(readStoredMessages("polytrack_chat_history"), loadLocalSentMessages()).slice(-100);
 
 declare global {
   interface Window {
@@ -242,7 +210,15 @@ export function LiveMessageBoard({
 }) {
   // Re-render once the live blocked word list (chatblockedwordlist.txt) loads.
   useChatBlockedWords();
-  const [messages, setMessages] = React.useState<ChatMessage[]>(fallbackMessages);
+  // Drop old browser-only chat copies so a cleared chat stays empty here.
+  React.useEffect(() => {
+    try {
+      for (const key of LEGACY_LOCAL_CHAT_KEYS) localStorage.removeItem(key);
+    } catch {
+      // Storage can be blocked; the chat still reads only saved messages.
+    }
+  }, []);
+  const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   // The panel is also the visibility probe for the online count and the chat
   // poll: behind the mobile Games tab it is display:none and off screen, and a
   // hidden chat must not spend requests.
@@ -434,10 +410,9 @@ export function LiveMessageBoard({
       const loaded = page.messages;
       setMessages((prev) => {
         const fetched = loaded.map((message) => toChatMessage(message));
-        const next =
-          mode === "poll"
-            ? mergeMessages(prev, fetched, loadLocalSentMessages())
-            : mergeMessages(fetched, loadLocalSentMessages());
+        // A full read replaces the log with the server's copy, so a cleared
+        // chat shows zero messages. A poll keeps the log and adds new rows.
+        const next = mode === "poll" ? mergeMessages(prev, fetched) : fetched;
         const prevIds = new Set(prev.map((message) => message.id));
         const incoming = next.filter((message) => !prevIds.has(message.id) && message.author !== nickname);
         // Notify only about messages this tab has not seen before.
@@ -646,7 +621,6 @@ export function LiveMessageBoard({
       const saved = await sendMessage(nickname.trim() || "Guest", cleanText, imagePath);
       recordChatSend();
       const message = toChatMessage(saved, "user");
-      persistSentMessage(message);
       setMessages((current) => mergeMessages(current, [message]));
       setInputText("");
       setPendingImage(null);
