@@ -566,7 +566,7 @@ test("a game page shares its own cover image", () => {
   );
 });
 
-test("the sitemap advertises a cover for every game page", () => {
+test("the sitemap advertises a cover for every game that has one", () => {
   const sitemap = read("sitemap.xml");
   assert.match(
     sitemap,
@@ -576,7 +576,16 @@ test("the sitemap advertises a cover for every game page", () => {
   const images = [...sitemap.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map(
     (match) => match[1],
   );
-  assert.equal(images.length, games.length, "every game page should list its cover");
+  // A game with no real cover art (Territorial for now) is left out of the
+  // image list rather than advertising a file that does not exist.
+  const covered = games.filter(
+    (game) => game.cover && fs.existsSync(path.join(root, "covers", `${game.id}.webp`)),
+  );
+  assert.equal(images.length, covered.length, "every game with a cover should list it");
+  assert.ok(
+    !images.includes(`${SITE_URL}/covers/game-territorial.webp`),
+    "Territorial has no real cover art yet",
+  );
   for (const image of images) {
     assert.match(image, /^https:\/\/mathclass\.uk\/covers\/[^/]+\.webp$/, `${image} is not a cover URL`);
   }

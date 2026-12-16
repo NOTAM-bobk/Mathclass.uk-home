@@ -467,6 +467,14 @@
       "destination": "/version.json"
     },
     {
+      "source": "/api/chat/images/:id",
+      "destination": "https://efhwczxmqkhceamczhtx.supabase.co/storage/v1/object/public/chat-photos/:id"
+    },
+    {
+      "source": "/api/chat/:path*",
+      "destination": "https://efhwczxmqkhceamczhtx.supabase.co/functions/v1/polytrack-chat/:path*"
+    },
+    {
       "source": "/api/hub/messages",
       "destination": "https://polytrack-hub-api.sawyerbobk563.workers.dev/api/messages"
     },

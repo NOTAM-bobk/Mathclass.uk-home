@@ -5,7 +5,7 @@ import {
   HubMessage,
   claimChatName,
   directChatImageUrl,
-  loadMessages,
+  loadMessagePage,
   proxiedChatImageUrl,
   sameChatName,
   sendMessage,
@@ -14,6 +14,7 @@ import {
 import { CHAT_IMAGE_ACCEPT, prepareChatImage } from "@/lib/chatImages";
 import { notifyNewChatMessage } from "@/lib/chatNotifications";
 import { GifPicker } from "./GifPicker";
+import { GifImage } from "./GifImage";
 import { EmojiPicker } from "./EmojiPicker";
 import { SponsoredLink } from "./SponsoredLink";
 import { formatChatText } from "@/lib/chatFormat";
@@ -49,7 +50,6 @@ function toChatMessage(message: HubMessage, from: ChatMessage["from"] = "racer")
 function ChatPhoto({ message }: { message: ChatMessage }) {
   const proxied = proxiedChatImageUrl(message.image) || message.image || "";
   const direct = directChatImageUrl(message.image);
-  const [src, setSrc] = React.useState(proxied);
   const [viewerOpen, setViewerOpen] = React.useState(false);
   const closeRef = React.useRef<HTMLButtonElement>(null);
 
@@ -65,10 +65,6 @@ function ChatPhoto({ message }: { message: ChatMessage }) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [viewerOpen]);
 
-  const photoError = () => {
-    if (direct && src !== direct) setSrc(direct);
-  };
-
   return (
     <>
       <button
@@ -78,11 +74,11 @@ function ChatPhoto({ message }: { message: ChatMessage }) {
         aria-label={`View the photo from ${message.author}`}
         className="block cursor-zoom-in rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
       >
-        <img
-          src={src}
+        <GifImage
+          src={proxied}
+          fallbackSrc={direct}
           alt={`Photo from ${message.author}`}
           loading="lazy"
-          onError={photoError}
           className={`max-h-52 w-auto max-w-full rounded-xl object-cover ${message.text ? "mb-1.5" : ""}`}
         />
       </button>
@@ -115,10 +111,10 @@ function ChatPhoto({ message }: { message: ChatMessage }) {
                   <X aria-hidden="true" className="h-4 w-4" />
                 </button>
               </div>
-              <img
-                src={src}
+              <GifImage
+                src={proxied}
+                fallbackSrc={direct}
                 alt={`Photo from ${message.author}`}
-                onError={photoError}
                 className="max-h-[calc(100dvh-8rem)] w-auto max-w-full rounded-xl bg-black object-contain shadow-[0_24px_60px_rgba(0,0,0,0.6)]"
               />
             </div>
@@ -153,23 +149,23 @@ function loadLocalSentMessages(): ChatMessage[] {
   return readStoredMessages(LOCAL_SENT_MESSAGES_KEY);
 }
 
+// Loaded history is kept whole; the local storage snapshots below are the
+// only places that cap the copy at 100 rows.
 function mergeMessages(...groups: ChatMessage[][]): ChatMessage[] {
   const unique = new Map<string, ChatMessage>();
   for (const message of groups.flat()) unique.set(message.id, message);
-  return [...unique.values()]
-    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
-    .slice(-100);
+  return [...unique.values()].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
 }
 
 function persistSentMessage(message: ChatMessage) {
   try {
-    const saved = mergeMessages(loadLocalSentMessages(), [message]);
+    const saved = mergeMessages(loadLocalSentMessages(), [message]).slice(-100);
     localStorage.setItem(LOCAL_SENT_MESSAGES_KEY, JSON.stringify(saved));
   } catch {}
 }
 
 const fallbackMessages = (): ChatMessage[] =>
-  mergeMessages(readStoredMessages("polytrack_chat_history"), loadLocalSentMessages());
+  mergeMessages(readStoredMessages("polytrack_chat_history"), loadLocalSentMessages()).slice(-100);
 
 declare global {
   interface Window {
@@ -194,9 +190,11 @@ const CHIP_STYLE: React.CSSProperties = {
 
 const INITIAL_VISIBLE_MESSAGES = 25;
 const OLDER_PAGE_SIZE = 25;
-// Only the newest slice is ever requested: a page big enough to fill the panel
-// on open, then a shorter tail on each poll instead of the whole backlog.
-const FETCH_LIMIT = 30;
+// The first read loads the newest 100 messages, then a shorter tail on each
+// poll instead of the backlog. When the reader reaches the oldest loaded row,
+// the next older 100 messages are fetched with the backend's before cursor.
+const FETCH_LIMIT = 100;
+const HISTORY_PAGE_SIZE = 100;
 const POLL_LIMIT = 15;
 // Three minutes is plenty for a chat panel: a sent message paints at once and
 // the poll only adds other people's messages, so it can read less often. It
@@ -279,6 +277,14 @@ export function LiveMessageBoard({
   const [isScrolledUp, setIsScrolledUp] = React.useState(false);
   const [unreadCount, setUnreadCount] = React.useState(0);
   const [visibleCount, setVisibleCount] = React.useState(INITIAL_VISIBLE_MESSAGES);
+  // Once a page older than the newest 100 is fetched, every loaded message is
+  // rendered so new rows can be added above without slicing the history away.
+  const [showAllLoaded, setShowAllLoaded] = React.useState(false);
+  const [hasMore, setHasMore] = React.useState(false);
+  const [loadingOlder, setLoadingOlder] = React.useState(false);
+  const hasMoreRef = React.useRef(false);
+  const olderCursorRef = React.useRef("");
+  const loadingOlderRef = React.useRef(false);
   // The message the reader is looking at, captured just before an older page is
   // inserted above it, so it can be put back on the same pixel afterwards.
   const pendingAnchorRef = React.useRef<{ node: HTMLElement | null; offset: number; height: number } | null>(null);
@@ -313,23 +319,58 @@ export function LiveMessageBoard({
     }
   }, []);
 
-  // Pulls in the previous page, remembering the message on screen so it stays
-  // exactly where it was while the older ones appear above it.
-  const loadOlderMessages = React.useCallback(() => {
+  // Reveals the next local page, or fetches the next older page from the
+  // backend once every loaded message is visible. The message on screen is
+  // captured first so it stays exactly where it was while older rows appear.
+  const loadOlderMessages = React.useCallback(async () => {
     const container = scrollContainerRef.current;
-    if (!container || visibleCount >= messages.length) return;
-    // One page per render: a burst of scroll events must not stack pages.
-    if (pendingAnchorRef.current) return;
+    if (!container || loadingOlderRef.current || pendingAnchorRef.current) return;
     const anchor = container.querySelector<HTMLElement>("[data-chat-message-id]");
-    pendingAnchorRef.current = {
-      node: anchor,
-      offset: anchor
-        ? anchor.getBoundingClientRect().top - container.getBoundingClientRect().top
-        : 0,
-      height: container.scrollHeight,
+    const captureAnchor = () => {
+      pendingAnchorRef.current = {
+        node: anchor,
+        offset: anchor
+          ? anchor.getBoundingClientRect().top - container.getBoundingClientRect().top
+          : 0,
+        height: container.scrollHeight,
+      };
     };
-    setVisibleCount((count) => count + OLDER_PAGE_SIZE);
-  }, [messages.length, visibleCount]);
+
+    if (!showAllLoaded && visibleCount < messages.length) {
+      captureAnchor();
+      setVisibleCount((count) => Math.min(messages.length, count + OLDER_PAGE_SIZE));
+      return;
+    }
+
+    const cursor = olderCursorRef.current;
+    if (!hasMoreRef.current || !cursor) return;
+    captureAnchor();
+    loadingOlderRef.current = true;
+    setLoadingOlder(true);
+    setError("");
+    try {
+      const page = await loadMessagePage(HISTORY_PAGE_SIZE, cursor);
+      if (page.messages.length === 0) {
+        hasMoreRef.current = false;
+        olderCursorRef.current = "";
+        setHasMore(false);
+        pendingAnchorRef.current = null;
+        return;
+      }
+      const older = page.messages.map((message) => toChatMessage(message));
+      hasMoreRef.current = page.hasMore;
+      olderCursorRef.current = page.nextCursor;
+      setHasMore(page.hasMore);
+      setShowAllLoaded(true);
+      setMessages((prev) => mergeMessages(older, prev));
+    } catch {
+      pendingAnchorRef.current = null;
+      setError("Older messages could not load. Check your connection, then retry.");
+    } finally {
+      loadingOlderRef.current = false;
+      setLoadingOlder(false);
+    }
+  }, [messages.length, showAllLoaded, visibleCount]);
 
   // The two soft bands over the log's edges, shown only while there is more to
   // scroll that way.
@@ -351,7 +392,7 @@ export function LiveMessageBoard({
     updateScrollEdges();
     window.addEventListener("resize", updateScrollEdges);
     return () => window.removeEventListener("resize", updateScrollEdges);
-  }, [updateScrollEdges, messages.length, visibleCount, loading]);
+  }, [updateScrollEdges, messages.length, visibleCount, showAllLoaded, loading]);
 
   // Handle scroll detection
   const handleScroll = React.useCallback(() => {
@@ -366,7 +407,7 @@ export function LiveMessageBoard({
     }
     updateScrollEdges();
     // Reaching the top of the log loads the next page of older messages.
-    if (el.scrollTop <= 24) loadOlderMessages();
+    if (el.scrollTop <= 24) void loadOlderMessages();
   }, [loadOlderMessages, updateScrollEdges]);
 
   const refreshMessages = React.useCallback(async (mode: "full" | "poll" = "full") => {
@@ -375,7 +416,8 @@ export function LiveMessageBoard({
     // second read for the same log while this one is still in flight.
     lastLoadedAtRef.current = Date.now();
     try {
-      const loaded = await loadMessages(mode === "poll" ? POLL_LIMIT : FETCH_LIMIT);
+      const page = await loadMessagePage(mode === "poll" ? POLL_LIMIT : FETCH_LIMIT);
+      const loaded = page.messages;
       setMessages((prev) => {
         const fetched = loaded.map((message) => toChatMessage(message));
         const next =
@@ -392,6 +434,13 @@ export function LiveMessageBoard({
         }
         return next;
       });
+      if (mode === "full") {
+        hasMoreRef.current = page.hasMore;
+        olderCursorRef.current = page.nextCursor;
+        setHasMore(page.hasMore);
+        setShowAllLoaded(false);
+        setVisibleCount(INITIAL_VISIBLE_MESSAGES);
+      }
       setError("");
     } catch {
       setError("Chat is offline. Check your connection, then retry.");
@@ -498,14 +547,14 @@ export function LiveMessageBoard({
         if (newMessage.author && newMessage.author !== nickname) {
           notifyNewChatMessage(newMessage.author, newMessage.text);
         }
-        setMessages((current) => [...current, message].slice(-100));
+        setMessages((current) => mergeMessages(current, [message]));
         if (!isScrolledUp) {
           setTimeout(() => scrollToBottom(true), 50);
         } else {
           setUnreadCount((c) => c + 1);
         }
       },
-      setMessages: (newMessages) => setMessages(newMessages.slice(-100)),
+      setMessages: (newMessages) => setMessages(newMessages),
       getMessages: () => messages,
       onSend: (callback) => { onSendCallbackRef.current = callback; },
       clear: () => setMessages([]),
@@ -635,8 +684,8 @@ export function LiveMessageBoard({
   };
 
   const visibleMessages = React.useMemo(
-    () => messages.slice(-visibleCount),
-    [messages, visibleCount]
+    () => (showAllLoaded ? messages : messages.slice(-visibleCount)),
+    [messages, showAllLoaded, visibleCount]
   );
 
   // Keep the reader's place when older messages are prepended: the captured
@@ -653,7 +702,7 @@ export function LiveMessageBoard({
       return;
     }
     container.scrollTop += container.scrollHeight - pending.height;
-  }, [visibleCount]);
+  }, [visibleCount, showAllLoaded, messages.length]);
 
   const remainingChars = 280 - inputText.length;
 
@@ -766,16 +815,21 @@ export function LiveMessageBoard({
             </div>
           )}
 
-          {messages.length > visibleMessages.length && (
+          {((!showAllLoaded && visibleCount < messages.length) || hasMore) && (
             <div className="flex justify-center pb-1">
               <button
                 type="button"
-                onClick={loadOlderMessages}
+                onClick={() => void loadOlderMessages()}
+                disabled={loadingOlder}
                 style={CHIP_STYLE}
-                className="inline-flex min-h-6 cursor-pointer items-center gap-1.5 px-3 py-1 text-[11px] font-medium text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white"
+                className="inline-flex min-h-6 cursor-pointer items-center gap-1.5 px-3 py-1 text-[11px] font-medium text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white disabled:cursor-wait disabled:opacity-60"
               >
-                <ArrowDown aria-hidden="true" className="h-3 w-3 rotate-180" />
-                <span>Load older messages</span>
+                {loadingOlder ? (
+                  <Loader2 aria-hidden="true" className="h-3 w-3 animate-spin" />
+                ) : (
+                  <ArrowDown aria-hidden="true" className="h-3 w-3 rotate-180" />
+                )}
+                <span>{loadingOlder ? "Loading older messages\u2026" : "Load older messages"}</span>
               </button>
             </div>
           )}
@@ -940,8 +994,9 @@ export function LiveMessageBoard({
       {pendingImage && (
         <div className="flex shrink-0 items-center gap-2.5 border-t border-white/[0.04] bg-[#191919] px-3 pt-2">
           <div className="relative">
-            <img
+            <GifImage
               src={pendingImage.url}
+              blob={pendingImage.blob}
               alt="Photo ready to send"
               className="h-12 w-12 rounded-lg object-cover"
             />

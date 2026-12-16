@@ -75,7 +75,7 @@
 
     <!-- Prebuilt Tailwind CSS (npm run build:css) -->
     <link rel="stylesheet" href="/dist/styles.css">
-    <link rel="modulepreload" href="/dist/home.bundle-K5FKSKPM.js">
+    <link rel="modulepreload" href="/dist/home.bundle-C5WGBI4W.js">
 
     <style>
       * {
@@ -234,78 +234,6 @@
           -webkit-backdrop-filter: none !important;
           backdrop-filter: none !important;
         }
-      }
-
-      /* Sponsor banners (300x250 and 160x300, one per popup). A small popup at
-         the bottom left of the screen that comes and goes on its own and has a
-         close button (src/components/CatalogAdSlot.tsx). The component sets the
-         width, because the two units differ. A game on screen hides it. */
-      .sponsor-popup {
-        position: fixed;
-        left: 16px;
-        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-        z-index: 55;
-        max-width: calc(100vw - 32px);
-        overflow: hidden;
-        border-radius: 14px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        background: #18181b;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
-        opacity: 0;
-        transform: translateY(24px);
-        pointer-events: none;
-        transition: opacity 250ms ease, transform 250ms ease;
-      }
-
-      .sponsor-popup[data-shown] {
-        opacity: 1;
-        transform: translateY(0);
-        pointer-events: auto;
-      }
-
-      .sponsor-popup__bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 4px 4px 4px 10px;
-        font-size: 10px;
-        font-weight: 600;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: #a1a1aa;
-      }
-
-      .sponsor-popup__close {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 24px;
-        height: 24px;
-        border-radius: 999px;
-        color: #e4e4e7;
-        background: rgba(255, 255, 255, 0.08);
-        transition: background 150ms ease;
-      }
-
-      .sponsor-popup__close:hover {
-        background: rgba(255, 255, 255, 0.18);
-      }
-
-      .sponsor-popup__slot {
-        display: block;
-        overflow: hidden;
-        background: transparent;
-      }
-
-      .sponsor-popup__slot iframe,
-      .sponsor-popup__slot img {
-        display: block;
-        border: 0;
-        max-width: 100%;
-      }
-
-      html.game-running .sponsor-popup {
-        display: none !important;
       }
 
       /* The native sponsor card in the catalog (src/components/NativeAdCard.tsx).
@@ -488,7 +416,7 @@
 
     <!-- Pre-compiled application bundle. It is an ES module so the settings
          and change log dialogs load as separate chunks on first use. -->
-    <script type="module" src="/dist/home.bundle-K5FKSKPM.js"></script>
+    <script type="module" src="/dist/home.bundle-C5WGBI4W.js"></script>
 
     <!-- No page-level click-handling ad scripts are loaded. The networks'
          clickunder and popunder units used to sit here: they opened a tab on

@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.19";
+export const SITE_VERSION = "1.9.26";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,73 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.26",
+    date: "December 2026",
+    title: "Google Sites backup embed codes for the top 10 games",
+    changes: [
+      "Added ready-to-paste Google Sites embed codes for the ten most-played games and one hub block that lists all ten.",
+      "Each block switches mirrors on its own when a host is blocked or offline, and checks the game page before using a front-end-only mirror.",
+    ],
+  },
+  {
+    version: "1.9.25",
+    date: "December 2026",
+    title: "Go Ultra, no sponsor card in popular games, GIFs that always play, and a side scrollbar",
+    changes: [
+      "The Go ad free button in the header and its popup are now called Go Ultra.",
+      "The sponsored card is gone from Some Popular Games, so the shelf is all games.",
+      "Chat GIFs and GIF search results now play on every device, even on phones and tablets that pause animated images, because the site draws the frames itself.",
+      "The game list has a visible side scrollbar with arrow buttons and a draggable thumb, so it can still be scrolled when the normal scroll does not work.",
+    ],
+  },
+  {
+    version: "1.9.24",
+    date: "December 2026",
+    title: "Updated footer links and a cleaner signature draw-in",
+    changes: [
+      "The footer's Instagram link now opens @sawyer_schulz2 and the portfolio link opens sawyerschulz.base31.org.",
+      "The footer signature now draws in with no brief flash of plain text beforehand.",
+    ],
+  },
+  {
+    version: "1.9.23",
+    date: "December 2026",
+    title: "New maker footer at the bottom of the game list",
+    changes: [
+      "Scrolling to the end of the game list now shows a footer with a handwritten Sawyer Schulz signature, copyright and links.",
+      "The signature draws in the first time it scrolls into view, and loads only at the bottom of the list.",
+    ],
+  },
+  {
+    version: "1.9.22",
+    date: "December 2026",
+    title: "All chat history loads, and chat saves only in Supabase",
+    changes: [
+      "The chat now loads older messages as you scroll up or tap Load older messages, so the full saved history can be viewed.",
+      "The old chat database path is retired: messages, names and photos now go only to Supabase, and the old chat routes forward there.",
+      "All 883 old chat messages and 170 photos were copied into Supabase, including any saved after the first move.",
+      "Older chat photos keep loading through the site's chat links, now served from Supabase.",
+    ],
+  },
+  {
+    version: "1.9.21",
+    date: "December 2026",
+    title: "Chat messages now save in Supabase",
+    changes: [
+      "Chat messages, claimed names and photos now save in Supabase Postgres and Storage, with no expiry date.",
+      "The latest 100 messages and 42 photos from the old chat were copied over.",
+      "Chat photos load through the site's own /api/chat link, so school filters can still show them.",
+    ],
+  },
+  {
+    version: "1.9.20",
+    date: "December 2026",
+    title: "No more bottom left popup ad",
+    changes: [
+      "The sponsor popup ad in the bottom left corner of the screen no longer opens or loads.",
+    ],
+  },
   {
     version: "1.9.19",
     date: "December 2026",

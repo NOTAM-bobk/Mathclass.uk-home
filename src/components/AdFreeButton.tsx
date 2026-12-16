@@ -246,14 +246,14 @@ export function AdFreeButton() {
             ? `Ad free for ${formatAdFreeLeft(leftMs)} more`
             : freeHoursUsed
               ? "Today's free hours are used."
-              : "Go ad free, 1 hour free"
+              : "Go Ultra, 1 hour free"
         }
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         className="h-8 shrink-0 gap-1.5 px-2.5 text-[11px] sm:h-9 sm:px-3"
       >
         <Check aria-hidden="true" data-icon className="h-3.5 w-3.5 shrink-0" />
-        <span>{active ? "Ad-free" : "Go ad free"}</span>
+        <span>{active ? "Ad-free" : "Go Ultra"}</span>
         {active && (
           <span className="font-mono tabular-nums opacity-80" aria-live="off">
             {formatAdFreeLeft(leftMs)}
@@ -295,7 +295,7 @@ export function AdFreeButton() {
                 )}
                 <div className="min-w-0 flex-1">
                   <h2 id="ad-free-title" className="text-base font-semibold leading-snug">
-                    {formView ? "Fill in the form" : "Go ad free"}
+                    {formView ? "Fill in the form" : "Go Ultra"}
                   </h2>
                   <p className="mt-0.5 text-xs leading-relaxed text-zinc-400">
                     {formView
@@ -491,7 +491,7 @@ export function AdFreeButton() {
                       >
                         <div className="flex flex-wrap items-center gap-2">
                           <Gift aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-300" />
-                          <h3 className="text-sm font-semibold text-zinc-100">Go ad free forever</h3>
+                          <h3 className="text-sm font-semibold text-zinc-100">Go Ultra forever</h3>
                           <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
                             $1 once
                           </span>

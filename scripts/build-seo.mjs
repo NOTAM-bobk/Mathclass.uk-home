@@ -210,9 +210,22 @@ for (const game of catalog) {
     );
   }
 
-  // A game page whose shell lost its language is still English.
-  if (/<html(?![^>]*\blang=)/i.test(page)) {
-    page = page.replace(/<html([^>]*)>/i, '<html lang="en"$1>');
+  // A game page whose shell lost its language is still English. Inspect only
+  // the opening <html> tag near the start of the file: bundled game scripts
+  // can contain escaped "<html>" markup that must not be touched, and pages
+  // whose markup starts at <title> have no opening tag to patch.
+  const openTag = page.slice(0, 4096).match(/<html\b[^>]*>/i)?.[0];
+  if (openTag) {
+    const langPattern = /\s+lang\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
+    const langs = openTag.match(langPattern) || [];
+    let nextTag = openTag;
+    if (langs.length === 0) {
+      nextTag = openTag.replace(/^<html\b/i, '<html lang="en"');
+    } else if (langs.length > 1) {
+      let kept = 0;
+      nextTag = openTag.replace(langPattern, (match) => (kept++ === 0 ? match : ""));
+    }
+    if (nextTag !== openTag) page = page.replace(openTag, nextTag);
   }
 
   fs.writeFileSync(file, page);

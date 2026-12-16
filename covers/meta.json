@@ -4366,11 +4366,5 @@
 "width": 512,
 "height": 512,
 "srcset": "/covers/tool-videos-128.webp?v=1.9.2 128w, /covers/tool-videos-256.webp?v=1.9.2 256w, /covers/tool-videos.webp?v=1.9.2 512w"
-},
-"game-territorial": {
-"src": "/covers/game-territorial.webp?v=1.9.2",
-"width": 512,
-"height": 512,
-"srcset": "/covers/game-territorial-128.webp?v=1.9.2 128w, /covers/game-territorial-256.webp?v=1.9.2 256w, /covers/game-territorial.webp?v=1.9.2 512w"
 }
 }

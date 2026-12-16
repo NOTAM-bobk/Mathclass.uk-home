@@ -9,6 +9,7 @@
     "build:covers": "node scripts/build-game-covers.mjs",
     "build:cover-art": "node scripts/fetch-cover-art.mjs",
     "build:cover-meta": "node scripts/build-cover-derivatives.mjs",
+    "build:embeds": "node scripts/build-google-sites-embeds.mjs",
     "build:packs": "node scripts/export-offline-packs.mjs",
     "build:seo": "node scripts/build-seo.mjs",
     "test": "node scripts/run-tests.mjs"
@@ -20,6 +21,7 @@
     "clsx": "^2.1.1",
     "framer-motion": "^14.14.0",
     "lucide-react": "^0.460.0",
+    "opentype.js": "^2.0.2",
     "qrcode-generator": "^1.4.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
