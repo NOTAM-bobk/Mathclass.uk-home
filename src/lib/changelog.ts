@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.32";
+export const SITE_VERSION = "1.9.33";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.33",
+    date: "December 2026",
+    title: "Chat v2 is back, with Gemini checking every message first",
+    changes: [
+      "The chat panel, visitor counter, Community chat link, phone Chat tab and chat settings are back in the same style as before.",
+      "Every message now goes through Google AI Studio Gemini on the server before it is saved, and photos are checked with their captions.",
+      "If the AI flags a message as bad, it is not sent and the chat says \"Don't be a naughty boy.\"; your draft stays so you can edit it.",
+      "If the moderation check cannot run, the message is held instead of being sent unchecked. The chat needs the GEMINI_API_KEY secret on its Supabase function.",
+    ],
+  },
   {
     version: "1.9.32",
     date: "December 2026",

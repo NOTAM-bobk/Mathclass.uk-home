@@ -425,8 +425,11 @@ name claims as the main site's chat.
 - Messages and photos go to \`${CHAT_FUNCTION_ORIGIN}\` with the public
   publishable key in the \`apikey\` header. Photos upload to the \`chat-photos\`
   bucket and load from public Storage on the same Supabase project.
-- Only the publishable key ships in the embed. The secret key stays in the
-  Supabase Edge Function, and the chat tables still deny the \`anon\` role.
+- Only the publishable key ships in the embed. The secret key and the Gemini
+  moderation key stay in the Supabase Edge Function, and the chat tables still
+  deny the \`anon\` role. Messages and photos go through the same server-side
+  Gemini check as the main site chat, so blocked messages show the server's
+  warning and are not posted.
 - The block reads the newest 100 messages and checks for new ones every 15
   seconds. It sends text and one photo up to 500 KB, keeps the visitor's
   nickname in the browser, claims that name on the first message and censors

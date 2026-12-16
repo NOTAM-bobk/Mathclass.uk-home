@@ -4,7 +4,8 @@
    /fonts (https://github.com/joshpuckett/allo). The single variable face covers
    weights 100-900 and adjusts optical size with the rendered size. It is the
    only font the app loads; the stacks in tailwind.config.cjs name system faces
-   after it solely to paint while it downloads. */
+   after it solely to paint while it downloads. Chat's *italic* markdown uses
+   the same face: the browser slants it instead of fetching an oblique file. */
 @font-face {
   font-family: "Allo";
   src: url("/fonts/AlloVariableFriendly.woff2") format("woff2");

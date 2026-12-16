@@ -7,6 +7,10 @@ import { useDialogFocus } from "@/lib/dialogFocus";
 import { testFrameLoad } from "@/lib/frameReachability";
 
 import {
+  isChatNotificationsEnabled,
+  setChatNotificationsEnabled,
+} from "@/lib/chatNotifications";
+import {
   isNotificationsEnabled,
   notificationsSupported,
   notificationPermission,
@@ -49,6 +53,8 @@ interface SettingsModalProps {
   onConfigChange?: (enabled: boolean, password: string) => void;
   tabCloakSettings: TabCloakSettings;
   onTabCloakChange: (settings: TabCloakSettings) => void;
+  sideChatEnabled: boolean;
+  onSideChatChange: (enabled: boolean) => void;
   sideNavHidden?: boolean;
   onSideNavHiddenChange?: (hidden: boolean) => void;
   updateReady?: boolean;
@@ -77,10 +83,10 @@ type DesktopTab = "general" | "install" | "shortcuts" | "stats" | "security" | "
 
 const DESKTOP_NAV: { heading: string; items: { id: DesktopTab; label: string; icon: React.ComponentType<{ className?: string }>; keywords: string }[] }[] = [
   { heading: "General", items: [
-    { id: "general", label: "Layout & startup", icon: LayoutGrid, keywords: "side nav navigation sidebar menu layout startup updates version check for update update now" },
+    { id: "general", label: "Layout & startup", icon: LayoutGrid, keywords: "side chat side nav navigation sidebar menu visitor counter layout startup updates version check for update update now" },
     { id: "install", label: "Install app", icon: Download, keywords: "install app pwa home screen desktop standalone add to home screen" },
     { id: "shortcuts", label: "Keyboard shortcuts", icon: Keyboard, keywords: "keyboard shortcuts hotkeys keys command palette ctrl k meta k search panic escape enter" },
-    { id: "notifications", label: "Notifications", icon: Bell, keywords: "notifications new games alerts" },
+    { id: "notifications", label: "Notifications", icon: Bell, keywords: "notifications new games chat alerts" },
   ] },
   { heading: "Privacy & safety", items: [
     { id: "security", label: "Site lock", icon: Lock, keywords: "password lock security site" },
@@ -148,6 +154,8 @@ export function SettingsModal({
   onConfigChange,
   tabCloakSettings,
   onTabCloakChange,
+  sideChatEnabled,
+  onSideChatChange,
   sideNavHidden = false,
   onSideNavHiddenChange,
   updateReady = false,
@@ -333,6 +341,9 @@ export function SettingsModal({
   const [packNotice, setPackNotice] = React.useState("");
   const [packError, setPackError] = React.useState("");
 
+  // Chat notifications
+  const [chatNotificationsOn, setChatNotificationsOn] = React.useState(isChatNotificationsEnabled);
+
   // New game notifications
   const [notificationsOn, setNotificationsOn] = React.useState(isNotificationsEnabled);
   const [notificationNotice, setNotificationNotice] = React.useState("");
@@ -489,6 +500,39 @@ export function SettingsModal({
     }
     setLockSaved(true);
     setTimeout(() => setLockSaved(false), 2200);
+  };
+
+  const handleToggleChatNotifications = async () => {
+    if (chatNotificationsOn) {
+      setChatNotificationsEnabled(false);
+      setChatNotificationsOn(false);
+      setNotificationError("");
+      setNotificationNotice("Chat message alerts turned off.");
+      return;
+    }
+
+    if (!notificationsSupported()) {
+      setNotificationError("This browser does not support notifications.");
+      return;
+    }
+
+    const result = await requestNotificationPermission();
+    setPermission(notificationPermission());
+
+    if (result === "granted") {
+      setChatNotificationsEnabled(true);
+      setChatNotificationsOn(true);
+      setNotificationError("");
+      setNotificationNotice("Chat notifications turned on!");
+    } else {
+      setChatNotificationsOn(false);
+      setNotificationNotice("");
+      setNotificationError(
+        result === "denied"
+          ? "Notifications are blocked for this site. Allow them in your browser's site settings, then try again."
+          : "Notifications were not allowed."
+      );
+    }
   };
 
   const handleToggleNotifications = async () => {
@@ -927,7 +971,7 @@ export function SettingsModal({
         <section className="flex flex-col gap-3 border-t border-white/[0.08] pt-3" aria-labelledby="layout-controls-title">
           <div>
             <h3 id="layout-controls-title" className="hidden text-base font-medium text-zinc-100 md:block">Layout & startup</h3>
-            <p className="mt-0.5 text-xs text-zinc-400">The side navigation and site updates.</p>
+            <p className="mt-0.5 text-xs text-zinc-400">The side navigation and side chat.</p>
           </div>
           <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
             <div>
@@ -936,6 +980,15 @@ export function SettingsModal({
             </div>
             <button type="button" onClick={() => onSideNavHiddenChange?.(!sideNavHidden)} className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-150 ease-out ${!sideNavHidden ? "bg-emerald-600" : "bg-zinc-700"}`} role="switch" aria-checked={!sideNavHidden} aria-label="Show side navigation">
               <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-150 ease-out ${!sideNavHidden ? "translate-x-5" : "translate-x-0"}`} />
+            </button>
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
+            <div>
+              <div className="text-sm font-medium text-zinc-200">Side chat and visitor counter</div>
+              <div className="text-xs text-zinc-500">Keep the chat panel visible beside the game catalog</div>
+            </div>
+            <button type="button" onClick={() => onSideChatChange(!sideChatEnabled)} className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-150 ease-out ${sideChatEnabled ? "bg-emerald-600" : "bg-zinc-700"}`} role="switch" aria-checked={sideChatEnabled} aria-label="Side chat and visitor counter">
+              <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-150 ease-out ${sideChatEnabled ? "translate-x-5" : "translate-x-0"}`} />
             </button>
           </div>
           {/* Check for updates card */}
@@ -1481,7 +1534,7 @@ export function SettingsModal({
         </section>
         </div>
 
-        {/* Notifications: new games */}
+        {/* Notifications: chat messages and new games */}
         <div style={paneStyle("notifications")}>
         <section className="flex flex-col gap-3 border-t border-white/[0.08] pt-3" aria-labelledby="notifications-title">
           <div className="flex items-center gap-2">
@@ -1491,7 +1544,7 @@ export function SettingsModal({
             >
               <Bell
                 aria-hidden="true"
-                className={`w-4 h-4 ${notificationsOn ? "text-emerald-400" : "text-zinc-400"}`}
+                className={`w-4 h-4 ${notificationsOn || chatNotificationsOn ? "text-emerald-400" : "text-zinc-400"}`}
               />
             </div>
             <div>
@@ -1499,7 +1552,7 @@ export function SettingsModal({
                 <span id="notifications-title">Notification settings</span>
               </div>
               <div className="text-xs text-zinc-400">
-                Alerts for new games.
+                Alerts for live chat and new games.
               </div>
             </div>
           </div>
@@ -1507,6 +1560,30 @@ export function SettingsModal({
           <div className="flex items-start gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-xs text-zinc-400">
             <ShieldAlert aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-500" />
             Install the app first. Notifications need it.
+          </div>
+
+          {/* Option: Notify me when new chat message */}
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+            <div>
+              <div className="text-sm font-medium text-zinc-200">Notify me when new chat message</div>
+              <div className="text-xs text-zinc-400">Get browser notifications when other racers post in live chat</div>
+            </div>
+            <button
+              type="button"
+              onClick={handleToggleChatNotifications}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-150 ease-out ease-out ${
+                chatNotificationsOn ? "bg-emerald-600" : "bg-zinc-700"
+              }`}
+              role="switch"
+              aria-checked={chatNotificationsOn}
+              aria-label="Notify me when new chat message"
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition-transform duration-150 ease-out ease-out ${
+                  chatNotificationsOn ? "translate-x-5" : "translate-x-0"
+                }`}
+              />
+            </button>
           </div>
 
           {/* Option: New game notifications */}

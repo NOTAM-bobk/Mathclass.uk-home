@@ -4,6 +4,11 @@
 // live in Postgres and Storage, with no expiry. The browser only carries the
 // publishable key; this function uses the project's secret key from the Edge
 // Function environment to reach the locked-down chat tables.
+//
+// Every outgoing message is checked by Gemini before it is stored. The Gemini
+// key stays in this function's environment; the browser never sees it.
+
+import { moderateMessage, NAUGHTY_MESSAGE, type ModerationImage } from "./moderation.ts";
 
 const FUNCTION_SLUG = "polytrack-chat";
 const MESSAGE_MAX_LENGTH = 280;
@@ -285,6 +290,34 @@ async function resolveChatImage(value: unknown): Promise<string> {
   return Array.isArray(rows) && rows.length > 0 ? `/api/chat/images/${rows[0].id}` : "";
 }
 
+function bytesToBase64(bytes: Uint8Array): string {
+  const chunkSize = 0x8000;
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return btoa(binary);
+}
+
+// Reads the stored photo so Gemini can inspect the whole message, caption and
+// image together, before the message row is written.
+async function loadStoredChatImage(path: string): Promise<ModerationImage | null> {
+  const match = path.match(/^\/api\/chat\/images\/([a-zA-Z0-9-]{8,64})$/);
+  if (!match) return null;
+  const response = await storage(`object/${IMAGE_BUCKET}/${encodeURIComponent(match[1])}`);
+  if (!response.ok) throw new Error(`photo read failed with ${response.status}`);
+  const mimeType = (response.headers.get("content-type") || "")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
+  if (!IMAGE_TYPES.includes(mimeType)) throw new Error("stored photo has an unsupported type");
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.byteLength === 0 || bytes.byteLength > IMAGE_MAX_BYTES) {
+    throw new Error("stored photo has an invalid size");
+  }
+  return { mimeType, dataBase64: bytesToBase64(bytes) };
+}
+
 async function postMessage(request: Request): Promise<Response> {
   const ipHash = await sha256Hex(clientIp(request));
   const limit = await rateLimit(`message:${ipHash}`, 30, 60);
@@ -297,6 +330,39 @@ async function postMessage(request: Request): Promise<Response> {
   const author = clean(body?.author, 32, "Guest");
   const image = await resolveChatImage(body?.image);
   if (!text && !image) return fail("Write a message or add a photo first.", 422);
+
+  const attachment = image ? await loadStoredChatImage(image) : null;
+  const verdict = await moderateMessage({
+    text,
+    author,
+    image: attachment,
+    apiKey: env("GEMINI_API_KEY"),
+    model: env("GEMINI_MODERATION_MODEL"),
+  });
+  if (!verdict.allowed) {
+    if (verdict.blocked) {
+      console.warn(
+        JSON.stringify({
+          level: "warn",
+          service: FUNCTION_SLUG,
+          moderation: "blocked",
+          reason: verdict.reason,
+        })
+      );
+      return fail(NAUGHTY_MESSAGE, 422, { code: "message_blocked", moderated: true });
+    }
+    console.error(
+      JSON.stringify({
+        level: "error",
+        service: FUNCTION_SLUG,
+        moderation: "unavailable",
+        failure: verdict.failure,
+      })
+    );
+    return fail("The chat can't check messages right now. Please try again in a moment.", 503, {
+      code: "moderation_unavailable",
+    });
+  }
 
   if ((await claimName(author, ownerToken(body?.owner))) === "taken") {
     return fail("That name is already taken. Pick a new one.", 409, { code: "name_taken" });

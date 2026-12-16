@@ -182,6 +182,7 @@ test("the chat embed connects straight to Supabase and stays self-contained", as
   const { MAX_EMBED_CHARS } = await loadGenerator();
   const { CHAT_SUPABASE_ORIGIN, CHAT_PUBLISHABLE_KEY, parseBlockedWords } = await loadChatBuilder();
   const html = fs.readFileSync(path.join(EMBED_DIR, "chat.html"), "utf8");
+  const hubApi = fs.readFileSync(path.join(ROOT, "src", "lib", "hubApi.ts"), "utf8");
 
   assert.ok(html.length <= MAX_EMBED_CHARS, `chat.html is ${html.length} characters`);
   assert.ok(html.includes('id="mc"'));
@@ -198,6 +199,8 @@ test("the chat embed connects straight to Supabase and stays self-contained", as
   assert.ok(!html.includes("/api/chat"), "chat embed must not use the site proxy");
   assert.ok(!html.includes("/api/hub"), "chat embed must not use the hub proxy");
   assert.ok(!html.includes("chat.mathclass.uk"), "chat embed must not depend on the chat subdomain");
+  assert.ok(hubApi.includes(`CHAT_SUPABASE_ORIGIN = "${CHAT_SUPABASE_ORIGIN}"`));
+  assert.ok(hubApi.includes(`CHAT_PUBLISHABLE_KEY = "${CHAT_PUBLISHABLE_KEY}"`));
 
   const hosts = new Set(
     [...html.matchAll(/https?:\/\/[a-z0-9.-]+/gi)].map((match) => new URL(match[0]).host)
