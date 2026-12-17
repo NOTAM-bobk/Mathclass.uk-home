@@ -19,6 +19,7 @@ import {
   resolveModerationKey,
   type ModerationImage,
 } from "./moderation.ts";
+import { prepareModerationMedia } from "./imageModeration.ts";
 import { serverBlockedWordReason } from "./blockedWords.ts";
 
 const FUNCTION_SLUG = "polytrack-chat";
@@ -392,10 +393,28 @@ async function postMessage(request: Request): Promise<Response> {
   }
 
   const attachment = image ? await loadStoredChatImage(image) : null;
+  // Gemini cannot read GIF files, so an animated GIF is decoded into PNG
+  // frames here and the AI looks at the frames across the whole animation.
+  const media = attachment ? await prepareModerationMedia(attachment) : null;
+  if (attachment && !media) {
+    console.error(
+      JSON.stringify({
+        level: "error",
+        service: FUNCTION_SLUG,
+        moderation: "unavailable",
+        failure: "unreadable_media",
+      })
+    );
+    return fail("Unable to send messages.", 503, {
+      code: "moderation_unavailable",
+    });
+  }
   const verdict = await moderateMessage({
     text,
     author,
-    image: attachment,
+    image: media?.image ?? null,
+    frames: media?.frames ?? null,
+    gif: media?.gif ?? null,
     apiKey: geminiApiKey(request),
     model: env("GEMINI_MODERATION_MODEL"),
   });

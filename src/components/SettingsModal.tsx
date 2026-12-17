@@ -1,6 +1,6 @@
 import { checkForUpdate, applyUpdate, type CheckUpdateResult } from "@/lib/updateChecker";
 import * as React from "react";
-import { X, ArrowLeft, ChevronRight, Lock, ShieldAlert, Check, Key, ShieldCheck, Eye, EyeOff, Bell, BellOff, Github, Globe, Download, Trash2, Bug, BarChart3, Timer, MousePointerClick, Gamepad2, Trophy, Search, LayoutGrid, WifiOff, EyeOff as CloakIcon, Siren, Link2, Mail, RotateCcw, Gift, ExternalLink, Keyboard, RefreshCw, CheckCircle2, Share2 } from "lucide-react";
+import { X, ArrowLeft, ChevronRight, Lock, ShieldAlert, Check, Key, ShieldCheck, Eye, EyeOff, Bell, BellOff, Globe, Download, Trash2, Bug, BarChart3, Timer, MousePointerClick, Gamepad2, Trophy, Search, LayoutGrid, WifiOff, EyeOff as CloakIcon, Siren, Link2, Mail, RotateCcw, Gift, ExternalLink, Keyboard, RefreshCw, CheckCircle2, Share2 } from "lucide-react";
 import { loadReferrals, type ReferralLink } from "@/lib/referrals";
 import { SITE_VERSION } from "@/lib/changelog";
 import { useDialogFocus } from "@/lib/dialogFocus";
@@ -99,7 +99,7 @@ const DESKTOP_NAV: { heading: string; items: { id: DesktopTab; label: string; ic
     { id: "offline", label: "Offline games", icon: WifiOff, keywords: "offline download cache packs" },
   ] },
   { heading: "About & links", items: [
-    { id: "proxies", label: "Proxies & source", icon: Link2, keywords: "source code github proxies mirrors" },
+    { id: "proxies", label: "Proxies & mirrors", icon: Link2, keywords: "proxies mirrors" },
     { id: "referrals", label: "Referrals", icon: Gift, keywords: "referral referrals reward rewards links partners support exclusive" },
     { id: "support", label: "Support", icon: Mail, keywords: "support contact email help games@mathclass.uk bug report message" },
   ] },
@@ -2036,28 +2036,9 @@ export function SettingsModal({
         </section>
         </div>
 
-        {/* About: source code and proxy links */}
+        {/* About: proxy links, mirror list and game data credits */}
         <div style={paneStyle("proxies")}>
-        <section aria-label="Source code and proxies" className="flex flex-col gap-3 border-t border-white/[0.08] pt-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="text-sm font-medium text-zinc-100">Source code</div>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-zinc-500">
-                Read the code that runs this site.
-              </p>
-            </div>
-            <a
-              href="https://github.com/NOTAM-bobk/polytrack"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={CHIP_STYLE}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white"
-            >
-              <Github aria-hidden="true" className="h-3.5 w-3.5 text-zinc-400" />
-              <span>View source code</span>
-            </a>
-          </div>
-
+        <section aria-label="Proxies and game data" className="flex flex-col gap-3 border-t border-white/[0.08] pt-3">
           <div
             style={{
               borderRadius: 12,

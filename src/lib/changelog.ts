@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.40";
+export const SITE_VERSION = "1.9.41";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.41",
+    date: "December 2026",
+    title: "Chat AI checks photos and GIFs, and the Go Ultra button is gone",
+    changes: [
+      "The chat AI now looks at every photo and GIF before a message is saved. It blocks photos and GIF frames that are nude, sexual, violent, gross, hateful or otherwise inappropriate for a school-friendly site.",
+      "Animated GIFs are checked across the whole animation: the chat server turns up to eight GIF frames into pictures for the AI, instead of sending a GIF file the AI cannot read.",
+      "Removed the Go Ultra button from the header and the phone menu.",
+      "Removed the GitHub source code link from Settings.",
+    ],
+  },
   {
     version: "1.9.40",
     date: "December 2026",

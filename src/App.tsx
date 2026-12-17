@@ -3,7 +3,6 @@ import * as React from "react";
 import { createPortal, flushSync } from "react-dom";
 import { GameCatalog, initialCategory, initialSearchQuery, type CategoryId } from "./components/GameCatalog";
 import { SideNav, SideNavDrawer, canHoverPointer, type SideNavSection } from "./components/SideNav";
-import { AdFreeButton } from "./components/AdFreeButton";
 import { HeaderNetworkMenu } from "./components/HeaderNetworkMenu";
 import { MobileNavMenu } from "./components/MobileNavMenu";
 import { LiveMessageBoard } from "./components/LiveMessageBoard";
@@ -831,7 +830,6 @@ export function App() {
             </div>
 
             <div className="relative z-10 order-3 ml-auto hidden shrink-0 items-center gap-1 sm:order-4 sm:flex sm:gap-2">
-              <AdFreeButton />
               <ShareButton showButton={false} />
             </div>
           </div>
