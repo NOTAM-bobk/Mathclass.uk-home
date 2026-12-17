@@ -4,6 +4,13 @@
 // row. The helper is plain TypeScript with an injectable fetch so the same
 // code can be tested under Node as well as deployed under Deno.
 
+import {
+  hasModerationBypassCode,
+  stripModerationBypassCode,
+} from "./moderationBypass.ts";
+
+export { hasModerationBypassCode, stripModerationBypassCode };
+
 export const GEMINI_MODEL = "gemini-3.5-flash-lite";
 export const GEMINI_ENDPOINT_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 export const NAUGHTY_MESSAGE = "Don't be a naughty boy.";
@@ -492,6 +499,12 @@ export interface ModerateMessageInput extends ModerationRequestInput {
  * fails closed, so an unavailable moderator can never let a message through.
  */
 export async function moderateMessage(input: ModerateMessageInput): Promise<ModerationResult> {
+  // The /0311/ code turns moderation off for this message. No hard-block
+  // screen and no Gemini call run, so it does not need the API key either.
+  if (hasModerationBypassCode(input.text)) {
+    return { allowed: true, reason: "bypass_code" };
+  }
+
   const blockedReason = hardBlockReason(`${input.author || ""}\n${input.text || ""}`);
   if (blockedReason) {
     return { allowed: false, blocked: true, reason: `hard_block:${blockedReason}` };

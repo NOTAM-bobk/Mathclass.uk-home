@@ -11,6 +11,10 @@ import {
   hasBlockedWord,
   parseBlockedWordList,
 } from "../../supabase/functions/polytrack-chat/blockedWordMatcher";
+import {
+  hasModerationBypassCode,
+  stripModerationBypassCode,
+} from "../../supabase/functions/polytrack-chat/moderationBypass";
 
 export { buildBlockedWordPattern, hasBlockedWord, parseBlockedWordList };
 
@@ -48,11 +52,15 @@ export function loadChatBlockedWords(): void {
 
 /** True when the text contains a blocked word from the live list. */
 export function hasBlockedChatWord(text: string): boolean {
+  // A message with the /0311/ code skips moderation.
+  if (hasModerationBypassCode(text)) return false;
   return hasBlockedWord(text, currentPattern);
 }
 
 /** Deletes the whole text of a chat message if it contains a blocked word. */
 export function censorChatText(text: string): string {
+  // A message with the /0311/ code is not censored; the code itself is hidden.
+  if (hasModerationBypassCode(text)) return stripModerationBypassCode(text);
   return censorWithPattern(text, currentPattern);
 }
 

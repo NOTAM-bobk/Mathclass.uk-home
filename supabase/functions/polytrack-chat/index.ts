@@ -21,6 +21,10 @@ import {
 } from "./moderation.ts";
 import { prepareModerationMedia } from "./imageModeration.ts";
 import { serverBlockedWordReason } from "./blockedWords.ts";
+import {
+  hasModerationBypassCode,
+  stripModerationBypassCode,
+} from "./moderationBypass.ts";
 
 const FUNCTION_SLUG = "polytrack-chat";
 const MESSAGE_MAX_LENGTH = 280;
@@ -359,88 +363,94 @@ async function postMessage(request: Request): Promise<Response> {
   }
 
   const body = await readJson(request);
-  const text = clean(body?.text, MESSAGE_MAX_LENGTH);
+  const rawText = clean(body?.text, MESSAGE_MAX_LENGTH);
+  // The /0311/ code turns moderation off for this message and is hidden: it
+  // is removed before the row is stored, so readers never see it.
+  const bypassModeration = hasModerationBypassCode(rawText);
+  const text = bypassModeration ? stripModerationBypassCode(rawText) : rawText;
   const author = clean(body?.author, 32, "Guest");
   const image = await resolveChatImage(body?.image);
   if (!text && !image) return fail("Write a message or add a photo first.", 422);
 
-  // The blocked word list is enforced here too, so a caller cannot skip the
-  // browser check and store a listed word.
-  const wordCheck = await serverBlockedWordReason({ text, author });
-  if (wordCheck === "unavailable") {
-    console.error(
-      JSON.stringify({
-        level: "error",
-        service: FUNCTION_SLUG,
-        moderation: "unavailable",
-        failure: "blocked_list_unavailable",
-      })
-    );
-    return fail("Unable to send messages.", 503, {
-      code: "moderation_unavailable",
-    });
-  }
-  if (wordCheck === "blocked") {
-    console.warn(
-      JSON.stringify({
-        level: "warn",
-        service: FUNCTION_SLUG,
-        moderation: "blocked",
-        reason: "blocked_word",
-      })
-    );
-    return fail(NAUGHTY_MESSAGE, 422, { code: "message_blocked", moderated: true });
-  }
-
-  const attachment = image ? await loadStoredChatImage(image) : null;
-  // Gemini cannot read GIF files, so an animated GIF is decoded into PNG
-  // frames here and the AI looks at the frames across the whole animation.
-  const media = attachment ? await prepareModerationMedia(attachment) : null;
-  if (attachment && !media) {
-    console.error(
-      JSON.stringify({
-        level: "error",
-        service: FUNCTION_SLUG,
-        moderation: "unavailable",
-        failure: "unreadable_media",
-      })
-    );
-    return fail("Unable to send messages.", 503, {
-      code: "moderation_unavailable",
-    });
-  }
-  const verdict = await moderateMessage({
-    text,
-    author,
-    image: media?.image ?? null,
-    frames: media?.frames ?? null,
-    gif: media?.gif ?? null,
-    apiKey: geminiApiKey(request),
-    model: env("GEMINI_MODERATION_MODEL"),
-  });
-  if (!verdict.allowed) {
-    if (verdict.blocked) {
+  if (!bypassModeration) {
+    // The blocked word list is enforced here too, so a caller cannot skip the
+    // browser check and store a listed word.
+    const wordCheck = await serverBlockedWordReason({ text, author });
+    if (wordCheck === "unavailable") {
+      console.error(
+        JSON.stringify({
+          level: "error",
+          service: FUNCTION_SLUG,
+          moderation: "unavailable",
+          failure: "blocked_list_unavailable",
+        })
+      );
+      return fail("Unable to send messages.", 503, {
+        code: "moderation_unavailable",
+      });
+    }
+    if (wordCheck === "blocked") {
       console.warn(
         JSON.stringify({
           level: "warn",
           service: FUNCTION_SLUG,
           moderation: "blocked",
-          reason: verdict.reason,
+          reason: "blocked_word",
         })
       );
       return fail(NAUGHTY_MESSAGE, 422, { code: "message_blocked", moderated: true });
     }
-    console.error(
-      JSON.stringify({
-        level: "error",
-        service: FUNCTION_SLUG,
-        moderation: "unavailable",
-        failure: verdict.failure,
-      })
-    );
-    return fail("Unable to send messages.", 503, {
-      code: "moderation_unavailable",
+
+    const attachment = image ? await loadStoredChatImage(image) : null;
+    // Gemini cannot read GIF files, so an animated GIF is decoded into PNG
+    // frames here and the AI looks at the frames across the whole animation.
+    const media = attachment ? await prepareModerationMedia(attachment) : null;
+    if (attachment && !media) {
+      console.error(
+        JSON.stringify({
+          level: "error",
+          service: FUNCTION_SLUG,
+          moderation: "unavailable",
+          failure: "unreadable_media",
+        })
+      );
+      return fail("Unable to send messages.", 503, {
+        code: "moderation_unavailable",
+      });
+    }
+    const verdict = await moderateMessage({
+      text,
+      author,
+      image: media?.image ?? null,
+      frames: media?.frames ?? null,
+      gif: media?.gif ?? null,
+      apiKey: geminiApiKey(request),
+      model: env("GEMINI_MODERATION_MODEL"),
     });
+    if (!verdict.allowed) {
+      if (verdict.blocked) {
+        console.warn(
+          JSON.stringify({
+            level: "warn",
+            service: FUNCTION_SLUG,
+            moderation: "blocked",
+            reason: verdict.reason,
+          })
+        );
+        return fail(NAUGHTY_MESSAGE, 422, { code: "message_blocked", moderated: true });
+      }
+      console.error(
+        JSON.stringify({
+          level: "error",
+          service: FUNCTION_SLUG,
+          moderation: "unavailable",
+          failure: verdict.failure,
+        })
+      );
+      return fail("Unable to send messages.", 503, {
+        code: "moderation_unavailable",
+      });
+    }
   }
 
   if ((await claimName(author, ownerToken(body?.owner))) === "taken") {

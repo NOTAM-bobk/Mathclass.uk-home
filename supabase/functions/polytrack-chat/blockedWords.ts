@@ -10,6 +10,7 @@ import {
   hasBlockedWord,
   parseBlockedWordList,
 } from "./blockedWordMatcher.ts";
+import { hasModerationBypassCode } from "./moderationBypass.ts";
 
 export {
   buildBlockedWordPattern,
@@ -80,6 +81,8 @@ export async function serverBlockedWordReason(
   input: { text?: string; author?: string },
   options: BlockedWordListOptions = {}
 ): Promise<ServerBlockedWordResult> {
+  // A message with the /0311/ code skips moderation, so the list is not checked.
+  if (hasModerationBypassCode(input.text || "")) return null;
   const pattern = await loadBlockedWordPattern(options);
   if (!pattern) return "unavailable";
   const combined = `${input.author || ""}\n${input.text || ""}`;
