@@ -25,6 +25,7 @@ import {
   hasModerationBypassCode,
   stripModerationBypassCode,
 } from "./moderationBypass.ts";
+import { isBlockedAdminName } from "./adminName.ts";
 
 const FUNCTION_SLUG = "polytrack-chat";
 const MESSAGE_MAX_LENGTH = 280;
@@ -217,6 +218,34 @@ async function claimName(name: string, owner: string): Promise<"owned" | "taken"
   return Array.isArray(rows) && rows[0]?.owner_hash === ownerHash ? "owned" : "taken";
 }
 
+const ADMIN_NAME_ERROR = "That name is not allowed.";
+
+// A browser owner is unlocked for the admin name once it has sent a message
+// with the /0311/ code. The owner token never reaches the database; only its
+// SHA-256 hash is stored.
+async function ownerUnlockedAdmin(ownerHash: string): Promise<boolean> {
+  if (!ownerHash) return false;
+  const response = await rest(
+    `chat_bypass_unlocks?select=owner_hash&owner_hash=eq.${encodeURIComponent(ownerHash)}&limit=1`
+  );
+  if (!response.ok) throw new Error(`bypass unlock lookup failed with ${response.status}`);
+  const rows = await response.json();
+  return Array.isArray(rows) && rows.length > 0;
+}
+
+async function recordBypassUnlock(ownerHash: string, ipHash: string): Promise<void> {
+  if (!ownerHash) return;
+  const response = await rest("chat_bypass_unlocks", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      prefer: "resolution=ignore-duplicates,return=minimal",
+    },
+    body: JSON.stringify({ owner_hash: ownerHash, ip_hash: ipHash }),
+  });
+  if (!response.ok) throw new Error(`bypass unlock save failed with ${response.status}`);
+}
+
 async function claimUsername(request: Request): Promise<Response> {
   const ipHash = await sha256Hex(clientIp(request));
   const limit = await rateLimit(`chat_name:${ipHash}`, 12, 600);
@@ -228,6 +257,12 @@ async function claimUsername(request: Request): Promise<Response> {
   const owner = ownerToken(body?.owner);
   if (!name) return fail("Pick a name first.", 422);
   if (!owner) return fail("Missing owner token.", 422);
+  if (isBlockedAdminName(name)) {
+    const ownerHash = await sha256Hex("chat-owner:" + owner);
+    if (!(await ownerUnlockedAdmin(ownerHash))) {
+      return fail(ADMIN_NAME_ERROR, 422, { code: "name_blocked" });
+    }
+  }
   if ((await claimName(name, owner)) !== "owned") {
     return fail("That name is already taken. Pick a new one.", 409, { code: "name_taken" });
   }
@@ -453,7 +488,16 @@ async function postMessage(request: Request): Promise<Response> {
     }
   }
 
-  if ((await claimName(author, ownerToken(body?.owner))) === "taken") {
+  const owner = ownerToken(body?.owner);
+  const ownerHash = owner ? await sha256Hex("chat-owner:" + owner) : "";
+  // The admin names stay blocked until this browser sends a message with the
+  // /0311/ code. A message with the code may also claim the name right away.
+  const adminNameAllowed =
+    bypassModeration || (ownerHash ? await ownerUnlockedAdmin(ownerHash) : false);
+  if (isBlockedAdminName(author) && !adminNameAllowed) {
+    return fail(ADMIN_NAME_ERROR, 422, { code: "name_blocked" });
+  }
+  if ((await claimName(author, owner)) === "taken") {
     return fail("That name is already taken. Pick a new one.", 409, { code: "name_taken" });
   }
 
@@ -472,6 +516,21 @@ async function postMessage(request: Request): Promise<Response> {
     }),
   });
   if (!insert.ok) throw new Error(`message insert failed with ${insert.status}`);
+  // A saved message with the code unlocks the admin name for this browser.
+  if (bypassModeration && ownerHash) {
+    try {
+      await recordBypassUnlock(ownerHash, ipHash);
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          level: "error",
+          service: FUNCTION_SLUG,
+          failure: "bypass_unlock_save",
+          message: error instanceof Error ? error.message : String(error),
+        })
+      );
+    }
+  }
   const rows = await insert.json();
   return json({ ok: true, message: rowToMessage(rows[0]) }, 201);
 }

@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.44";
+export const SITE_VERSION = "1.9.45";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.45",
+    date: "December 2026",
+    title: "Admin chat names need the /0311/ code",
+    changes: [
+      "The chat blocks the names admin and The Admin in any capitalization, spacing, symbols or look-alike letters.",
+      "Sending a message with the /0311/ code unlocks the admin name for that browser, and the code still stays hidden.",
+    ],
+  },
   {
     version: "1.9.44",
     date: "December 2026",
