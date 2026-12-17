@@ -231,7 +231,7 @@ test("moderateMessage sends GIF frames and blocks a bad GIF verdict", async () =
 
 test("the moderation prompt covers photos and GIF frames", () => {
   const prompt = MODERATION_SYSTEM_PROMPT.toLowerCase();
-  for (const term of ["image", "gif", "nudity", "gross", "frames", "weird"]) {
+  for (const term of ["image", "gif", "nudity", "frames", "non-graphic", "do not block an image solely"]) {
     assert.ok(prompt.includes(term), `prompt is missing ${term}`);
   }
 });

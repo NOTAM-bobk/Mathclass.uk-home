@@ -174,6 +174,8 @@ test("the moderation prompt covers racism, slurs, fights, violence and guns", ()
     assert.ok(prompt.includes(term), `prompt is missing ${term}`);
   }
   assert.ok(prompt.includes("leetspeak"));
+  assert.ok(prompt.includes("do not block a message solely because it mentions or reports a sensitive topic"));
+  assert.ok(prompt.includes("if context is genuinely ambiguous, allow the message"));
 });
 
 test("hard-blocked messages are refused before Gemini is called", async () => {
