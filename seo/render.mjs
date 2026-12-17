@@ -1304,6 +1304,9 @@ function prerenderStyle() {
       #seo-prerender details{border-top:1px solid rgba(255,255,255,.08);padding:.7rem 0}
       #seo-prerender summary{cursor:pointer;color:#f4f4f5;font-weight:600;font-size:.95rem}
       #seo-prerender .seo-play{display:inline-block;margin:.5rem 0;padding:.55rem 1.1rem;border-radius:999px;background:#fff;color:#09090b;font-weight:600;text-decoration:none}
+      #seo-prerender .seo-footer-badge{margin:1.25rem 0 0}
+      #seo-prerender .seo-footer-badge a{display:inline-block;text-decoration:none}
+      #seo-prerender .seo-footer-badge img{display:block}
       @media (prefers-reduced-motion:reduce){#seo-prerender *{scroll-behavior:auto}}
     </style>`;
 }
@@ -1364,7 +1367,8 @@ ${INFO_PAGES.map(
   (page) => `            <li><a href="${infoPagePath(page.slug)}">${escapeHtml(page.label)}</a></li>`,
 ).join("\n")}
           </ul>
-        </nav>`;
+        </nav>
+        <p class="seo-footer-badge"><a href="https://twelve.tools" target="_blank"><img src="https://twelve.tools/badge0-white.svg" alt="Featured on Twelve Tools" width="148" height="40"></a></p>`;
   return prerenderShell(inner);
 }
 

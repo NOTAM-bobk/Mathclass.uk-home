@@ -174,6 +174,18 @@ export function SeoContent({ games, onOpenGame }: SeoContentProps) {
           Report a bug
         </a>
       </nav>
+
+      <div>
+        <a href="https://twelve.tools" target="_blank" className="inline-block">
+          <img
+            src="https://twelve.tools/badge0-white.svg"
+            alt="Featured on Twelve Tools"
+            width={148}
+            height={40}
+            className="block"
+          />
+        </a>
+      </div>
     </section>
   );
 }

@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.41";
+export const SITE_VERSION = "1.9.42";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.42",
+    date: "December 2026",
+    title: "Twelve Tools badge in the site footer",
+    changes: [
+      "Added the Featured on Twelve Tools badge to the footer on the home page, in the static HTML and in the page itself.",
+    ],
+  },
   {
     version: "1.9.41",
     date: "December 2026",
