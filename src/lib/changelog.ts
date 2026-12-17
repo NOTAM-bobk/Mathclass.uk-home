@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.42";
+export const SITE_VERSION = "1.9.43";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.43",
+    date: "December 2026",
+    title: "Chat allows mild, non-targeted swearing",
+    changes: [
+      "The chat AI is less likely to block mild profanity when it is not directed at or used to harass someone.",
+    ],
+  },
   {
     version: "1.9.42",
     date: "December 2026",
