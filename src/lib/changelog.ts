@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.26";
+export const SITE_VERSION = "1.9.41";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,151 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.41",
+    date: "December 2026",
+    title: "Chat AI checks photos and GIFs, and the Go Ultra button is gone",
+    changes: [
+      "The chat AI now looks at every photo and GIF before a message is saved. It blocks photos and GIF frames that are nude, sexual, violent, gross, hateful or otherwise inappropriate for a school-friendly site.",
+      "Animated GIFs are checked across the whole animation: the chat server turns up to eight GIF frames into pictures for the AI, instead of sending a GIF file the AI cannot read.",
+      "Removed the Go Ultra button from the header and the phone menu.",
+      "Removed the GitHub source code link from Settings.",
+    ],
+  },
+  {
+    version: "1.9.40",
+    date: "December 2026",
+    title: "The chat server now rejects blocked words too",
+    changes: [
+      "The chat server now rejects any message or display name with a word from chatblockedwordlist.txt, so skipping the browser check cannot send blocked text.",
+      "If the server cannot load the blocked list, it refuses the message instead of saving it unchecked.",
+    ],
+  },
+  {
+    version: "1.9.39",
+    date: "December 2026",
+    title: "Blocked chat words now delete the whole message text",
+    changes: [
+      "When a chat message contains a word from chatblockedwordlist.txt, the whole message text is deleted instead of keeping the first and last letters.",
+      "The chat does not send a message with a blocked word. The draft is cleared and the chat says the whole message was deleted.",
+      "Saved messages with a blocked word show no text, or only their photo when one was attached.",
+    ],
+  },
+  {
+    version: "1.9.38",
+    date: "December 2026",
+    title: "Gemini key stays in Cloudflare and messages need a successful AI check",
+    changes: [
+      "The chat Worker now reads the GEMINI_API_KEY Cloudflare environment variable and sends it only on message posts.",
+      "If that key is missing or the AI check cannot succeed, the message is not saved and the chat says \"Unable to send messages.\"",
+    ],
+  },
+  {
+    version: "1.9.37",
+    date: "December 2026",
+    title: "Chat only on poly2, stricter moderation, and the Google Sites chat embed is gone",
+    changes: [
+      "The chat panel, chat links, visitor counter and chat settings now appear only on poly2.benlaunches.icu. Other hosts hide them, and the chat backend rejects their requests.",
+      "The chat AI now refuses racism, slurs, fights, violence and guns. A fixed server-side screen blocks clear violations before Gemini is called, including leet and spaced-out attempts.",
+      "Removed the Google Sites chat embed and its builder. The game embed codes for Google Sites stay.",
+    ],
+  },
+  {
+    version: "1.9.36",
+    date: "December 2026",
+    title: "The chat starts fresh with zero messages",
+    changes: [
+      "Cleared the saved chat messages and their photos.",
+      "Old copies of sent messages kept in the browser are removed, so a cleared chat shows zero messages.",
+    ],
+  },
+  {
+    version: "1.9.35",
+    date: "December 2026",
+    title: "The chat says \"Unable to send messages.\" when the AI check cannot run",
+    changes: [
+      "When the AI moderation check is unavailable, the chat now says \"Unable to send messages.\" instead of a longer technical message. Messages are still held until the check works again.",
+    ],
+  },
+  {
+    version: "1.9.34",
+    date: "December 2026",
+    title: "A first-open chat disclaimer, a good-behavior checkbox, and tighter rate limits",
+    changes: [
+      "The first time you open the chat in a browser, a disclaimer explains that reports of bad behavior mean chat has to be moderated.",
+      "You must tick \"I will be a good boy\" before the chat opens; the answer is remembered in this browser.",
+      "The chat is rate limited to 5 messages a minute with a 5-second gap, and the server allows 20 messages a minute and 6 photos every 10 minutes.",
+    ],
+  },
+  {
+    version: "1.9.33",
+    date: "December 2026",
+    title: "Chat v2 is back, with Gemini checking every message first",
+    changes: [
+      "The chat panel, visitor counter, Community chat link, phone Chat tab and chat settings are back in the same style as before.",
+      "Every message now goes through Google AI Studio Gemini on the server before it is saved, and photos are checked with their captions.",
+      "If the AI flags a message as bad, it is not sent and the chat says \"Don't be a naughty boy.\"; your draft stays so you can edit it.",
+      "If the moderation check cannot run, the message is held instead of being sent unchecked. The chat needs the GEMINI_API_KEY secret on its Supabase function.",
+    ],
+  },
+  {
+    version: "1.9.32",
+    date: "December 2026",
+    title: "The chat is completely gone from the site UI",
+    changes: [
+      "Deleted the chat panel, the full-screen chat view, the Chat link in the side navigation and the Chat tab on phones.",
+      "Deleted the Chat link from the Sites menu, the side chat switch and the chat notification option in Settings.",
+      "Removed the chat-only UI code and its assets; the chat backend and standalone Google Sites embed stay in place.",
+      "The chat column and the visitor counter under it are gone, so the game catalog now uses the full width of the screen.",
+    ],
+  },
+  {
+    version: "1.9.31",
+    date: "December 2026",
+    title: "The chat is hidden from the site",
+    changes: [
+      "The chat panel, visitor counter, Community chat link and mobile Chat tab are hidden.",
+      "The Chat link is gone from the Sites menu and phone menu, and the chat settings cards are hidden.",
+      "The chat backend stays in place, so the chat can come back with one switch.",
+    ],
+  },
+  {
+    version: "1.9.30",
+    date: "December 2026",
+    title: "The footer at the bottom of the game list is gone",
+    changes: [
+      "Removed the footer at the very bottom of the game list, with the signature, name, copyright, social links and DMCA notice.",
+    ],
+  },
+  {
+    version: "1.9.29",
+    date: "December 2026",
+    title: "A backup link if the site gets blocked",
+    changes: [
+      "A banner under the top nav says we will still be here if the site gets blocked, with a link to the backup Google Site.",
+      "The little X button closes the banner and keeps it closed in this browser.",
+    ],
+  },
+  {
+    version: "1.9.28",
+    date: "December 2026",
+    title: "Football Bros loads from the site again, the copyright notice moves to the footer, and the side scrollbar is gone",
+    changes: [
+      "Football Bros now loads its engine, art and sound from the site instead of a blocked CDN, so the loading icons show and the game starts.",
+      "The all games licensed and copyrighted notice with the DMCA takedown link now sits in the footer at the bottom of the game list.",
+      "The visible side scrollbar with arrows on the game list is removed.",
+    ],
+  },
+  {
+    version: "1.9.27",
+    date: "December 2026",
+    title: "Google Sites chat embed that connects directly to Supabase",
+    changes: [
+      "Added a ready-to-paste Google Sites chat embed in embeds/google-sites/chat.html.",
+      "The chat embed reads and sends messages and photos straight to Supabase with the public project key, with no site proxy in between.",
+      "It checks for new messages every 15 seconds and uses the same chat history, photos and blocked word list as the main site chat.",
+    ],
+  },
   {
     version: "1.9.26",
     date: "December 2026",

@@ -306,6 +306,21 @@ export async function submitBugReport(payload: BugReportPayload): Promise<Respon
   });
 }
 
+/** A send failure the composer can tell apart, such as a moderation block. */
+export class ChatSendError extends Error {
+  readonly code: string;
+  readonly status: number;
+  readonly moderated: boolean;
+
+  constructor(message: string, options: { code?: string; status?: number; moderated?: boolean } = {}) {
+    super(message);
+    this.name = "ChatSendError";
+    this.code = options.code || "";
+    this.status = options.status || 0;
+    this.moderated = options.moderated === true;
+  }
+}
+
 export async function sendMessage(author: string, text: string, image?: string): Promise<HubMessage> {
   const owner = chatOwnerToken();
   const response = await chatRequest(`/messages`, {
@@ -314,7 +329,18 @@ export async function sendMessage(author: string, text: string, image?: string):
     body: JSON.stringify(image ? { author, text, image, owner } : { author, text, owner }),
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok || !data.message) throw new Error(data.error || "Message could not be sent");
+  if (!response.ok || !data.message) {
+    const code = typeof data.code === "string" ? data.code : "";
+    const moderationUnavailable = response.status === 503 || code === "moderation_unavailable";
+    throw new ChatSendError(
+      moderationUnavailable ? "Unable to send messages." : data.error || "Message could not be sent",
+      {
+        code,
+        status: response.status,
+        moderated: data.moderated === true || data.code === "message_blocked",
+      }
+    );
+  }
   // The log just grew, so the next read must not reuse the older copy.
   invalidateMessages();
   return normalizeMessage(data.message);

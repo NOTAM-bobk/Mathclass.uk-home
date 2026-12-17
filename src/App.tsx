@@ -3,7 +3,6 @@ import * as React from "react";
 import { createPortal, flushSync } from "react-dom";
 import { GameCatalog, initialCategory, initialSearchQuery, type CategoryId } from "./components/GameCatalog";
 import { SideNav, SideNavDrawer, canHoverPointer, type SideNavSection } from "./components/SideNav";
-import { AdFreeButton } from "./components/AdFreeButton";
 import { HeaderNetworkMenu } from "./components/HeaderNetworkMenu";
 import { MobileNavMenu } from "./components/MobileNavMenu";
 import { LiveMessageBoard } from "./components/LiveMessageBoard";
@@ -14,6 +13,7 @@ import { CommandPalette, type CommandPaletteItem } from "./components/CommandPal
 import { SiteLock } from "./components/SiteLock";
 import { BugReportModal } from "./components/BugReportModal";
 import { SocialAdBar } from "./components/SocialAdBar";
+import { BackupBanner } from "./components/BackupBanner";
 import {
   Bug,
   Car,
@@ -53,6 +53,7 @@ import { maybeNotifyNewGames, notifySiteUpdate } from "./lib/gameNotifications";
 import { canInstall, onInstallAvailabilityChange, promptInstall } from "./lib/pwaInstall";
 import { finalizePlaySession, startPlayStatsClock } from "./lib/playStats";
 import { loadCatalog } from "./lib/catalog";
+import { isChatHost } from "./lib/chatAccess";
 import { useDialogFocus } from "./lib/dialogFocus";
 
 // The settings and change log dialogs are large and most visits never
@@ -118,7 +119,9 @@ export function App() {
   // The same form takes a bug report or a game idea.
   const [bugReportMode, setBugReportMode] = React.useState<"bug" | "suggestion">("bug");
   const [changelogOpen, setChangelogOpen] = React.useState(false);
+  const [chatAvailable] = React.useState(isChatHost);
   const [sideChatEnabled, setSideChatEnabled] = React.useState(() => localStorage.getItem("polytrack_side_chat_enabled") !== "false");
+  const chatVisible = chatAvailable && sideChatEnabled;
   // Settings > Show side navigation hides the left rail when turned off.
   const [sideNavHidden, setSideNavHidden] = React.useState(() => {
     try {
@@ -182,7 +185,7 @@ export function App() {
   }, [mobileSearchOpen]);
 
   useDialogFocus({
-    active: chatFocusOpen,
+    active: chatFocusOpen && chatVisible,
     onClose: () => setChatFocusOpen(false),
     panelRef: chatDialogRef,
   });
@@ -630,7 +633,7 @@ export function App() {
       },
       {
         items: [
-          ...(sideChatEnabled
+          ...(chatVisible
             ? [
                 {
                   id: "chat",
@@ -656,7 +659,7 @@ export function App() {
         ],
       },
     ];
-  }, [selectedCategory, selectCategory, sideChatEnabled, chatFocusOpen, openBugReport, focusSearch]);
+  }, [selectedCategory, selectCategory, chatVisible, chatFocusOpen, openBugReport, focusSearch]);
 
   // Animate the collapse over the links' real width: transitioning a fixed max-width
   // leaves dead time before the links start to shrink, which reads as a snap.
@@ -827,24 +830,12 @@ export function App() {
             </div>
 
             <div className="relative z-10 order-3 ml-auto hidden shrink-0 items-center gap-1 sm:order-4 sm:flex sm:gap-2">
-              <AdFreeButton />
               <ShareButton showButton={false} />
             </div>
           </div>
-          {/* Copyright line under the top nav. The DMCA link opens the site's
-              Google Form in a new tab. */}
-          <p className="mt-1 truncate px-1 text-center text-[10.5px] leading-4 text-zinc-500 sm:mt-1.5 sm:text-[11px]">
-            All games licensed and copyrighted.{" "}
-            <a
-              href={BUG_REPORT_FORM_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-zinc-300 underline decoration-white/25 underline-offset-2 transition-colors hover:text-white hover:decoration-white/60"
-            >
-              DMCA takedown request
-            </a>
-          </p>
         </header>
+
+        <BackupBanner />
 
         {updateReady && (
           <div className="fixed left-1/2 top-3 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-zinc-900/95 py-1.5 pl-3.5 pr-1.5 text-xs text-zinc-100 shadow-[0_16px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl animate-enter" role="status">
@@ -899,7 +890,7 @@ export function App() {
             </div>
           </section>
 
-          {sideChatEnabled && (
+          {chatVisible && (
             <aside
               id="chat-panel"
               aria-label="Chat and visitor count"
@@ -937,7 +928,7 @@ export function App() {
         />
 
         {/* The community chat on its own, centred and much wider than its column. */}
-        {chatFocusOpen && sideChatEnabled &&
+        {chatFocusOpen && chatVisible &&
           createPortal(
             <div className="fixed inset-0 z-[80] flex items-center justify-center p-2 sm:p-6">
               <div
@@ -981,7 +972,7 @@ export function App() {
               <Gamepad2 aria-hidden="true" className="h-4 w-4" />
               <span>Games</span>
             </button>
-            {sideChatEnabled && (
+            {chatVisible && (
               <button
                 type="button"
                 onClick={() => setMobilePanel("chat")}
@@ -1017,6 +1008,7 @@ export function App() {
         tabCloakSettings={tabCloakSettings}
         onTabCloakChange={handleTabCloakChange}
         sideChatEnabled={sideChatEnabled}
+        chatAvailable={chatAvailable}
         sideNavHidden={sideNavHidden}
         onSideNavHiddenChange={(hidden) => {
           try {

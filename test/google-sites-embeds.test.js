@@ -181,6 +181,9 @@ test("the generated README lists every file and mirror and explains the limits",
   const readme = fs.readFileSync(path.join(EMBED_DIR, "README.md"), "utf8");
   for (const [, , , file] of EXPECTED_GAMES) assert.ok(readme.includes(`[\`${file}\`](${file})`), file);
   assert.ok(readme.includes("[`popular-games.html`](popular-games.html)"));
+  assert.ok(!readme.includes("chat.html"), "the chat embed is removed");
+  assert.ok(!fs.existsSync(path.join(EMBED_DIR, "chat.html")), "chat.html is removed");
+  assert.ok(!fs.existsSync(path.join(ROOT, "scripts", "build-chat-embed.mjs")), "chat embed builder is removed");
   for (const mirror of MIRRORS) {
     assert.ok(readme.includes(mirror.origin), mirror.origin);
     if (!mirror.fullCopy) assert.ok(readme.includes(`${mirror.origin}\` (each game page is checked`), mirror.origin);
@@ -197,5 +200,5 @@ test("the --check command passes on the committed output", () => {
     { cwd: ROOT, encoding: "utf8" }
   );
   assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.match(result.stdout, /up to date \(12 files\)/);
+      assert.match(result.stdout, /up to date \(12 files\)/);
 });

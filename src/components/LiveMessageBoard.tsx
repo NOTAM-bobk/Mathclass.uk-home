@@ -1,7 +1,8 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Send, Radio, RefreshCw, AlertTriangle, ArrowDown, Sparkles, X, ImagePlus, Loader2, Smile, Bug } from "lucide-react";
+import { Send, Radio, RefreshCw, AlertTriangle, ArrowDown, Sparkles, X, ImagePlus, Loader2, Smile, Bug, Check } from "lucide-react";
 import {
+  ChatSendError,
   HubMessage,
   claimChatName,
   directChatImageUrl,
@@ -18,9 +19,15 @@ import { GifImage } from "./GifImage";
 import { EmojiPicker } from "./EmojiPicker";
 import { SponsoredLink } from "./SponsoredLink";
 import { formatChatText } from "@/lib/chatFormat";
-import { censorChatText, useChatBlockedWords } from "@/lib/chatBlockedWords";
+import { censorChatText, hasBlockedChatWord, useChatBlockedWords } from "@/lib/chatBlockedWords";
 import { useOnlineCount } from "@/lib/presence";
 import { checkChatRateLimit, recordChatSend } from "@/lib/chatRateLimit";
+import {
+  CHAT_DISCLAIMER_TEXT,
+  CHAT_PROMISE_TEXT,
+  acceptChatDisclaimer,
+  isChatDisclaimerAccepted,
+} from "@/lib/chatDisclaimer";
 import { useOnScreen } from "@/lib/useOnScreen";
 import { chatTimeLabel } from "@/lib/chatTime";
 import { BUG_REPORT_FORM_URL } from "@/lib/siteMeta";
@@ -50,6 +57,8 @@ function toChatMessage(message: HubMessage, from: ChatMessage["from"] = "racer")
 function ChatPhoto({ message }: { message: ChatMessage }) {
   const proxied = proxiedChatImageUrl(message.image) || message.image || "";
   const direct = directChatImageUrl(message.image);
+  const author = censorChatText(message.author) || "Guest";
+  const caption = censorChatText(message.text);
   const [viewerOpen, setViewerOpen] = React.useState(false);
   const closeRef = React.useRef<HTMLButtonElement>(null);
 
@@ -71,15 +80,15 @@ function ChatPhoto({ message }: { message: ChatMessage }) {
         type="button"
         onClick={() => setViewerOpen(true)}
         title="View photo"
-        aria-label={`View the photo from ${message.author}`}
+        aria-label={`View the photo from ${author}`}
         className="block cursor-zoom-in rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
       >
         <GifImage
           src={proxied}
           fallbackSrc={direct}
-          alt={`Photo from ${message.author}`}
+          alt={`Photo from ${author}`}
           loading="lazy"
-          className={`max-h-52 w-auto max-w-full rounded-xl object-cover ${message.text ? "mb-1.5" : ""}`}
+          className={`max-h-52 w-auto max-w-full rounded-xl object-cover ${caption ? "mb-1.5" : ""}`}
         />
       </button>
 
@@ -88,7 +97,7 @@ function ChatPhoto({ message }: { message: ChatMessage }) {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label={`Photo from ${message.author}`}
+            aria-label={`Photo from ${author}`}
             onClick={() => setViewerOpen(false)}
             className="fixed inset-0 z-[130] flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm animate-enter"
           >
@@ -98,7 +107,7 @@ function ChatPhoto({ message }: { message: ChatMessage }) {
             >
               <div className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#1d1d1d]/95 px-3 py-2 text-zinc-200">
                 <span className="min-w-0 truncate text-xs font-semibold">
-                  Photo from {censorChatText(message.author)}
+                  Photo from {author}
                 </span>
                 <button
                   ref={closeRef}
@@ -114,7 +123,7 @@ function ChatPhoto({ message }: { message: ChatMessage }) {
               <GifImage
                 src={proxied}
                 fallbackSrc={direct}
-                alt={`Photo from ${message.author}`}
+                alt={`Photo from ${author}`}
                 className="max-h-[calc(100dvh-8rem)] w-auto max-w-full rounded-xl bg-black object-contain shadow-[0_24px_60px_rgba(0,0,0,0.6)]"
               />
             </div>
@@ -125,47 +134,15 @@ function ChatPhoto({ message }: { message: ChatMessage }) {
   );
 }
 
-const LOCAL_SENT_MESSAGES_KEY = "polytrack_sent_messages";
+// The legacy chat kept copies of sent messages and history in the browser.
+// Those keys are cleared on mount so a reset chat shows no old local rows.
+const LEGACY_LOCAL_CHAT_KEYS = ["polytrack_sent_messages", "polytrack_chat_history"];
 
-function readStoredMessages(key: string): ChatMessage[] {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(key) || "[]");
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (message): message is ChatMessage =>
-        !!message &&
-        typeof message.id === "string" &&
-        typeof message.createdAt === "string" &&
-        typeof message.author === "string" &&
-        typeof message.text === "string" &&
-        typeof message.from === "string"
-    );
-  } catch {
-    return [];
-  }
-}
-
-function loadLocalSentMessages(): ChatMessage[] {
-  return readStoredMessages(LOCAL_SENT_MESSAGES_KEY);
-}
-
-// Loaded history is kept whole; the local storage snapshots below are the
-// only places that cap the copy at 100 rows.
 function mergeMessages(...groups: ChatMessage[][]): ChatMessage[] {
   const unique = new Map<string, ChatMessage>();
   for (const message of groups.flat()) unique.set(message.id, message);
   return [...unique.values()].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
 }
-
-function persistSentMessage(message: ChatMessage) {
-  try {
-    const saved = mergeMessages(loadLocalSentMessages(), [message]).slice(-100);
-    localStorage.setItem(LOCAL_SENT_MESSAGES_KEY, JSON.stringify(saved));
-  } catch {}
-}
-
-const fallbackMessages = (): ChatMessage[] =>
-  mergeMessages(readStoredMessages("polytrack_chat_history"), loadLocalSentMessages()).slice(-100);
 
 declare global {
   interface Window {
@@ -235,14 +212,27 @@ export function LiveMessageBoard({
 }) {
   // Re-render once the live blocked word list (chatblockedwordlist.txt) loads.
   useChatBlockedWords();
-  const [messages, setMessages] = React.useState<ChatMessage[]>(fallbackMessages);
+  // Drop old browser-only chat copies so a cleared chat stays empty here.
+  React.useEffect(() => {
+    try {
+      for (const key of LEGACY_LOCAL_CHAT_KEYS) localStorage.removeItem(key);
+    } catch {
+      // Storage can be blocked; the chat still reads only saved messages.
+    }
+  }, []);
+  const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   // The panel is also the visibility probe for the online count and the chat
   // poll: behind the mobile Games tab it is display:none and off screen, and a
   // hidden chat must not spend requests.
   const panelRef = React.useRef<HTMLDivElement>(null);
+  // The disclaimer gate is remembered per browser, so it is only shown on the
+  // first open. Messages and presence do not start until it is accepted.
+  const [disclaimerAccepted, setDisclaimerAccepted] = React.useState(isChatDisclaimerAccepted);
+  const [promiseChecked, setPromiseChecked] = React.useState(false);
   const panelOnScreen = useOnScreen(panelRef);
+  const chatActive = panelOnScreen && disclaimerAccepted;
   // How many people are on the site right now, straight from the hub.
-  const onlineCount = useOnlineCount(panelOnScreen);
+  const onlineCount = useOnlineCount(chatActive);
   const [nickname, setNickname] = React.useState(() => localStorage.getItem("polytrack_nickname") || `Racer_${Math.floor(100 + Math.random() * 900)}`);
   // What's typed in the name box. It only becomes the chat name once the hub
   // confirms nobody else has it; a taken name snaps back to the current one.
@@ -270,6 +260,8 @@ export function LiveMessageBoard({
   const [loading, setLoading] = React.useState(true);
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState("");
+  // A blocked message has nothing to retry: the writer edits the draft instead.
+  const [errorRetryable, setErrorRetryable] = React.useState(true);
   const [refreshing, setRefreshing] = React.useState(false);
   const [showEmojiBar, setShowEmojiBar] = React.useState(false);
   const [showGifPicker, setShowGifPicker] = React.useState(false);
@@ -420,10 +412,9 @@ export function LiveMessageBoard({
       const loaded = page.messages;
       setMessages((prev) => {
         const fetched = loaded.map((message) => toChatMessage(message));
-        const next =
-          mode === "poll"
-            ? mergeMessages(prev, fetched, loadLocalSentMessages())
-            : mergeMessages(fetched, loadLocalSentMessages());
+        // A full read replaces the log with the server's copy, so a cleared
+        // chat shows zero messages. A poll keeps the log and adds new rows.
+        const next = mode === "poll" ? mergeMessages(prev, fetched) : fetched;
         const prevIds = new Set(prev.map((message) => message.id));
         const incoming = next.filter((message) => !prevIds.has(message.id) && message.author !== nickname);
         // Notify only about messages this tab has not seen before.
@@ -463,16 +454,16 @@ export function LiveMessageBoard({
   // opened.
   const firstLoadDoneRef = React.useRef(false);
   React.useEffect(() => {
-    if (!panelOnScreen || firstLoadDoneRef.current) return;
+    if (!chatActive || firstLoadDoneRef.current) return;
     firstLoadDoneRef.current = true;
     void refreshMessagesRef.current("full");
-  }, [panelOnScreen]);
+  }, [chatActive]);
 
   // Only read while the panel is on screen. The mount above already loaded the
   // log, so a reveal only catches up once that copy is stale, then settles into
   // the poll.
   React.useEffect(() => {
-    if (!panelOnScreen) return;
+    if (!chatActive) return;
     // The first paint above already covers a panel that has never been read.
     if (lastLoadedAtRef.current !== 0 && Date.now() - lastLoadedAtRef.current > 15_000) {
       void refreshMessagesRef.current("poll");
@@ -483,16 +474,16 @@ export function LiveMessageBoard({
       void refreshMessagesRef.current("poll");
     }, POLL_MS);
     return () => window.clearInterval(interval);
-  }, [panelOnScreen]);
+  }, [chatActive]);
 
   // The first paint jumps to the newest message; everything after that glides
   // down, so a poll never snaps the log out from under the reader.
   const autoScrolledRef = React.useRef(false);
   React.useEffect(() => {
-    if (isScrolledUp || messages.length === 0) return;
+    if (!disclaimerAccepted || isScrolledUp || messages.length === 0) return;
     scrollToBottom(autoScrolledRef.current);
     autoScrolledRef.current = true;
-  }, [messages.length, isScrolledUp, scrollToBottom]);
+  }, [messages.length, isScrolledUp, scrollToBottom, disclaimerAccepted]);
 
   // A reload always lands on the newest message. Browsers restore the scroll
   // position of scrollable panels, and the phone's chat tab starts hidden with
@@ -525,7 +516,7 @@ export function LiveMessageBoard({
       window.setTimeout(pinToLatestOnLoad, delay)
     );
     return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [pinToLatestOnLoad, messages.length]);
+  }, [pinToLatestOnLoad, messages.length, disclaimerAccepted]);
 
   React.useEffect(() => {
     const container = scrollContainerRef.current;
@@ -533,7 +524,7 @@ export function LiveMessageBoard({
     const observer = new ResizeObserver(() => pinToLatestOnLoad());
     observer.observe(container);
     return () => observer.disconnect();
-  }, [pinToLatestOnLoad]);
+  }, [pinToLatestOnLoad, disclaimerAccepted]);
 
   React.useEffect(() => {
     window.PolyTrackChat = {
@@ -606,11 +597,27 @@ export function LiveMessageBoard({
     });
   }, []);
 
+  const handleAcceptDisclaimer = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!promiseChecked) return;
+    acceptChatDisclaimer();
+    setDisclaimerAccepted(true);
+  };
+
   const handleSendMessage = async (event?: React.FormEvent) => {
     event?.preventDefault();
+    if (!disclaimerAccepted) return;
     const cleanText = inputText.trim();
     const photo = pendingImage;
     if ((!cleanText && !photo) || sending) return;
+    // A blocked word deletes the whole message text: clear the draft and do
+    // not send any part of it.
+    if (cleanText && hasBlockedChatWord(cleanText)) {
+      setInputText("");
+      setError("That word is blocked, so the whole message was deleted.");
+      setErrorRetryable(false);
+      return;
+    }
     const limit = checkChatRateLimit();
     if (!limit.allowed) {
       setError(limit.message);
@@ -624,14 +631,19 @@ export function LiveMessageBoard({
       const saved = await sendMessage(nickname.trim() || "Guest", cleanText, imagePath);
       recordChatSend();
       const message = toChatMessage(saved, "user");
-      persistSentMessage(message);
       setMessages((current) => mergeMessages(current, [message]));
       setInputText("");
       setPendingImage(null);
       onSendCallbackRef.current?.(message);
       setTimeout(() => scrollToBottom(true), 60);
     } catch (sendError) {
-      setError(sendError instanceof Error ? sendError.message : "Message could not be sent.");
+      if (sendError instanceof ChatSendError && sendError.moderated) {
+        setError(sendError.message || "Don't be a naughty boy.");
+        setErrorRetryable(false);
+      } else {
+        setError(sendError instanceof Error ? sendError.message : "Message could not be sent.");
+        setErrorRetryable(true);
+      }
     } finally {
       setSending(false);
     }
@@ -725,6 +737,8 @@ export function LiveMessageBoard({
           <h2 className={`font-semibold text-zinc-200 ${onClose ? "text-sm" : "text-xs"}`}>{title}</h2>
         </div>
         <div className="flex items-center gap-1.5">
+          {disclaimerAccepted && (
+            <>
           {/* One merged label, and nothing at all until the first heartbeat answers. */}
           {onlineCount !== null && (
             <span
@@ -751,11 +765,13 @@ export function LiveMessageBoard({
           >
             <RefreshCw aria-hidden="true" className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
           </button>
-          {error && (
+          {error && errorRetryable && (
             <span role="status" className="flex items-center gap-1.5 rounded-full border border-white/[0.07] px-2 py-1">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-zinc-500" />
               <span className="text-[11px] font-medium text-zinc-400">Offline</span>
             </span>
+          )}
+            </>
           )}
           {onClose && (
             <button
@@ -772,6 +788,59 @@ export function LiveMessageBoard({
         </div>
       </div>
 
+      {!disclaimerAccepted ? (
+        <form
+          onSubmit={handleAcceptDisclaimer}
+          aria-labelledby="chat-disclaimer-title"
+          className="flex flex-1 min-h-0 flex-col justify-center gap-4 overflow-y-auto p-5"
+        >
+          <div className="mx-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-amber-400/20 bg-amber-400/10 text-amber-300">
+            <AlertTriangle aria-hidden="true" className="h-5 w-5" />
+          </div>
+          <div className="text-center">
+            <h3 id="chat-disclaimer-title" className="text-sm font-semibold text-zinc-100">
+              Before you join the chat
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-zinc-400">{CHAT_DISCLAIMER_TEXT}</p>
+          </div>
+          <div className="rounded-xl border border-amber-400/15 bg-amber-400/[0.06] px-3 py-2.5 text-[11px] leading-relaxed text-amber-200/90">
+            Bad messages are not sent. Chat is also rate limited, so take your time between messages.
+          </div>
+          <label
+            htmlFor="chat-disclaimer-check"
+            className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/[0.07] bg-white/[0.03] p-3 transition-colors hover:border-white/[0.14]"
+          >
+            <input
+              id="chat-disclaimer-check"
+              name="good-boy"
+              type="checkbox"
+              checked={promiseChecked}
+              onChange={(event) => setPromiseChecked(event.target.checked)}
+              className="peer sr-only"
+            />
+            <span
+              aria-hidden="true"
+              className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border border-white/20 bg-white/[0.04] text-zinc-950 transition-colors peer-checked:border-amber-400 peer-checked:bg-amber-400 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-amber-300"
+            >
+              {promiseChecked && <Check className="h-3 w-3" strokeWidth={3} />}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-xs font-semibold text-zinc-100">{CHAT_PROMISE_TEXT}</span>
+              <span className="mt-0.5 block text-[11px] leading-snug text-zinc-500">
+                I understand that bad messages are blocked and spam is limited.
+              </span>
+            </span>
+          </label>
+          <button
+            type="submit"
+            disabled={!promiseChecked}
+            className="w-full shrink-0 cursor-pointer rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-zinc-950 shadow-sm transition-[background-color,transform] duration-150 ease-out hover:bg-zinc-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-30"
+          >
+            Agree and open chat
+          </button>
+        </form>
+      ) : (
+        <>
       {/* Smooth Scrollable Messages Container */}
       <div
         className="flex-1 min-h-0 relative flex flex-col"
@@ -836,6 +905,10 @@ export function LiveMessageBoard({
 
           {visibleMessages.map((message) => {
             const isUser = message.from === "user";
+            const author = censorChatText(message.author) || "Guest";
+            const text = censorChatText(message.text);
+            // A deleted caption leaves only its photo; a text-only message is gone.
+            if (!message.image && message.text && !text) return null;
             return (
               <div
                 key={message.id}
@@ -846,7 +919,7 @@ export function LiveMessageBoard({
               >
                 <div className="flex items-center gap-1.5 px-1 mb-1 text-[11px]">
                   <span className="font-semibold text-zinc-300">
-                    {censorChatText(message.author)}
+                    {author}
                   </span>
                   <span className="text-zinc-500 text-[11px]">
                     {chatTimeLabel(message.createdAt) || message.timestamp}
@@ -869,7 +942,7 @@ export function LiveMessageBoard({
                   }
                 >
                   {message.image && <ChatPhoto message={message} />}
-                  {message.text ? formatChatText(message.text) : null}
+                  {text ? formatChatText(message.text) : null}
                 </div>
 
               </div>
@@ -917,13 +990,15 @@ export function LiveMessageBoard({
         >
           <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
           <span className="min-w-0 flex-1 leading-snug">{error}</span>
-          <button
-            type="button"
-            onClick={() => void refreshMessages()}
-            className="shrink-0 cursor-pointer rounded-full bg-amber-400/15 px-2 py-0.5 font-medium text-amber-100 transition-colors hover:bg-amber-400/25"
-          >
-            Retry
-          </button>
+          {errorRetryable && (
+            <button
+              type="button"
+              onClick={() => void refreshMessages()}
+              className="shrink-0 cursor-pointer rounded-full bg-amber-400/15 px-2 py-0.5 font-medium text-amber-100 transition-colors hover:bg-amber-400/25"
+            >
+              Retry
+            </button>
+          )}
         </div>
       )}
 
@@ -1142,6 +1217,8 @@ export function LiveMessageBoard({
         </button>
       </form>
       </div>
+        </>
+      )}
     </div>
   );
 }

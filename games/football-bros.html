@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <base href="https://cdn.jsdelivr.net/gh/brodeliver/fb@main/">
+  <base href="./football-bros/">
 	
 	<meta charset="utf-8">
     <title>Football Bros – Play Unblocked Games Online | mathclass.uk</title>
@@ -34,10 +34,9 @@
 	
 	
 	
-	<link rel="manifest" href="manifest.json">
 
 	
-	<script type="text/javascript" src="https://cdn.jsdelivr.net/gh/brodeliver/fb@8/FootballBros.js?th=309"></script>
+	<script type="text/javascript" src="FootballBros.js"></script>
 	
 	<script>
 		window.addEventListener ("touchmove", function (event) { event.preventDefault (); }, { capture: false, passive: false });
@@ -211,52 +210,6 @@
   	</style>
 
 
-	<!-- Google tag (gtag.js) -->
-	<script async src="https://www.googletagmanager.com/gtag/js?id=G-GREB63PWEL"></script>
-	<script>
-	window.dataLayer = window.dataLayer || [];
-	function gtag(){dataLayer.push(arguments);}
-	gtag('js', new Date());
-
-	if(location.hostname != "localhost") gtag('config', 'G-GREB63PWEL', { cookie_flags: 'secure;samesite=none' });
-	</script>
-	<!-- Google Tag Manager -->
-	<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-	new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-	j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-	'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-	})(window,document,'script','dataLayer','GTM-TJ7G82BL');</script>
-	<!-- End Google Tag Manager -->	
-
-		<script>
-			//Interstitial ad available event
-			document.addEventListener("aip_interstitialadavailable", function(e) {
-				console.log("An interstitial ad is available");
-			});
-		</script>
-		<script>
-			console.log("Initting AIP")
-			window.aiptag = window.aiptag || {cmd: []};
-			aiptag.cmd.display = aiptag.cmd.display || [];
-			aiptag.cmd.player = aiptag.cmd.player || [];
-
-			//CMP tool settings
-			aiptag.consented = false; // GDPR setting, please set this value to false if an EU user has declined or not yet accepted marketing cookies, for users outside the EU please use true and for users accepted the GDPR also use true
-			aiptag.cmp = {
-				show: true,
-				position: "centered",
-				button: false,
-				buttonText: "Privacy settings",
-				buttonPosition: "bottom-left"
-			}
-		</script>
-				<script async src="//api.adinplay.com/libs/aiptag/pub/SSK/footballbros.io/tag.min.js"></script>
-			
-	<script>
-
-
-	</script>
-
 	<!-- Firebase App (the core Firebase SDK) -->
 	<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
 	<!-- Firebase Authentication -->
@@ -275,11 +228,20 @@
     		appId: "1:807434051106:web:7e2fd59782e7c13165f47b"
   		};		
 
-		// Initialize Firebase
+		// Initialize Firebase only when the SDK loaded. School networks often
+		// block it, so fall back to the same function names as no-ops.
+		var userData = "";
+		if (typeof firebase === "undefined") {
+			function triggerSignIn() {}
+			function saveGameData() {}
+			function loadGameData() { return ""; }
+			function loadGameDataAsync() {}
+			function signOut() {}
+			function isUserLoggedIn() { return false; }
+		} else {
 		firebase.initializeApp(firebaseConfig);
 		const auth = firebase.auth();
 		const db = firebase.firestore();
-		var userData = "";
 
 		function triggerSignIn()
 		{
@@ -346,15 +308,13 @@
 
 		function isUserLoggedIn() {
 			return auth.currentUser !== null;
-		}		
+		}
+		}
 	</script>
 
 </head>
 <body style="overflow:hidden;">
 	<noscript>This page needs JavaScript to run.</noscript>
-	<!-- Google Tag Manager (noscript) -->
-	<noscript>This page needs JavaScript to run.</noscript>
-	<!-- End Google Tag Manager (noscript) -->	
 	<script>   
 
 		//alert("Globals:"+localStorage.getItem("/:Globals").length);
@@ -395,14 +355,14 @@
 	</script>
 
     <div id="loading" style="position: absolute; z-index: 15; top: 60%; left: 50%; transform: translate(-50%, 0); background: black;">
-			<center><img src="https://cdn.jsdelivr.net/gh/brodeliver/fb@2/assets/loading4.png"><br/>
-			<img src="https://cdn.jsdelivr.net/gh/brodeliver/fb@2/assets/fbro.png">
-			<img src="https://cdn.jsdelivr.net/gh/brodeliver/fb@2/assets/bbbro.png">
-			<img src="https://cdn.jsdelivr.net/gh/brodeliver/fb@2/assets/sbro.png">
-			<img src="https://cdn.jsdelivr.net/gh/brodeliver/fb@2/assets/wbro.png">
-			<img src="https://cdn.jsdelivr.net/gh/brodeliver/fb@2/assets/kbro.png">
-			<img src="https://cdn.jsdelivr.net/gh/brodeliver/fb@2/assets/kartbro.png">
-			<img src="https://cdn.jsdelivr.net/gh/brodeliver/fb@2/assets/bbro.png">
+			<center><img src="assets/loading4.png"><br/>
+			<img src="assets/fbro.png">
+			<img src="assets/bbbro.png">
+			<img src="assets/sbro.png">
+			<img src="assets/wbro.png">
+			<img src="assets/kbro.png">
+			<img src="assets/kartbro.png">
+			<img src="assets/bbro.png">
 			<br/>
 			</center>
 	</div>
@@ -602,7 +562,7 @@
 		function ShowAd11() { return; }
 		function ShowVideo(theUnitName=null)
 		{
-			Main.DoneVideoAd(true);
+			if (typeof Main !== "undefined" && Main.DoneVideoAd) Main.DoneVideoAd(true);
 			return;
 		}
 		
@@ -622,29 +582,8 @@
 		}, 30);
 		
 
-		var sid = "7effae24a26fa285c4cccda5660184e1";
-		function updateStatus(fromEvent = false)
-		{
-			const req = new XMLHttpRequest();
-			var aStr = "recordsession.php?s="+sid;
-			if(fromEvent == true)  aStr = aStr + "&e=1"
-			req.open("GET", aStr);
-			req.send();
-		}
-		function SendEvent(theEvent, theAction, theParms = '') {
-			if(theParms == '') {
-				gtag(theEvent, theAction);
-			} else {
-				gtag(theEvent, theAction, theParms);
-			}
-			updateStatus(true);
-			console.log("Sending event: " + theEvent + "/" + theAction + "/" + theParms);
-		}
-		//setInterval(function() { updateStatus, 4*60*1000);			
-		//setInterval( function() { 
-		//	window.scrollTo(0, 0); 
-		//}, 2000 );					
-		updateStatus(true);
+		// Ads and tracking hooks removed. These no-ops keep the game's calls safe.
+		function SendEvent() {}
 
 		//setInterval(ClearAds, 2000);		
 

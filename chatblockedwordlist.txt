@@ -5,23 +5,24 @@
 # common number/symbol swaps (1 for i, 3 for e, 4 or @ for a, 0 for o, 5 or $
 # for s, 9 for g) and dots, dashes or underscores between letters ("n.i.g.g.a").
 #
-# A blocked word in chat keeps its first and last letter and every letter in
-# between is replaced with *, so "word" shows as "w**d". Words are only matched
-# on their own, so a longer word that happens to contain one is left alone.
+# If a chat message contains a blocked word, the whole message text is deleted:
+# no letters of the message are shown. Words are only matched on their own, so a
+# longer word that happens to contain one is left alone.
 #
 # Edit this file on GitHub and the chat picks up the new list on the next page
-# load after the site redeploys.
+# load after the site redeploys. The chat server also loads this file and rejects
+# messages with a listed word before anything is saved.
 
-
-sawyer
-school
-homework
-Schulz
 nigger
 niggers
 niggerz
 nigga
 niggas
+sawyer
+Sebastian 
+seb
+Bach
+Schulz
 niggaz
 niggah
 niggahs

@@ -1,4 +1,4 @@
-// Browser notifications for new games, site updates and chat.
+// Browser notifications for new games and site updates.
 // The permission prompt must come from a user gesture, so it is driven by the
 // Settings toggle. Delivery goes through a small service worker so the browser
 // (not the page) shows the notification, and it only fires when the catalog has

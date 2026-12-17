@@ -2,7 +2,6 @@ import * as React from "react";
 import { Bug, ExternalLink, Github, Lightbulb, Search, Settings, Share2, X } from "lucide-react";
 import { NETWORK_GROUPS, NETWORK_SITES } from "@/lib/networkSites";
 import { BUG_REPORT_FORM_URL } from "@/lib/siteMeta";
-import { AdFreeButton } from "./AdFreeButton";
 
 const ROW =
   "flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-xs font-medium text-zinc-200 transition-colors hover:bg-white/[0.07] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white";
@@ -11,7 +10,7 @@ const REPO_URL = "https://github.com/Mathclass-network/math_class-games";
 
 /**
  * Everything the top bar holds on a desktop, inside the phone's hamburger
- * menu: search, the ad-free chip, Settings, Share, GitHub and the site links.
+ * menu: search, Settings, Share, GitHub and the site links.
  */
 export function MobileNavMenu({
   searchQuery,
@@ -28,13 +27,6 @@ export function MobileNavMenu({
 }) {
   return (
     <div className="flex flex-col gap-2 p-2">
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1.5">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
-          Ad free
-        </span>
-        <AdFreeButton />
-      </div>
-
       <div className="relative">
         <label htmlFor="mobile-menu-search" className="sr-only">
           Search games

@@ -39,14 +39,18 @@ function renderLink(raw: string, label: React.ReactNode, key: string) {
 }
 
 export function formatChatText(text: string): React.ReactNode {
+  // A blocked word deletes the whole message text, even when formatting
+  // markers would otherwise split it into several pieces.
+  const safeText = censorChatText(text);
+  if (text && !safeText) return null;
   const nodes: React.ReactNode[] = [];
   let lastIndex = 0;
   let tokenIndex = 0;
   const pattern = new RegExp(TOKEN_PATTERN, "g");
 
   let match: RegExpExecArray | null;
-  while ((match = pattern.exec(text))) {
-    if (match.index > lastIndex) nodes.push(censorChatText(text.slice(lastIndex, match.index)));
+  while ((match = pattern.exec(safeText))) {
+    if (match.index > lastIndex) nodes.push(safeText.slice(lastIndex, match.index));
     const key = `fmt-${tokenIndex++}`;
 
     if (match[1] !== undefined) {
@@ -85,6 +89,6 @@ export function formatChatText(text: string): React.ReactNode {
     lastIndex = match.index + match[0].length;
   }
 
-  if (lastIndex < text.length) nodes.push(censorChatText(text.slice(lastIndex)));
+  if (lastIndex < safeText.length) nodes.push(safeText.slice(lastIndex));
   return nodes;
 }

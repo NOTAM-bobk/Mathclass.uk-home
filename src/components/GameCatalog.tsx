@@ -34,8 +34,6 @@ import { SponsoredLink } from "./SponsoredLink";
 import { GameDetail, type DetailCount, type DetailGame } from "./GameDetail";
 import { SHARE_EVENT } from "./ShareButton";
 import { NativeAdCard } from "./NativeAdCard";
-import { SiteFooter } from "./SiteFooter";
-import { ScrollRail } from "./ScrollRail";
 import { useAdFreeActive } from "@/lib/adFree";
 import { RANDOM_GAME_EVENT } from "./RandomGameButton";
 import { useDialogFocus } from "@/lib/dialogFocus";
@@ -3136,12 +3134,11 @@ export function GameCatalog({
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div
           ref={catalogScrollRef}
-          id="catalog-scroll"
           onScroll={handleCatalogScroll}
           onWheel={markCatalogScrollTouched}
           onTouchStart={markCatalogScrollTouched}
           onKeyDown={markCatalogScrollTouched}
-          className="no-scrollbar min-h-0 flex-1 overflow-y-auto py-3 pl-3 pr-7 sm:py-4 sm:pl-4 sm:pr-8"
+          className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4"
           style={{
             background: "rgba(0, 0, 0, 0.18)",
             boxShadow: "inset 0 1px 4px rgba(0, 0, 0, 0.3)",
@@ -3570,10 +3567,9 @@ export function GameCatalog({
               </div>
             )}
 
-            {/* Mount the footer only after the catalog resolves, so its
-                signature does not start loading while the loading message is
-                still short enough to leave the footer on screen. */}
-            {!catalogLoading && <SiteFooter />}
+            {/* Bottom room on phones keeps the last cards above the fixed
+                Games/Chat bar. */}
+            <div aria-hidden="true" className="h-[4.25rem] sm:h-[4.5rem] md:h-2" />
           </div>
         </div>
         <div
@@ -3588,7 +3584,6 @@ export function GameCatalog({
             scrollEdges.bottom ? "opacity-100" : "opacity-0"
           }`}
         />
-        <ScrollRail targetRef={catalogScrollRef} label="Scroll games" controlsId="catalog-scroll" />
       </div>
       </div>
 

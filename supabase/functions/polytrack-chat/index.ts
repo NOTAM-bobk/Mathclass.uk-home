@@ -4,6 +4,23 @@
 // live in Postgres and Storage, with no expiry. The browser only carries the
 // publishable key; this function uses the project's secret key from the Edge
 // Function environment to reach the locked-down chat tables.
+//
+// Every outgoing message is checked by Gemini before it is stored. The Gemini
+// key stays in this function's environment; the browser never sees it.
+
+import {
+  CHAT_ORIGIN,
+  CHAT_ORIGIN_ERROR,
+  isAllowedChatSource,
+} from "./access.ts";
+import {
+  moderateMessage,
+  NAUGHTY_MESSAGE,
+  resolveModerationKey,
+  type ModerationImage,
+} from "./moderation.ts";
+import { prepareModerationMedia } from "./imageModeration.ts";
+import { serverBlockedWordReason } from "./blockedWords.ts";
 
 const FUNCTION_SLUG = "polytrack-chat";
 const MESSAGE_MAX_LENGTH = 280;
@@ -17,7 +34,7 @@ const CURSOR_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]
 const OWNER_TOKEN = /^[a-zA-Z0-9-]{16,128}$/;
 
 const CORS_HEADERS: Record<string, string> = {
-  "access-control-allow-origin": "*",
+  "access-control-allow-origin": CHAT_ORIGIN,
   "access-control-allow-methods": "GET, POST, OPTIONS",
   "access-control-allow-headers": "content-type, apikey, authorization, x-client-info",
   "access-control-max-age": "86400",
@@ -31,6 +48,13 @@ const JSON_HEADERS: Record<string, string> = {
 
 function env(name: string): string {
   return Deno.env.get(name) ?? "";
+}
+
+// The Cloudflare Worker holds GEMINI_API_KEY in its environment and sends it
+// on message sends only. Direct requests without that key fail closed inside
+// moderateMessage, so no message is stored unless the AI check succeeds.
+function geminiApiKey(request: Request): string {
+  return resolveModerationKey(request.headers.get("x-chat-gemini-key"), env("GEMINI_API_KEY"));
 }
 
 function projectUrl(): string {
@@ -75,6 +99,16 @@ function json(data: unknown, status = 200): Response {
 
 function fail(error: string, status = 400, extra: Record<string, unknown> = {}): Response {
   return json({ ok: false, error, ...extra }, status);
+}
+
+function originForbidden(): Response {
+  return new Response(
+    JSON.stringify({ ok: false, error: CHAT_ORIGIN_ERROR, code: "origin_not_allowed" }),
+    {
+      status: 403,
+      headers: { ...JSON_HEADERS, vary: "Origin" },
+    }
+  );
 }
 
 async function readJson(request: Request): Promise<Record<string, unknown> | null> {
@@ -181,7 +215,7 @@ async function claimName(name: string, owner: string): Promise<"owned" | "taken"
 
 async function claimUsername(request: Request): Promise<Response> {
   const ipHash = await sha256Hex(clientIp(request));
-  const limit = await rateLimit(`chat_name:${ipHash}`, 20, 600);
+  const limit = await rateLimit(`chat_name:${ipHash}`, 12, 600);
   if (!limit.allowed) {
     return fail("Too many name changes. Try again in a few minutes.", 429, { resetIn: limit.resetIn });
   }
@@ -285,11 +319,43 @@ async function resolveChatImage(value: unknown): Promise<string> {
   return Array.isArray(rows) && rows.length > 0 ? `/api/chat/images/${rows[0].id}` : "";
 }
 
+function bytesToBase64(bytes: Uint8Array): string {
+  const chunkSize = 0x8000;
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return btoa(binary);
+}
+
+// Reads the stored photo so Gemini can inspect the whole message, caption and
+// image together, before the message row is written.
+async function loadStoredChatImage(path: string): Promise<ModerationImage | null> {
+  const match = path.match(/^\/api\/chat\/images\/([a-zA-Z0-9-]{8,64})$/);
+  if (!match) return null;
+  const response = await storage(`object/${IMAGE_BUCKET}/${encodeURIComponent(match[1])}`);
+  if (!response.ok) throw new Error(`photo read failed with ${response.status}`);
+  const mimeType = (response.headers.get("content-type") || "")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
+  if (!IMAGE_TYPES.includes(mimeType)) throw new Error("stored photo has an unsupported type");
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.byteLength === 0 || bytes.byteLength > IMAGE_MAX_BYTES) {
+    throw new Error("stored photo has an invalid size");
+  }
+  return { mimeType, dataBase64: bytesToBase64(bytes) };
+}
+
 async function postMessage(request: Request): Promise<Response> {
   const ipHash = await sha256Hex(clientIp(request));
-  const limit = await rateLimit(`message:${ipHash}`, 30, 60);
+  const limit = await rateLimit(`message:${ipHash}`, 20, 60);
   if (!limit.allowed) {
-    return fail("Slow down a little. Try sending again in a moment.", 429, { resetIn: limit.resetIn });
+    return fail(
+      `Slow down a little. Try sending again in ${Math.max(1, Math.ceil(limit.resetIn))}s.`,
+      429,
+      { resetIn: limit.resetIn }
+    );
   }
 
   const body = await readJson(request);
@@ -297,6 +363,85 @@ async function postMessage(request: Request): Promise<Response> {
   const author = clean(body?.author, 32, "Guest");
   const image = await resolveChatImage(body?.image);
   if (!text && !image) return fail("Write a message or add a photo first.", 422);
+
+  // The blocked word list is enforced here too, so a caller cannot skip the
+  // browser check and store a listed word.
+  const wordCheck = await serverBlockedWordReason({ text, author });
+  if (wordCheck === "unavailable") {
+    console.error(
+      JSON.stringify({
+        level: "error",
+        service: FUNCTION_SLUG,
+        moderation: "unavailable",
+        failure: "blocked_list_unavailable",
+      })
+    );
+    return fail("Unable to send messages.", 503, {
+      code: "moderation_unavailable",
+    });
+  }
+  if (wordCheck === "blocked") {
+    console.warn(
+      JSON.stringify({
+        level: "warn",
+        service: FUNCTION_SLUG,
+        moderation: "blocked",
+        reason: "blocked_word",
+      })
+    );
+    return fail(NAUGHTY_MESSAGE, 422, { code: "message_blocked", moderated: true });
+  }
+
+  const attachment = image ? await loadStoredChatImage(image) : null;
+  // Gemini cannot read GIF files, so an animated GIF is decoded into PNG
+  // frames here and the AI looks at the frames across the whole animation.
+  const media = attachment ? await prepareModerationMedia(attachment) : null;
+  if (attachment && !media) {
+    console.error(
+      JSON.stringify({
+        level: "error",
+        service: FUNCTION_SLUG,
+        moderation: "unavailable",
+        failure: "unreadable_media",
+      })
+    );
+    return fail("Unable to send messages.", 503, {
+      code: "moderation_unavailable",
+    });
+  }
+  const verdict = await moderateMessage({
+    text,
+    author,
+    image: media?.image ?? null,
+    frames: media?.frames ?? null,
+    gif: media?.gif ?? null,
+    apiKey: geminiApiKey(request),
+    model: env("GEMINI_MODERATION_MODEL"),
+  });
+  if (!verdict.allowed) {
+    if (verdict.blocked) {
+      console.warn(
+        JSON.stringify({
+          level: "warn",
+          service: FUNCTION_SLUG,
+          moderation: "blocked",
+          reason: verdict.reason,
+        })
+      );
+      return fail(NAUGHTY_MESSAGE, 422, { code: "message_blocked", moderated: true });
+    }
+    console.error(
+      JSON.stringify({
+        level: "error",
+        service: FUNCTION_SLUG,
+        moderation: "unavailable",
+        failure: verdict.failure,
+      })
+    );
+    return fail("Unable to send messages.", 503, {
+      code: "moderation_unavailable",
+    });
+  }
 
   if ((await claimName(author, ownerToken(body?.owner))) === "taken") {
     return fail("That name is already taken. Pick a new one.", 409, { code: "name_taken" });
@@ -323,7 +468,7 @@ async function postMessage(request: Request): Promise<Response> {
 
 async function uploadImage(request: Request): Promise<Response> {
   const ipHash = await sha256Hex(clientIp(request));
-  const limit = await rateLimit(`chat_image:${ipHash}`, 8, 600);
+  const limit = await rateLimit(`chat_image:${ipHash}`, 6, 600);
   if (!limit.allowed) {
     return fail(
       `Too many photos. Try again in ${Math.ceil(limit.resetIn / 60)} minute(s).`,
@@ -384,6 +529,9 @@ function routePath(url: URL): string {
 }
 
 Deno.serve(async (request: Request) => {
+  if (!isAllowedChatSource(request.headers.get("origin"), request.headers.get("referer"))) {
+    return originForbidden();
+  }
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
   }

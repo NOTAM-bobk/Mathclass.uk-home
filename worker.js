@@ -15,6 +15,9 @@ const HUB_ORIGIN = "https://polytrack-hub-api.sawyerbobk563.workers.dev";
 const SUPABASE_CHAT_ORIGIN = "https://efhwczxmqkhceamczhtx.supabase.co";
 const CHAT_FUNCTION_PATH = "/functions/v1/polytrack-chat";
 const CHAT_IMAGE_PATH = /^\/api\/chat\/images\/([a-zA-Z0-9-]{8,64})$/;
+const CHAT_HOST = "poly2.benlaunches.icu";
+const CHAT_ORIGIN = `https://${CHAT_HOST}`;
+const CHAT_ORIGIN_ERROR = `Chat is only available on ${CHAT_HOST}.`;
 
 const THUM_BASE = "https://image.thum.io/get/width/800/crop/800/";
 const MAX_COVER_BYTES = 4_000_000;
@@ -146,12 +149,16 @@ function forwardedRequest(request, target, extraHeaders = {}, dropHeaders = []) 
   for (const name of dropHeaders) headers.delete(name);
   for (const [key, value] of Object.entries(extraHeaders)) headers.set(key, value);
   const body = request.method === "GET" || request.method === "HEAD" ? undefined : request.body;
-  return new Request(target, {
+  const init = {
     method: request.method,
     headers,
     body,
     redirect: "manual",
-  });
+  };
+  // Node's Request requires duplex when forwarding a streamed body; Workers
+  // and browsers ignore the option.
+  if (body) init.duplex = "half";
+  return new Request(target, init);
 }
 
 async function proxyHub(request, pathname) {
@@ -160,11 +167,55 @@ async function proxyHub(request, pathname) {
 }
 
 const CHAT_CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": CHAT_ORIGIN,
   "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, apikey, authorization",
+  "Access-Control-Allow-Headers": "Content-Type, apikey, authorization, x-client-info",
   Vary: "Origin",
 };
+
+function refererOrigin(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.origin : "";
+  } catch {
+    return "";
+  }
+}
+
+function allowedChatOrigin(origin, referer) {
+  const originValue = typeof origin === "string" ? origin.trim() : "";
+  const refererValue = typeof referer === "string" ? referer.trim() : "";
+  if (originValue) {
+    if (originValue !== CHAT_ORIGIN) return false;
+    return !refererValue || refererOrigin(refererValue) === CHAT_ORIGIN;
+  }
+  return Boolean(refererValue) && refererOrigin(refererValue) === CHAT_ORIGIN;
+}
+
+export function isAllowedChatRequest(request) {
+  let hostname = "";
+  try {
+    hostname = new URL(request.url).hostname.toLowerCase().replace(/\.$/, "");
+  } catch {
+    return false;
+  }
+  if (hostname !== CHAT_HOST) return false;
+  return allowedChatOrigin(request.headers.get("origin"), request.headers.get("referer"));
+}
+
+function chatOriginDenied() {
+  return new Response(
+    JSON.stringify({ ok: false, error: CHAT_ORIGIN_ERROR, code: "origin_not_allowed" }),
+    {
+      status: 403,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+        Vary: "Origin",
+      },
+    }
+  );
+}
 
 function withChatCors(response) {
   const headers = new Headers(response.headers);
@@ -176,20 +227,21 @@ function withChatCors(response) {
   });
 }
 
-function chatJsonError(error, status) {
-  return new Response(JSON.stringify({ ok: false, error }), {
+function chatJsonError(error, status, extra = {}) {
+  return new Response(JSON.stringify({ ok: false, error, ...extra }), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
-      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Origin": CHAT_ORIGIN,
+      Vary: "Origin",
     },
   });
 }
 
 // Same-origin front door for the Supabase chat backend. School networks that
 // block supabase.co still reach chat through the site that served the page.
-async function proxyChat(request, pathname) {
+async function proxyChat(request, pathname, env = {}) {
   const image = pathname.match(CHAT_IMAGE_PATH);
   if (image) {
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -203,7 +255,8 @@ async function proxyChat(request, pathname) {
       if (!upstream.ok) return chatJsonError("That photo is gone.", 404);
       const headers = new Headers(upstream.headers);
       headers.set("Cache-Control", "public, max-age=31536000, immutable");
-      headers.set("Access-Control-Allow-Origin", "*");
+      headers.set("Access-Control-Allow-Origin", CHAT_ORIGIN);
+      headers.set("Vary", "Origin");
       return new Response(request.method === "HEAD" ? null : upstream.body, {
         status: upstream.status,
         headers,
@@ -214,9 +267,18 @@ async function proxyChat(request, pathname) {
   }
 
   const suffix = pathname.slice("/api/chat".length) || "/";
+  const isMessagePost = request.method === "POST" && (suffix === "/messages" || suffix === "/messages/");
+  const extraHeaders = {};
+  if (isMessagePost) {
+    const geminiKey = String(env?.GEMINI_API_KEY || "").trim();
+    if (!geminiKey) {
+      return chatJsonError("Unable to send messages.", 503, { code: "moderation_unavailable" });
+    }
+    extraHeaders["x-chat-gemini-key"] = geminiKey;
+  }
   const target = `${SUPABASE_CHAT_ORIGIN}${CHAT_FUNCTION_PATH}${suffix}${new URL(request.url).search}`;
   try {
-    return withChatCors(await fetch(forwardedRequest(request, target)));
+    return withChatCors(await fetch(forwardedRequest(request, target, extraHeaders)));
   } catch {
     return chatJsonError("The chat service is unavailable right now.", 502);
   }
@@ -528,8 +590,9 @@ async function handleRequest(request, env) {
     if (siteApi) return siteApi;
 
     if (pathname === "/api/chat" || pathname.startsWith("/api/chat/")) {
+      if (!isAllowedChatRequest(request)) return chatOriginDenied();
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CHAT_CORS_HEADERS });
-      return proxyChat(request, pathname);
+      return proxyChat(request, pathname, env);
     }
     if (pathname.startsWith("/api/hub/")) {
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" } });

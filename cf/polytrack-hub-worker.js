@@ -6,6 +6,9 @@ const CHAT_SUPABASE_ORIGIN = "https://efhwczxmqkhceamczhtx.supabase.co";
 const CHAT_FUNCTION_ORIGIN = `${CHAT_SUPABASE_ORIGIN}/functions/v1/polytrack-chat`;
 const CHAT_PUBLISHABLE_KEY = "sb_publishable_6H0sq1hqJzRwnKx5HizxbA_LqSNgyg5";
 const CHAT_IMAGE_PATH = /^\/api\/chat\/images\/([a-zA-Z0-9-]{8,64})$/;
+const CHAT_HOST = "poly2.benlaunches.icu";
+const CHAT_ORIGIN = `https://${CHAT_HOST}`;
+const CHAT_ORIGIN_ERROR = `Chat is only available on ${CHAT_HOST}.`;
 // "Online now" counts the browser tabs that sent a heartbeat in the last three
 // minutes, so a closed tab drops out on its own without a sign-out call. The
 // window is reported with every answer, and the browser beats at 80% of it, so
@@ -45,6 +48,45 @@ const read = async (r) => {
 const clean = (v, n, f = "") => String(v == null ? "" : v).trim().slice(0, n) || f;
 
 const ip = (r) => r.headers.get("cf-connecting-ip") || r.headers.get("x-forwarded-for") || "unknown";
+
+function refererOrigin(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.origin : "";
+  } catch {
+    return "";
+  }
+}
+
+function isAllowedChatSource(headers) {
+  const origin = (headers.get("origin") || "").trim();
+  const referer = (headers.get("referer") || "").trim();
+  if (origin) {
+    if (origin !== CHAT_ORIGIN) return false;
+    return !referer || refererOrigin(referer) === CHAT_ORIGIN;
+  }
+  return Boolean(referer) && refererOrigin(referer) === CHAT_ORIGIN;
+}
+
+function chatOriginDenied() {
+  return new Response(
+    JSON.stringify({ ok: false, error: CHAT_ORIGIN_ERROR, code: "origin_not_allowed" }),
+    {
+      status: 403,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        Vary: "Origin",
+      },
+    }
+  );
+}
+
+const chatCors = (r) => ({
+  ...cors(r),
+  "Access-Control-Allow-Origin": CHAT_ORIGIN,
+  "Access-Control-Allow-Headers": "content-type, authorization, x-client-info",
+});
 
 const digest = async (v) => {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v));
@@ -447,7 +489,7 @@ function relayChatResponse(r, upstream, sendBody = true) {
   const headers = new Headers(upstream.headers);
   headers.delete("content-encoding");
   headers.delete("content-length");
-  for (const [name, value] of Object.entries(cors(r))) headers.set(name, value);
+  for (const [name, value] of Object.entries(chatCors(r))) headers.set(name, value);
   return new Response(sendBody ? upstream.body : null, {
     status: upstream.status,
     statusText: upstream.statusText,
@@ -458,7 +500,7 @@ function relayChatResponse(r, upstream, sendBody = true) {
 async function proxyChatApi(r, path) {
   try {
     const headers = new Headers();
-    for (const name of ["content-type", "accept", "authorization"]) {
+    for (const name of ["content-type", "accept", "authorization", "origin", "referer"]) {
       const value = r.headers.get(name);
       if (value) headers.set(name, value);
     }
@@ -717,17 +759,29 @@ async function gameFlags(r, e) {
 
 async function handleRequest(r, e) {
   const p = new URL(r.url).pathname.replace(/\/+$/, "") || "/";
-    if (r.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(r) });
+    const chatImage = p.match(CHAT_IMAGE_PATH);
+    const isChatRoute =
+      p === "/api/messages" ||
+      p === "/api/chat/username" ||
+      p === "/api/chat/images" ||
+      Boolean(chatImage);
+    if (isChatRoute && !isAllowedChatSource(r.headers)) return chatOriginDenied();
+    if (r.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: isChatRoute ? chatCors(r) : cors(r),
+      });
+    }
     try {
       if (p === "/" || p === "/api/health") {
         return json(r, { ok: true, service: "polytrack-hub-api" });
       }
       // Chat routes are handled before the D1 schema check, so no chat request
-      // touches the hub database at all.
+      // touches the hub database at all. They only answer the live poly2
+      // origin, and the old chat.mathclass.uk copy is blocked here too.
       if (p === "/api/messages") return proxyChatApi(r, "/messages");
       if (p === "/api/chat/username") return proxyChatApi(r, "/username");
       if (p === "/api/chat/images") return proxyChatApi(r, "/upload");
-      const chatImage = p.match(CHAT_IMAGE_PATH);
       if (chatImage) return proxyChatImage(r, chatImage[1]);
       if (p === "/api/reactions") return fail(r, "Chat reactions are no longer available.", 410);
       await schema(e);
