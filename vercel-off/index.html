@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+    <link rel="icon" href="data:,">
+    <script>
+      (function () {
+        try { localStorage.clear(); } catch (e) {}
+        try { sessionStorage.clear(); } catch (e) {}
+        try {
+          document.cookie.split(";").forEach(function (part) {
+            var name = part.split("=")[0].trim();
+            if (!name) return;
+            ["/", location.pathname].forEach(function (path) {
+              document.cookie = name + "=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=" + path;
+            });
+          });
+        } catch (e) {}
+        try {
+          if (window.indexedDB && indexedDB.databases) {
+            indexedDB.databases().then(function (dbs) {
+              dbs.forEach(function (db) {
+                if (db && db.name) indexedDB.deleteDatabase(db.name);
+              });
+            }).catch(function () {});
+          }
+        } catch (e) {}
+        try {
+          if (window.caches) {
+            caches.keys().then(function (keys) {
+              keys.forEach(function (key) { caches.delete(key); });
+            }).catch(function () {});
+          }
+        } catch (e) {}
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+            navigator.serviceWorker.getRegistrations().then(function (regs) {
+              regs.forEach(function (reg) { reg.unregister(); });
+            }).catch(function () {});
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <title>off</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: #ffffff;
+        color: #000000;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+    </style>
+</head>
+<body>off</body>
+</html>
