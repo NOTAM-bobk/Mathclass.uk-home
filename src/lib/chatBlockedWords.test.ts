@@ -52,3 +52,11 @@ test("the list file exists at the repository root", () => {
   assert.equal(censorChatText("hey sawyer"), "");
   assert.equal(hasBlockedChatWord("hey racer"), false);
 });
+
+test("the /0311/ code skips the blocked check and is hidden from the text", () => {
+  assert.equal(hasBlockedChatWord("hey sawyer /0311/"), false);
+  assert.equal(censorChatText("hey sawyer /0311/ hello"), "hey sawyer hello");
+  assert.equal(censorChatText("hello /0311/ world"), "hello world");
+  assert.equal(hasBlockedChatWord("hey sawyer 0311"), true);
+  assert.equal(censorChatText("hey sawyer 0311"), "");
+});

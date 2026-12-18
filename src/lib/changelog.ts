@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.41";
+export const SITE_VERSION = "1.9.45";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,41 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.45",
+    date: "December 2026",
+    title: "Admin chat names need the /0311/ code",
+    changes: [
+      "The chat blocks the names admin and The Admin in any capitalization, spacing, symbols or look-alike letters.",
+      "Sending a message with the /0311/ code unlocks the admin name for that browser, and the code still stays hidden.",
+    ],
+  },
+  {
+    version: "1.9.44",
+    date: "December 2026",
+    title: "Chat /0311/ code turns moderation off and is hidden",
+    changes: [
+      "A chat message with the /0311/ code skips the blocked word check and the AI moderation check.",
+      "The /0311/ code is removed before the message is saved, so nobody sees it in the chat.",
+    ],
+  },
+  {
+    version: "1.9.43",
+    date: "December 2026",
+    title: "Chat allows mild, non-targeted swearing",
+    changes: [
+      "The chat AI is less likely to block mild profanity when it is not directed at or used to harass someone.",
+    ],
+  },
+  {
+    version: "1.9.42",
+    date: "December 2026",
+    title: "Chat moderation uses more context",
+    changes: [
+      "The chat AI now distinguishes clear harmful content from neutral discussion, good-faith reports, and non-graphic game or story references.",
+      "Ordinary clothing, fictional action, and unusual or silly images are less likely to be blocked when they are not actually unsafe.",
+    ],
+  },
   {
     version: "1.9.41",
     date: "December 2026",

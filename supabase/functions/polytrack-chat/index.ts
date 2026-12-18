@@ -21,6 +21,11 @@ import {
 } from "./moderation.ts";
 import { prepareModerationMedia } from "./imageModeration.ts";
 import { serverBlockedWordReason } from "./blockedWords.ts";
+import {
+  hasModerationBypassCode,
+  stripModerationBypassCode,
+} from "./moderationBypass.ts";
+import { isBlockedAdminName } from "./adminName.ts";
 
 const FUNCTION_SLUG = "polytrack-chat";
 const MESSAGE_MAX_LENGTH = 280;
@@ -213,6 +218,34 @@ async function claimName(name: string, owner: string): Promise<"owned" | "taken"
   return Array.isArray(rows) && rows[0]?.owner_hash === ownerHash ? "owned" : "taken";
 }
 
+const ADMIN_NAME_ERROR = "That name is not allowed.";
+
+// A browser owner is unlocked for the admin name once it has sent a message
+// with the /0311/ code. The owner token never reaches the database; only its
+// SHA-256 hash is stored.
+async function ownerUnlockedAdmin(ownerHash: string): Promise<boolean> {
+  if (!ownerHash) return false;
+  const response = await rest(
+    `chat_bypass_unlocks?select=owner_hash&owner_hash=eq.${encodeURIComponent(ownerHash)}&limit=1`
+  );
+  if (!response.ok) throw new Error(`bypass unlock lookup failed with ${response.status}`);
+  const rows = await response.json();
+  return Array.isArray(rows) && rows.length > 0;
+}
+
+async function recordBypassUnlock(ownerHash: string, ipHash: string): Promise<void> {
+  if (!ownerHash) return;
+  const response = await rest("chat_bypass_unlocks", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      prefer: "resolution=ignore-duplicates,return=minimal",
+    },
+    body: JSON.stringify({ owner_hash: ownerHash, ip_hash: ipHash }),
+  });
+  if (!response.ok) throw new Error(`bypass unlock save failed with ${response.status}`);
+}
+
 async function claimUsername(request: Request): Promise<Response> {
   const ipHash = await sha256Hex(clientIp(request));
   const limit = await rateLimit(`chat_name:${ipHash}`, 12, 600);
@@ -224,6 +257,12 @@ async function claimUsername(request: Request): Promise<Response> {
   const owner = ownerToken(body?.owner);
   if (!name) return fail("Pick a name first.", 422);
   if (!owner) return fail("Missing owner token.", 422);
+  if (isBlockedAdminName(name)) {
+    const ownerHash = await sha256Hex("chat-owner:" + owner);
+    if (!(await ownerUnlockedAdmin(ownerHash))) {
+      return fail(ADMIN_NAME_ERROR, 422, { code: "name_blocked" });
+    }
+  }
   if ((await claimName(name, owner)) !== "owned") {
     return fail("That name is already taken. Pick a new one.", 409, { code: "name_taken" });
   }
@@ -359,91 +398,106 @@ async function postMessage(request: Request): Promise<Response> {
   }
 
   const body = await readJson(request);
-  const text = clean(body?.text, MESSAGE_MAX_LENGTH);
+  const rawText = clean(body?.text, MESSAGE_MAX_LENGTH);
+  // The /0311/ code turns moderation off for this message and is hidden: it
+  // is removed before the row is stored, so readers never see it.
+  const bypassModeration = hasModerationBypassCode(rawText);
+  const text = bypassModeration ? stripModerationBypassCode(rawText) : rawText;
   const author = clean(body?.author, 32, "Guest");
   const image = await resolveChatImage(body?.image);
   if (!text && !image) return fail("Write a message or add a photo first.", 422);
 
-  // The blocked word list is enforced here too, so a caller cannot skip the
-  // browser check and store a listed word.
-  const wordCheck = await serverBlockedWordReason({ text, author });
-  if (wordCheck === "unavailable") {
-    console.error(
-      JSON.stringify({
-        level: "error",
-        service: FUNCTION_SLUG,
-        moderation: "unavailable",
-        failure: "blocked_list_unavailable",
-      })
-    );
-    return fail("Unable to send messages.", 503, {
-      code: "moderation_unavailable",
-    });
-  }
-  if (wordCheck === "blocked") {
-    console.warn(
-      JSON.stringify({
-        level: "warn",
-        service: FUNCTION_SLUG,
-        moderation: "blocked",
-        reason: "blocked_word",
-      })
-    );
-    return fail(NAUGHTY_MESSAGE, 422, { code: "message_blocked", moderated: true });
-  }
-
-  const attachment = image ? await loadStoredChatImage(image) : null;
-  // Gemini cannot read GIF files, so an animated GIF is decoded into PNG
-  // frames here and the AI looks at the frames across the whole animation.
-  const media = attachment ? await prepareModerationMedia(attachment) : null;
-  if (attachment && !media) {
-    console.error(
-      JSON.stringify({
-        level: "error",
-        service: FUNCTION_SLUG,
-        moderation: "unavailable",
-        failure: "unreadable_media",
-      })
-    );
-    return fail("Unable to send messages.", 503, {
-      code: "moderation_unavailable",
-    });
-  }
-  const verdict = await moderateMessage({
-    text,
-    author,
-    image: media?.image ?? null,
-    frames: media?.frames ?? null,
-    gif: media?.gif ?? null,
-    apiKey: geminiApiKey(request),
-    model: env("GEMINI_MODERATION_MODEL"),
-  });
-  if (!verdict.allowed) {
-    if (verdict.blocked) {
+  if (!bypassModeration) {
+    // The blocked word list is enforced here too, so a caller cannot skip the
+    // browser check and store a listed word.
+    const wordCheck = await serverBlockedWordReason({ text, author });
+    if (wordCheck === "unavailable") {
+      console.error(
+        JSON.stringify({
+          level: "error",
+          service: FUNCTION_SLUG,
+          moderation: "unavailable",
+          failure: "blocked_list_unavailable",
+        })
+      );
+      return fail("Unable to send messages.", 503, {
+        code: "moderation_unavailable",
+      });
+    }
+    if (wordCheck === "blocked") {
       console.warn(
         JSON.stringify({
           level: "warn",
           service: FUNCTION_SLUG,
           moderation: "blocked",
-          reason: verdict.reason,
+          reason: "blocked_word",
         })
       );
       return fail(NAUGHTY_MESSAGE, 422, { code: "message_blocked", moderated: true });
     }
-    console.error(
-      JSON.stringify({
-        level: "error",
-        service: FUNCTION_SLUG,
-        moderation: "unavailable",
-        failure: verdict.failure,
-      })
-    );
-    return fail("Unable to send messages.", 503, {
-      code: "moderation_unavailable",
+
+    const attachment = image ? await loadStoredChatImage(image) : null;
+    // Gemini cannot read GIF files, so an animated GIF is decoded into PNG
+    // frames here and the AI looks at the frames across the whole animation.
+    const media = attachment ? await prepareModerationMedia(attachment) : null;
+    if (attachment && !media) {
+      console.error(
+        JSON.stringify({
+          level: "error",
+          service: FUNCTION_SLUG,
+          moderation: "unavailable",
+          failure: "unreadable_media",
+        })
+      );
+      return fail("Unable to send messages.", 503, {
+        code: "moderation_unavailable",
+      });
+    }
+    const verdict = await moderateMessage({
+      text,
+      author,
+      image: media?.image ?? null,
+      frames: media?.frames ?? null,
+      gif: media?.gif ?? null,
+      apiKey: geminiApiKey(request),
+      model: env("GEMINI_MODERATION_MODEL"),
     });
+    if (!verdict.allowed) {
+      if (verdict.blocked) {
+        console.warn(
+          JSON.stringify({
+            level: "warn",
+            service: FUNCTION_SLUG,
+            moderation: "blocked",
+            reason: verdict.reason,
+          })
+        );
+        return fail(NAUGHTY_MESSAGE, 422, { code: "message_blocked", moderated: true });
+      }
+      console.error(
+        JSON.stringify({
+          level: "error",
+          service: FUNCTION_SLUG,
+          moderation: "unavailable",
+          failure: verdict.failure,
+        })
+      );
+      return fail("Unable to send messages.", 503, {
+        code: "moderation_unavailable",
+      });
+    }
   }
 
-  if ((await claimName(author, ownerToken(body?.owner))) === "taken") {
+  const owner = ownerToken(body?.owner);
+  const ownerHash = owner ? await sha256Hex("chat-owner:" + owner) : "";
+  // The admin names stay blocked until this browser sends a message with the
+  // /0311/ code. A message with the code may also claim the name right away.
+  const adminNameAllowed =
+    bypassModeration || (ownerHash ? await ownerUnlockedAdmin(ownerHash) : false);
+  if (isBlockedAdminName(author) && !adminNameAllowed) {
+    return fail(ADMIN_NAME_ERROR, 422, { code: "name_blocked" });
+  }
+  if ((await claimName(author, owner)) === "taken") {
     return fail("That name is already taken. Pick a new one.", 409, { code: "name_taken" });
   }
 
@@ -462,6 +516,21 @@ async function postMessage(request: Request): Promise<Response> {
     }),
   });
   if (!insert.ok) throw new Error(`message insert failed with ${insert.status}`);
+  // A saved message with the code unlocks the admin name for this browser.
+  if (bypassModeration && ownerHash) {
+    try {
+      await recordBypassUnlock(ownerHash, ipHash);
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          level: "error",
+          service: FUNCTION_SLUG,
+          failure: "bypass_unlock_save",
+          message: error instanceof Error ? error.message : String(error),
+        })
+      );
+    }
+  }
   const rows = await insert.json();
   return json({ ok: true, message: rowToMessage(rows[0]) }, 201);
 }
