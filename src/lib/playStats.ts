@@ -193,9 +193,7 @@ export interface TickInput {
  * everything.
  */
 export function shouldCountTick({ elapsedMs, enabled, visible }: TickInput): boolean {
-  if (!(elapsedMs > 0) || elapsedMs > MAX_TICK_MS) return false;
-  if (!enabled) return false;
-  return visible;
+  return enabled && visible && elapsedMs > 0 && elapsedMs <= MAX_TICK_MS;
 }
 
 /** Counts the time since the last tick, to the millisecond, when it should count. */
