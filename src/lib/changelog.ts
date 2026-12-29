@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.46";
+export const SITE_VERSION = "1.9.47";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,18 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.47",
+    date: "December 2026",
+    title: "A Duck Math style home and game pages",
+    changes: [
+      "The home page now leads with Popular games, shown as blocks of cover art in a tight grid, with a small plays pill on every block and the game name fading in on hover.",
+      "A small box at the top left holds the app icon, a search box and an account box with favorites, recently played, settings and more.",
+      "Clicking a game opens its own page at /game/<id> in place, with the game loaded and more game suggestions on the right side.",
+      "The chat, the side navigation and the old header menus are gone from the page.",
+      "The play counts on cards, on the game page and in the suggestions are placeholders between a few hundred and a few thousand.",
+    ],
+  },
   {
     version: "1.9.46",
     date: "December 2026",

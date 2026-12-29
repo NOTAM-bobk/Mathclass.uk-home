@@ -27,7 +27,7 @@ export function BackupBanner() {
   };
 
   return (
-    <div className="shrink-0 px-2 pt-1.5 sm:px-4 sm:pt-2">
+    <div className="shrink-0 px-3 pt-2 sm:px-5 sm:pt-3">
       <div
         role="region"
         aria-label="Announcement"

@@ -167,11 +167,27 @@ html.game-running #root {
   content-visibility: hidden;
 }
 
-/* A popular game's detail page needs the column the chat takes on a wide
-   screen. The chat stays mounted and comes back when the game closes. */
-@media (min-width: 768px) {
-  html.game-detail-open #chat-panel {
-    display: none !important;
+/* The top-left box: app icon, search box and account box in one frame. */
+.hub-topbox {
+  background: linear-gradient(180deg, rgba(23, 29, 40, 0.97), rgba(13, 17, 24, 0.97));
+  box-shadow:
+    0 18px 40px -26px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(14px);
+}
+
+/* A game tile shows the game name on hover and on keyboard focus. Touch
+   screens have no hover, so the name stays visible there. */
+@media (hover: none) {
+  .tile-caption {
+    opacity: 1 !important;
   }
+}
+
+/* Slim dark scrollbars for the home grid and the game page. */
+#game-catalog-scroll,
+[aria-label$="game page"] {
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  scrollbar-width: thin;
 }
 

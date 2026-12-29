@@ -18,7 +18,9 @@ import { formatPlays, totalPlays } from "@/lib/playCounts";
 import { loadGameCardLayout, onGameCardLayoutChange, type GameCardLayout } from "@/lib/gameCardLayout";
 import { loadGameOfTheDayId, onGameOfTheDayChange } from "@/lib/gameOfTheDay";
 import { GameCoverArt } from "./GameCoverArt";
-import { SeoContent } from "./SeoContent";
+import { GameTile } from "./hub/GameTile";
+import { SectionHeading } from "./hub/SectionHeading";
+import { fakePlays } from "@/lib/fakePlays";
 import {
   applyGameSeo,
   applyGenreSeo,
@@ -31,13 +33,11 @@ import {
   plainText,
 } from "@/lib/seo";
 import { SponsoredLink } from "./SponsoredLink";
-import { GameDetail, type DetailCount, type DetailGame } from "./GameDetail";
+import { GameDetail, type DetailGame } from "./GameDetail";
 import { SHARE_EVENT } from "./ShareButton";
 import { NativeAdCard } from "./NativeAdCard";
 import { useAdFreeActive } from "@/lib/adFree";
 import { RANDOM_GAME_EVENT } from "./RandomGameButton";
-import { useDialogFocus } from "@/lib/dialogFocus";
-import { keepGameKeyboardOpen } from "@/lib/gameKeyboard";
 import { loadCatalog } from "@/lib/catalog";
 import { isProxiedFreetogameUrl, proxiedFreetogameUrl } from "@/lib/freetogame";
 import { detectOffline, loadDownloadedPackIds, onDownloadedPacksChange } from "@/lib/gamePacks";
@@ -1893,8 +1893,6 @@ export function GameCatalog({
   const [catalogLoading, setCatalogLoading] = React.useState(true);
   const [catalogError, setCatalogError] = React.useState("");
   const [sortOption, setSortOption] = React.useState<SortOption>(initialSortOption);
-  // The full grid is kept behind a Browse all button on the unfiltered home view.
-  const [showAllGames, setShowAllGames] = React.useState(false);
   // The grid pages in, so a big category does not mount hundreds of cards at once.
   const [allGamesLimit, setAllGamesLimit] = React.useState(ALL_GAMES_PAGE_SIZE);
   const [cardLayout, setCardLayout] = React.useState<GameCardLayout>(loadGameCardLayout);
@@ -1915,11 +1913,11 @@ export function GameCatalog({
   // The launcher fades out before it unmounts, so leaving a game does not snap.
   const [launcherClosing, setLauncherClosing] = React.useState(false);
   const launcherCloseTimerRef = React.useRef<number | null>(null);
-  // Popular games open as a page with the game, its facts and the next games
-  // to play. Every other game keeps the full-screen launcher.
-  const [detailMode, setDetailMode] = React.useState(false);
-  const popularDetailIdsRef = React.useRef<Set<string>>(new Set<string>());
-  // The card that opened the detail page gets focus back when the page closes.
+  // Every game opens on its own page (/game/<id>): the game loads in a stage and
+  // suggestions sit beside it. The card that opened the page gets focus back
+  // when the page closes.
+  const launcherGameRef = React.useRef<GameItem | null>(null);
+  launcherGameRef.current = launcherGame;
   const detailReturnFocusRef = React.useRef<HTMLElement | null>(null);
   // A shared /game/<id> link picks the detail page or the launcher from play
   // counts, and the stats arrive after the catalog on a cold load. These two
@@ -1928,16 +1926,6 @@ export function GameCatalog({
   const [statsApplied, setStatsApplied] = React.useState(false);
   // When the page was hidden, for the freeze recovery below.
   const hiddenSinceRef = React.useRef(0);
-  // While a game fills the screen, the catalog behind it (thousands of cards,
-  // ads and the chat) is still laid out and painted on every frame the game
-  // draws. Skipping its rendering frees that work and memory for the game; the
-  // catalog keeps its state and scroll position and comes back on close.
-  React.useEffect(() => {
-    const root = document.documentElement;
-    const covering = !!launcherGame && launcherLoaded && !launcherClosing && !detailMode;
-    root.classList.toggle("game-running", covering);
-    return () => root.classList.remove("game-running");
-  }, [launcherGame, launcherLoaded, launcherClosing, detailMode]);
   // A phone pauses a game when the visitor leaves the app. Some games stay paused
   // when they come back, and the player has to reload the page. Once the hub is
   // visible again, send the game frame a visible event and a focus, so its own
@@ -2296,29 +2284,22 @@ export function GameCatalog({
   );
 
   const openLauncher = React.useCallback(
-    (game: GameItem, asDetail = false) => {
+    (game: GameItem) => {
       if (launcherCloseTimerRef.current) {
         window.clearTimeout(launcherCloseTimerRef.current);
         launcherCloseTimerRef.current = null;
       }
-      if (asDetail) {
-        // Keep the first element that opened the page; Play next switches
+      if (!launcherGameRef.current) {
+        // Keep the element that opened the game page; a suggestion switches
         // inside the page and must not overwrite it.
-        if (!detailReturnFocusRef.current) {
-          const active = document.activeElement;
-          if (
-            active instanceof HTMLElement &&
-            active !== document.body &&
-            !active.closest('[aria-label$="game page"]')
-          ) {
-            detailReturnFocusRef.current = active;
-          }
-        }
-      } else {
         detailReturnFocusRef.current = null;
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && active !== document.body) {
+          detailReturnFocusRef.current = active;
+        }
       }
+      catalogScrollTouchedRef.current = false;
       setLauncherClosing(false);
-      setDetailMode(asDetail);
       // The saved copy goes back into this origin's storage before the frame
       // mounts, so the game reads it while it starts.
       beginGameSaveSession(game.id);
@@ -2406,7 +2387,6 @@ export function GameCatalog({
     launcherCloseTimerRef.current = window.setTimeout(() => {
       launcherCloseTimerRef.current = null;
       setLauncherGame(null);
-      setDetailMode(false);
       setLauncherSlow(false);
       setLauncherClosing(false);
     }, 180);
@@ -2420,9 +2400,48 @@ export function GameCatalog({
     // Coming back from a game refreshes the published counts, so the card the
     // visitor just left shows the number the hub saved for it.
     loadGameStats().then(applyGameStats).catch(() => {});
-    const element = catalogScrollRef.current;
-    if (element && savedCatalogScrollRef.current > 0) element.scrollTop = savedCatalogScrollRef.current;
   }, [dismissLauncher, applyGameStats]);
+
+  // The browser history steps in and out of a game page like any other page.
+  const gamesRef = React.useRef(games);
+  gamesRef.current = games;
+  const hiddenGamesRef = React.useRef(hiddenGames);
+  hiddenGamesRef.current = hiddenGames;
+  const openLauncherRef = React.useRef<(game: GameItem) => void>(() => {});
+  openLauncherRef.current = openLauncher;
+  const closeLauncherRef = React.useRef<() => void>(() => {});
+  closeLauncherRef.current = closeLauncher;
+  const skipNextHistoryPushRef = React.useRef(false);
+
+  // Typing in the top-left search box while a game is open returns to the list,
+  // so the results are on screen instead of hidden behind the game.
+  const lastSearchRef = React.useRef(searchQuery);
+  React.useEffect(() => {
+    if (searchQuery === lastSearchRef.current) return;
+    lastSearchRef.current = searchQuery;
+    if (searchQuery.trim() && launcherGameRef.current) closeLauncherRef.current();
+  }, [searchQuery]);
+
+  React.useEffect(() => {
+    const syncGameWithHistory = () => {
+      const id = gameIdFromPath();
+      const currentId = launcherGameRef.current?.id ?? null;
+      if (!id) {
+        if (currentId) closeLauncherRef.current();
+        return;
+      }
+      if (id === currentId) return;
+      const target = gamesRef.current.find(
+        (entry) => entry.id === id && !entry.disabled && !hiddenGamesRef.current[entry.id]
+      );
+      if (target) {
+        skipNextHistoryPushRef.current = true;
+        openLauncherRef.current(target);
+      }
+    };
+    window.addEventListener("popstate", syncGameWithHistory);
+    return () => window.removeEventListener("popstate", syncGameWithHistory);
+  }, []);
 
   const handleGameClick = (game: GameItem) => {
     noteGamePlayed(game.id, game.name);
@@ -2463,11 +2482,11 @@ export function GameCatalog({
       .catch(() => {});
   };
 
-  // Every card click, shuffle and notification launch goes through here. A
-  // playable game opens in the launcher at once.
-  const launchGame = (game: GameItem, event?: React.MouseEvent, forceDetail = false) => {
-    // A playable game always opens in the launcher, so the anchor never gets
-    // the chance to open a tab. Disabled cards keep their plain link.
+  // Every tile click, suggestion, shuffle and notification launch goes through
+  // here. A playable game opens its own page (/game/<id>) at once.
+  const launchGame = (game: GameItem, event?: React.MouseEvent) => {
+    // The anchor never gets the chance to open a tab; disabled cards keep their
+    // plain link.
     const embed = !game.disabled;
     if (!embed) {
       handleGameClick(game);
@@ -2482,30 +2501,29 @@ export function GameCatalog({
       return true;
     }
     handleGameClick(game);
-    openLauncher(game, forceDetail || popularDetailIdsRef.current.has(game.id));
+    openLauncher(game);
     return true;
   };
 
   // "Play here" in the Minecraft choice opens the game exactly like any other
-  // card does, so the play is counted.
+  // tile does, so the play is counted.
   const startChosenGame = (game: GameItem) => {
     setLaunchChoiceGame(null);
     handleGameClick(game);
-    openLauncher(game, popularDetailIdsRef.current.has(game.id));
+    openLauncher(game);
   };
 
-  // Cards are memoized, so they get one handler that never changes identity and
-  // always calls the newest launchGame. Without it every catalog render (the
-  // hero carousel ticks every 5 s) re-rendered every card on the page.
+  // Tiles and suggestions get one handler that never changes identity and
+  // always calls the newest launchGame.
   const launchGameRef = React.useRef(launchGame);
   launchGameRef.current = launchGame;
   const playGame = React.useCallback(
     (game: GameItem, event?: React.MouseEvent) => launchGameRef.current(game, event),
     []
   );
-  // Inside the detail page, the next game stays on the same page.
+  // Inside the game page, the next game stays on the same page.
   const playDetailGame = React.useCallback(
-    (game: GameItem) => launchGameRef.current(game, undefined, true),
+    (game: GameItem) => launchGameRef.current(game),
     []
   );
 
@@ -2526,7 +2544,7 @@ export function GameCatalog({
       return;
     }
     handleGameClick(game);
-    openLauncher(game, popularDetailIdsRef.current.has(game.id));
+    openLauncher(game);
   }, [games, hiddenGames, launcherGame, openLauncher, statsApplied]);
 
   const launcherWasOpenRef = React.useRef(false);
@@ -2534,14 +2552,29 @@ export function GameCatalog({
   const genreReturnRef = React.useRef<string | null>(genreSlugFromPath());
   React.useEffect(() => {
     if (launcherGame) {
+      const wasOpen = launcherWasOpenRef.current;
       launcherWasOpenRef.current = true;
       const openedFrom = genreSlugFromPath();
       if (openedFrom) genreReturnRef.current = openedFrom;
       applyGameSeo(launcherGame);
       const path = gamePath(launcherGame.id);
+      // The list page to return to, with its search and category kept.
+      const currentState = window.history.state as { from?: unknown } | null;
+      const from =
+        typeof currentState?.from === "string"
+          ? currentState.from
+          : `${window.location.pathname}${window.location.search}${window.location.hash}`;
       if (window.location.pathname !== path) {
-        window.history.replaceState({ game: launcherGame.id }, "", path);
+        const state = { game: launcherGame.id, from };
+        // Opening from the home page adds a history entry, so Back returns to
+        // the list. A suggestion swap replaces the entry it came from.
+        if (wasOpen || skipNextHistoryPushRef.current) {
+          window.history.replaceState(state, "", path);
+        } else {
+          window.history.pushState(state, "", path);
+        }
       }
+      skipNextHistoryPushRef.current = false;
       return;
     }
     // A direct /game/<id> load is still resolving while the catalog arrives.
@@ -2555,17 +2588,22 @@ export function GameCatalog({
       applyGenreSeo(genre, games);
       return;
     }
-    // Only rewrite the address when the launcher was actually open. A direct
+    // Only rewrite the address when a game page was actually open. A direct
     // /game/<id> load keeps its URL while the catalog is still arriving, so a
     // reload during that moment does not drop the visitor on the catalog.
     if (launcherWasOpenRef.current && gameIdFromPath()) {
+      launcherWasOpenRef.current = false;
       // Closing a game opened from a genre hub returns to that hub.
       if (genreReturnRef.current) {
-        applyGenreSeo(genreReturnRef.current, games);
-        window.history.replaceState(null, "", genrePath(genreReturnRef.current));
+        const returnGenre = genreReturnRef.current;
+        genreReturnRef.current = null;
+        applyGenreSeo(returnGenre, games);
+        window.history.replaceState(null, "", genrePath(returnGenre));
         return;
       }
-      window.history.replaceState(null, "", "/");
+      const state = window.history.state as { from?: unknown } | null;
+      const back = typeof state?.from === "string" && state.from.startsWith("/") ? state.from : "/";
+      window.history.replaceState(null, "", back);
     }
     applyHomeSeo(games);
   }, [launcherGame, games]);
@@ -2585,36 +2623,18 @@ export function GameCatalog({
     return () => window.removeEventListener(RANDOM_GAME_EVENT, playRandomGame);
   }, []);
 
-  // The in-page launcher stays open while the game runs; Escape or the return
-  // bar closes it, and only then is the play session finalized.
-  useDialogFocus({
-    active: !!launcherGame && !detailMode && !bugReportOpen,
-    onClose: closeLauncher,
-    panelRef: launcherPanelRef,
-    initialFocusRef: launcherBackRef,
-  });
-
-  // Closing the detail page hands focus back to the card that opened it.
+  // Closing the game page hands focus back to the tile that opened it.
   React.useEffect(() => {
-    if (launcherGame || detailMode) return;
+    if (launcherGame) return;
     const target = detailReturnFocusRef.current;
     detailReturnFocusRef.current = null;
     if (target && target.isConnected) target.focus({ preventScroll: true });
-  }, [launcherGame, detailMode]);
+  }, [launcherGame]);
 
-  // On a wide screen the detail page needs the width the chat column takes,
-  // the same way the full-screen launcher already hides it. The chat stays
-  // mounted, so its connection and messages are there again on the way back.
+  // The game page is a page, not a dialog: Escape leaves the game, and the
+  // header stays usable while it is open.
   React.useEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle("game-detail-open", !!launcherGame && detailMode);
-    return () => root.classList.remove("game-detail-open");
-  }, [launcherGame, detailMode]);
-
-  // The detail page is a page, not a dialog: Escape still leaves the game, but
-  // the header and the chat stay usable while it is open.
-  React.useEffect(() => {
-    if (!detailMode || !launcherGame) return;
+    if (!launcherGame) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if (document.querySelector('[role="dialog"]')) return;
@@ -2622,7 +2642,7 @@ export function GameCatalog({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [detailMode, launcherGame, closeLauncher]);
+  }, [launcherGame, closeLauncher]);
 
   React.useEffect(() => {
     if (!launcherGame) return;
@@ -2954,8 +2974,7 @@ export function GameCatalog({
   const isFiltered = searching || selectedCategory !== "all";
 
   React.useEffect(() => {
-    // A new search or category always starts from the shelves again.
-    setShowAllGames(false);
+    // A new search or category starts from the first page again.
     setAllGamesLimit(ALL_GAMES_PAGE_SIZE);
   }, [searchQuery, selectedCategory]);
 
@@ -2981,61 +3000,25 @@ export function GameCatalog({
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [allGamesLimit, sortedPlayableGames.length, showAllGames, isFiltered]);
+  }, [allGamesLimit, sortedPlayableGames.length]);
 
+  // A game page closed back to the list puts the reader on the row they left.
   React.useEffect(() => {
-    // Swapping the tall shelves for the grid must not leave the reader scrolled
-    // past the start of that grid.
-    if (showAllGames) allGamesSectionRef.current?.scrollIntoView({ block: "start" });
-  }, [showAllGames]);
-
-  const qualityGames = React.useMemo(() => {
-    const byId = new Map(playableGames.map((game) => [game.id, game]));
-    return QUALITY_GAME_IDS.map((id) => byId.get(id))
-      .filter((game): game is GameItem => !!game)
-      .map((game, index) => ({ game, index, plays: totalPlays(game) }))
-      .sort((a, b) => b.plays - a.plays || a.index - b.index)
-      .map(({ game }) => game);
-  }, [playableGames]);
-
-  // "Popular games" means every game the home page presents as popular: the
-  // hero picks, Some Popular Games, both Top 10 charts and the hub's most-played
-  // marks. Only those open the detail page; the rest keep the launcher.
-  const popularDetailIds = React.useMemo(() => {
-    const ids = new Set<string>();
-    for (const game of trendingGames) ids.add(game.id);
-    for (const game of todayGames) ids.add(game.id);
-    for (const game of heroGames) ids.add(game.id);
-    for (const game of qualityGames) ids.add(game.id);
-    for (const id of popularGameIds) ids.add(id);
-    return ids;
-  }, [trendingGames, todayGames, heroGames, qualityGames, popularGameIds]);
-  popularDetailIdsRef.current = popularDetailIds;
-
-  // Same genre first, then the rest of the catalog, so Play next is never
-  // empty on a small shelf.
-  const detailRelated = React.useMemo<DetailGame[]>(() => {
-    const current = launcherGame;
-    if (!current) return [];
-    const category = gameCategory(current);
-    const pool = games.filter((game) => !game.disabled && !hiddenGames[game.id] && game.id !== current.id);
-    const same = new Set(pool.filter((game) => matchesCategory(game, category)));
-    const rest = pool.filter((game) => !same.has(game));
-    return [...same, ...rest].slice(0, 8).map((game) => ({
-      game,
-      plays: totalPlays(game),
-      accent: gameAccent(game),
-    }));
-  }, [games, hiddenGames, launcherGame]);
-
-  const detailMostPlayed = React.useMemo<DetailCount[]>(() => {
-    const currentId = launcherGame?.id;
-    return games
-      .filter((game) => !game.disabled && !hiddenGames[game.id] && game.id !== currentId && totalPlays(game) > 0)
-      .sort((a, b) => totalPlays(b) - totalPlays(a))
-      .slice(0, 5)
-      .map((game) => ({ game, plays: totalPlays(game) }));
-  }, [games, hiddenGames, launcherGame]);
+    if (launcherGame) return;
+    const top = savedCatalogScrollRef.current;
+    if (top <= 0) return;
+    const restore = () => {
+      if (catalogScrollTouchedRef.current) return;
+      const element = catalogScrollRef.current;
+      if (element) element.scrollTop = top;
+    };
+    const frame = window.requestAnimationFrame(() => window.requestAnimationFrame(restore));
+    const timer = window.setTimeout(restore, 150);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [launcherGame, catalogLoading]);
 
   const freshReleases = React.useMemo(() => {
     const byId = new Map(playableGames.map((game) => [game.id, game]));
@@ -3064,577 +3047,285 @@ export function GameCatalog({
     catalogScrollRef.current?.scrollTo({ top: 0, behavior: "auto" });
   };
 
-  const renderGameCard = (game: GameItem, placement: "rail" | "grid" = "grid") => (
-    <GameCard
+  // ---------------------------------------------------------------------------
+  // Duck Math style home: popular games first, then a filter row and the full
+  // grid. Every game opens its own page (/game/<id>) with suggestions beside it.
+  // ---------------------------------------------------------------------------
+
+  const showingHome = !isFiltered;
+
+  const popularGames = React.useMemo(() => {
+    const byId = new Map(
+      games.filter((game) => !game.disabled && !hiddenGames[game.id]).map((game) => [game.id, game])
+    );
+    return QUALITY_GAME_IDS.map((id) => byId.get(id)).filter((game): game is GameItem => !!game);
+  }, [games, hiddenGames]);
+
+  const gridGames = React.useMemo(() => {
+    const list = [...sortedPlayableGames];
+    if (selectedCategory === "recent") {
+      const order = new Map(loadRecentGames().map((entry, index) => [entry.id, index]));
+      return list.sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99));
+    }
+    return list.sort((a, b) => fakePlays(b.id) - fakePlays(a.id));
+  }, [sortedPlayableGames, selectedCategory]);
+
+  const detailSuggestions = React.useMemo<DetailGame[]>(() => {
+    const current = launcherGame;
+    if (!current) return [];
+    const category = gameCategory(current);
+    const pool = games.filter(
+      (game) => !game.disabled && !hiddenGames[game.id] && game.id !== current.id
+    );
+    const byScore = (a: GameItem, b: GameItem) => fakePlays(b.id) - fakePlays(a.id);
+    const same = pool.filter((game) => matchesCategory(game, category)).sort(byScore);
+    const sameIds = new Set(same.map((game) => game.id));
+    const rest = pool.filter((game) => !sameIds.has(game.id)).sort(byScore);
+    return [...same, ...rest].slice(0, 12).map((game) => ({
+      game,
+      plays: fakePlays(game.id),
+      accent: gameAccent(game),
+    }));
+  }, [games, hiddenGames, launcherGame]);
+
+  const hubFilters = CATEGORY_FILTERS.filter(
+    (cat) => !["hidden", "trending", "fresh", "quality", "offline", "editors", "buggy", "blocked"].includes(cat.id)
+  );
+
+  const GRID_CLASS = "grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6";
+
+  const selectFilter = (id: CategoryId) => {
+    onSelectCategory(id);
+    catalogScrollRef.current?.scrollTo({ top: 0, behavior: "auto" });
+  };
+
+  const gridTitle = searching
+    ? `Results for “${searchQuery.trim()}”`
+    : selectedCategory === "all"
+      ? "All games"
+      : CATEGORY_NAMES[selectedCategory];
+
+  const renderTile = (game: GameItem, index: number) => (
+    <GameTile
       key={game.id}
       game={game}
-      variant={cardLayout}
-      placement={placement}
-      isRecent={recentIds.has(game.id)}
-      isPopular={popularGameIds.has(game.id)}
-      isFavorite={favoriteIds.has(game.id)}
-      isBuggy={buggyIds.has(game.id) || !!game.errorBug}
-      isVerified={verifiedIds.has(game.id) || !!game.verified}
-      isEditorPick={isEditorPick(game)}
-      isNotMobile={notMobileIds.has(game.id)}
-      isBlocked={blockedIds.has(game.id)}
-      hiddenInfo={hiddenGames[game.id] ?? null}
-      blockedEmoji={blockedEmoji}
-      plays={totalPlays(game)}
-      searchQuery={searchQuery}
+      plays={fakePlays(game.id)}
+      eager={index < 4}
       onPlay={playGame}
-      onToggleFavorite={toggleFavorite}
-      onRestoreHidden={restoreGame}
     />
   );
 
-  return (
-    <div className="solid-3d-panel relative flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* One h1 per view: the catalog title here, the game title in the detail
-          page and the launcher, both of which hide this one while they run. */}
-      {!launcherGame && (
-        <h1 className="sr-only">Unblocked games at school — free browser games for the break</h1>
-      )}
-      <div
-        className="flex min-h-0 flex-1 flex-col"
-        inert={detailMode}
-        aria-hidden={detailMode || undefined}
-      >
-      {/* Catalog top controls with search and category filters */}
-      <div className="flex shrink-0 flex-col gap-2 border-b border-white/[0.06] p-2.5 sm:gap-2.5 sm:p-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto sm:overflow-visible">
-            <h2
-              aria-live="polite"
-              className="flex min-w-max items-baseline gap-1.5 whitespace-nowrap text-sm font-semibold text-zinc-100 sm:min-w-0 sm:truncate sm:text-base"
-            >
-              {(() => {
-                const CategoryIcon = CATEGORY_ICONS[selectedCategory];
-                return CategoryIcon ? (
-                  <CategoryIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 self-center text-zinc-400" />
-                ) : null;
-              })()}
-              <span className="tabular-nums">{filteredGames.length}</span>
-              <span className="font-normal text-zinc-400">
-                {filteredGames.length === 1 ? "game" : "games"} in
-              </span>
-              <span>{CATEGORY_NAMES[selectedCategory]}</span>
-              {searchQuery.trim() && (
-                <span className="text-xs font-normal text-zinc-500">
-                  for “{searchQuery.trim()}”
-                </span>
-              )}
-            </h2>
-          </div>
-        </div>
-      </div>
+  const visibleGridGames = gridGames.slice(0, allGamesLimit);
 
-      {/* Game list. The list scrolls inside this wrapper so the two blur bands
-          can sit over its clipped top and bottom edges. */}
-      <div className="relative flex min-h-0 flex-1 flex-col">
-        <div
-          ref={catalogScrollRef}
-          onScroll={handleCatalogScroll}
-          onWheel={markCatalogScrollTouched}
-          onTouchStart={markCatalogScrollTouched}
-          onKeyDown={markCatalogScrollTouched}
-          className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4"
-          style={{
-            background: "rgba(0, 0, 0, 0.18)",
-            boxShadow: "inset 0 1px 4px rgba(0, 0, 0, 0.3)",
-          }}
-        >
-          <div className="flex flex-col gap-8">
-            {/* The top games carousel scrolls with the catalog, just below the filters. */}
-            {!isFiltered && heroGames.length > 0 && (
-              <section aria-labelledby="top-game-heading" className="flex flex-col gap-3">
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.06] bg-[#0d1118]">
+      {launcherGame ? (
+        (() => {
+          // The same genre answer the served page and its BreadcrumbList use.
+          const genre = gameGenre(launcherGame);
+          const categoryLabel = genre?.label ?? CATEGORY_NAMES[gameCategory(launcherGame)];
+          return (
+            <GameDetail
+              game={launcherGame}
+              plays={fakePlays(launcherGame.id)}
+              categoryLabel={categoryLabel}
+              genreHref={genre ? genrePath(genre.slug) : null}
+              isFavorite={favoriteIds.has(launcherGame.id)}
+              loading={!launcherLoaded}
+              slow={launcherSlow}
+              closing={launcherClosing}
+              issueDetail={launcherIssue?.detail ?? null}
+              iframeRef={launcherIframeRef}
+              frameKey={`${launcherGame.id}-${launcherNonce}`}
+              frameSrc={launcherGame.url}
+              frameSandbox={gameFrameSandbox(launcherGame.url)}
+              suggestions={detailSuggestions}
+              onClose={closeLauncher}
+              onToggleFavorite={() => toggleFavorite(launcherGame.id)}
+              onShare={() => window.dispatchEvent(new Event(SHARE_EVENT))}
+              onReport={() => onReportBug?.(launcherGame.name)}
+              onReload={() => {
+                setLauncherLoaded(false);
+                setLauncherSlow(false);
+                launcherReloadedRef.current = false;
+                setLauncherNonce((value) => value + 1);
+              }}
+              onKeepVisible={() => {
+                restoreGame(launcherGame.id);
+                setLauncherIssue(null);
+              }}
+              onOpenGame={playDetailGame}
+              onFrameLoad={() => {
+                setLauncherLoaded(true);
+                inspectLauncherFrame(launcherGame);
+              }}
+              onFrameError={() => {
+                setLauncherLoaded(true);
+                flagLauncherBroken(launcherGame, "error", "the browser could not load the game");
+              }}
+            />
+          );
+        })()
+      ) : (
+        <>
+          <h1 className="sr-only">Unblocked games at school — free browser games for the break</h1>
+          <div
+            id="game-catalog-scroll"
+            ref={catalogScrollRef}
+            onScroll={handleCatalogScroll}
+            onWheel={markCatalogScrollTouched}
+            onTouchStart={markCatalogScrollTouched}
+            onKeyDown={markCatalogScrollTouched}
+            className="min-h-0 flex-1 overflow-y-auto"
+          >
+            <div className="mx-auto flex w-full max-w-[110rem] flex-col gap-8 px-3 py-4 sm:px-5 sm:py-5">
+              {catalogError && (
+                <p role="alert" className="rounded-xl border border-red-500/25 bg-red-500/10 px-3.5 py-3 text-xs text-red-300">
+                  {catalogError}
+                </p>
+              )}
+
+              {catalogLoading && games.length === 0 && (
+                <section aria-label="Loading games" role="status">
+                  <SectionHeading id="hub-loading-heading" title="Loading games…" />
+                  <div className={GRID_CLASS} aria-hidden="true">
+                    {Array.from({ length: 12 }).map((_, index) => (
+                      <div
+                        key={index}
+                        className="aspect-[4/3] animate-pulse rounded-2xl border border-white/[0.05] bg-white/[0.04]"
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Popular games come first. */}
+              {showingHome && popularGames.length > 0 && (
+                <section aria-labelledby="hub-popular-heading">
+                  <SectionHeading
+                    id="hub-popular-heading"
+                    title="Popular games"
+                    count={popularGames.length}
+                    trailing={
+                      <span className="hidden items-center gap-1 text-[11px] font-medium text-zinc-500 sm:inline-flex">
+                        <Flame aria-hidden="true" className="h-3.5 w-3.5 text-[#ffd43b]" />
+                        Most loved right now
+                      </span>
+                    }
+                  />
+                  <div className={GRID_CLASS}>
+                    {popularGames.map((game, index) => renderTile(game, index))}
+                  </div>
+                </section>
+              )}
+
+              {/* Jump back in: only when this browser has history. */}
+              {showingHome && recentGameItems.length > 0 && (
+                <section aria-labelledby="hub-recent-heading">
+                  <SectionHeading id="hub-recent-heading" title="Jump back in" count={recentGameItems.length} />
+                  <div className={GRID_CLASS}>
+                    {recentGameItems.slice(0, 6).map((game, index) => (
+                      <GameTile
+                        key={game.id}
+                        game={game}
+                        plays={fakePlays(game.id)}
+                        onPlay={playGame}
+                        sizes="(min-width: 1536px) 16rem, (min-width: 1280px) 20vw, (min-width: 768px) 25vw, 50vw"
+                        eager={index === 0 && false}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Category chips and the full grid (or the filtered results). */}
+              <section aria-labelledby="hub-browse-heading">
+                <SectionHeading id="hub-browse-heading" title={gridTitle} count={gridGames.length} />
                 <div
                   role="group"
-                  aria-roledescription="carousel"
-                  onMouseEnter={() => setHeroPaused(true)}
-                  onMouseLeave={() => setHeroPaused(false)}
-                  onFocusCapture={() => setHeroPaused(true)}
-                  onBlurCapture={() => setHeroPaused(false)}
-                  onTouchStart={onHeroTouchStart}
-                  onTouchMove={onHeroTouchMove}
-                  onTouchEnd={onHeroTouchEnd}
-                  onTouchCancel={onHeroTouchCancel}
-                  style={{ touchAction: "pan-y" }}
-                  className="relative grid overflow-hidden rounded-2xl border border-white/[0.07] bg-[#1b1b1b]"
+                  aria-label="Filter games by category"
+                  className="mb-4 flex flex-wrap gap-1.5"
                 >
-                  {heroGames.map((game, index) => {
-                    const active = index === heroIndex % heroGames.length;
-                    const heroCategory = gameCategory(game);
-                    const HeroCategoryIcon = CATEGORY_ICONS[heroCategory] ?? Gamepad2;
+                  {hubFilters.map((cat) => {
+                    const active = selectedCategory === cat.id;
                     return (
-                      <a
-                        key={game.id}
-                        href={gamePath(game.id)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(event) => {
-                          if (Date.now() < heroIgnoreClickUntil.current) {
-                            event.preventDefault();
-                            return;
-                          }
-                          launchGame(game, event);
-                        }}
-                        aria-hidden={!active}
-                        tabIndex={active ? undefined : -1}
-                        className={`group relative col-start-1 row-start-1 min-w-0 overflow-hidden transition-opacity duration-200 ease-out ${
-                          active ? "z-10 opacity-100" : "pointer-events-none z-0 opacity-0"
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => selectFilter(cat.id as CategoryId)}
+                        aria-pressed={active}
+                        className={`inline-flex h-9 shrink-0 cursor-pointer items-center rounded-xl border px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd43b] ${
+                          active
+                            ? "border-[#ffd43b] bg-[#ffd43b] text-[#1a1404]"
+                            : "border-white/[0.08] bg-white/[0.03] text-zinc-300 hover:border-white/[0.16] hover:bg-white/[0.07] hover:text-white"
                         }`}
                       >
-                        {/* The cover also fills the card as a dim backdrop, so the
-                            banner reads like a game shelf instead of a text box.
-                            The sharp frame beside the title stays on top. */}
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 overflow-hidden"
-                        >
-                          <div className="absolute inset-0 opacity-60 sm:scale-110 sm:blur-xl">
-                            <GameCoverArt
-                              game={game}
-                              accent={gameAccent(game)}
-                              eager={index === 0}
-                              sizes={HERO_BACKDROP_SIZES}
-                            />
-                          </div>
-                          <div className="absolute inset-0 bg-[#0d0d0f]/30" />
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#131315] via-[#151517]/85 to-[#151517]/45 sm:bg-gradient-to-r sm:from-[#151517] sm:via-[#151517]/85 sm:to-[#151517]/20" />
-                        </div>
-                        <div className="relative flex h-full">
-                          <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 p-4 sm:p-5">
-                            <h2
-                              id={active ? "top-game-heading" : undefined}
-                              className="line-clamp-2 text-[22px] font-semibold leading-[1.15] text-white sm:text-[28px] lg:text-[30px]"
-                            >
-                              {game.name}
-                            </h2>
-                            <p className="line-clamp-2 max-w-[46ch] text-[13px] leading-relaxed text-zinc-300">
-                              {game.description}
-                            </p>
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-0.5">
-                              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[12px] font-semibold text-zinc-950 transition-colors group-hover:bg-zinc-200">
-                                <Play aria-hidden="true" className="h-3 w-3 fill-current" />
-                                Play
-                              </span>
-                              <span className="flex min-w-0 items-center gap-1.5 font-mono text-[11px] tabular-nums text-zinc-500">
-                                <HeroCategoryIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                                <span className="truncate">{CATEGORY_NAMES[heroCategory]}</span>
-                                {totalPlays(game) > 0 && (
-                                  <>
-                                    <span aria-hidden="true">·</span>
-                                    <span className="truncate">{formatPlays(totalPlays(game))} plays</span>
-                                  </>
-                                )}
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Phones let the backdrop carry the art, so the title
-                              gets the full width. Wider screens keep the frame. */}
-                          <div className="hidden w-[34%] max-w-[19rem] shrink-0 items-center p-3 pl-0 sm:flex sm:w-[38%]">
-                            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-black/30">
-                              <GameCoverArt
-                                game={game}
-                                accent={gameAccent(game)}
-                                eager={index === 0}
-                                sizes="(min-width: 1024px) 20rem, 34vw"
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      </a>
+                        {cat.label}
+                      </button>
                     );
                   })}
                 </div>
 
-                {heroGames.length > 1 && (
-                  <div
-                    role="group"
-                    aria-label="Choose the top game"
-                    className="flex items-center justify-center gap-1.5"
-                  >
-                    {heroGames.map((game, index) => {
-                      const active = index === heroIndex % heroGames.length;
-                      return (
-                        <button
-                          key={game.id}
-                          type="button"
-                          aria-label={`Show ${game.name}`}
-                          aria-pressed={active}
-                          title={game.name}
-                          onClick={() => selectHeroGame(index)}
-                          className="group/dot flex h-6 w-6 cursor-pointer items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={`block rounded-full transition-[width,background-color] duration-150 ease-out ${
-                              active
-                                ? "h-1 w-5 bg-amber-300"
-                                : "h-1 w-1.5 bg-white/20 group-hover/dot:bg-white/40"
-                            }`}
-                          />
-                        </button>
-                      );
-                    })}
+                {visibleGridGames.length > 0 && (
+                  <>
+                    <div className={GRID_CLASS}>
+                      {!adFree ? (
+                        <>
+                          {visibleGridGames.slice(0, NATIVE_AD_AFTER_CARD).map(renderTile)}
+                          <NativeAdCard framed className="self-stretch" />
+                          {visibleGridGames.slice(NATIVE_AD_AFTER_CARD).map(renderTile)}
+                        </>
+                      ) : (
+                        visibleGridGames.map(renderTile)
+                      )}
+                    </div>
+                    {/* Pages the grid in as the reader nears the end. */}
+                    {gridGames.length > allGamesLimit && (
+                      <div ref={allGamesSentinelRef} aria-hidden="true" className="h-px w-full" />
+                    )}
+                  </>
+                )}
+
+                {!catalogLoading && filteredGames.length === 0 && (
+                  <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-white/[0.08] px-4 py-12 text-center">
+                    <Gamepad2 aria-hidden="true" className="h-8 w-8 text-zinc-600" />
+                    <p className="m-0 text-sm font-medium text-zinc-200">
+                      {searching
+                        ? `No games found for “${searchQuery.trim()}”`
+                        : selectedCategory === "favorites"
+                          ? "No favorite games yet"
+                          : selectedCategory === "recent"
+                            ? "No recently played games yet"
+                            : "No games match this filter"}
+                    </p>
+                    <p className="m-0 max-w-[22rem] text-xs leading-relaxed text-zinc-500">
+                      {searching
+                        ? "Try a shorter word or a different game name."
+                        : selectedCategory === "favorites"
+                          ? "Open a game and tap the heart to save it here."
+                          : "Tap a category above or show all games."}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={resetAllFilters}
+                      className="mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#ffd43b] px-3.5 py-2 text-xs font-semibold text-[#1a1404] transition-colors hover:bg-[#ffe066] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd43b]"
+                    >
+                      <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+                      Show all games
+                    </button>
                   </div>
                 )}
               </section>
-            )}
 
-            {catalogLoading && games.length === 0 && (
-              <div
-                role="status"
-                className="flex items-center gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3.5 py-3 text-xs text-zinc-400"
-              >
-                <span
-                  aria-hidden="true"
-                  className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-white/15 border-t-white/80"
-                />
-                <span>Loading the game catalog…</span>
-              </div>
-            )}
-
-            {catalogError && (
-              <p role="alert" className="rounded-xl border border-red-500/25 bg-red-500/10 px-3.5 py-3 text-xs text-red-300">
-                {catalogError}
-              </p>
-            )}
-
-            {!isFiltered && recentGameItems.length > 0 && (
-              <section aria-labelledby="catalog-recent-heading" className="flex flex-col gap-3">
-                <div className="flex items-center gap-2">
-                  <h3 id="catalog-recent-heading" className="text-base font-semibold text-zinc-100">Recently played</h3>
-                  <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
-                </div>
-                <div className="relative">
-                <div className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:thin]">
-                  {recentGameItems.map((game) => (
-                    <a key={game.id} href={gamePath(game.id)} target="_blank" rel="noopener noreferrer" onClick={(event) => launchGame(game, event)} className="group flex w-44 shrink-0 items-center gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.035] p-2.5 text-left transition hover:border-white/[0.16] hover:bg-white/[0.07]">
-                      <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-inset ring-white/[0.08]">
-                        <GameCoverArt game={game} accent={gameAccent(game)} compact />
-                      </span>
-                      <span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-zinc-100">{game.name}</span><span className="mt-0.5 block text-[11px] text-zinc-500">Play again</span></span>
-                      <Play className="h-3.5 w-3.5 shrink-0 text-zinc-500 transition group-hover:text-zinc-200" />
-                    </a>
-                  ))}
-                </div>
-                <ScrollEdgeBlur />
-                </div>
-              </section>
-            )}
-
-            <SponsoredLink className="px-1" />
-
-            {!isFiltered && (
-              <TopTenChart
-                games={todayGames}
-                onLaunch={launchGame}
-                title={todayGamesAreRecent ? "Top 10 today" : "Top 10 all time"}
-                badge={todayGamesAreRecent ? "Past 24 hours" : "Most played"}
-              />
-            )}
-
-            {selectedCategory === "trending" && !searching && trendingGames.length > 0 && (
-              <TopTenChart
-                games={trendingGames}
-                onLaunch={launchGame}
-                title="Top 10 all time"
-                badge="Most played"
-                allTime
-              />
-            )}
-
-            {!isFiltered && qualityGames.length > 0 && (
-              <section aria-labelledby="catalog-quality-heading" className="flex flex-col gap-2">
-                <div className="flex items-center gap-2">
-                  <h3
-                    id="catalog-quality-heading"
-                    className="flex min-w-0 items-center gap-1.5 text-base font-semibold text-zinc-100"
-                  >
-                    <ShelfEmoji emoji={CATEGORY_EMOJI.quality} />
-                    <span className="truncate">{CATEGORY_NAMES.quality}</span>
-                  </h3>
-                  <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
-                    {qualityGames.length}
-                  </span>
-                  <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
-                  <button
-                    type="button"
-                    onClick={() => seeAllCategory("quality")}
-                    aria-label={`See all ${qualityGames.length} ${CATEGORY_NAMES.quality} games`}
-                    className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-                  >
-                    See all
-                    <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-                {/* The hand-picked list reads down the page in tight rows, so it
-                    scrolls up and down with the catalog instead of sideways. */}
-                <div className="grid grid-cols-2 items-start gap-2 sm:grid-cols-3 xl:grid-cols-4">
-                  {qualityGames.map((game) => renderGameCard(game, "rail"))}
-                </div>
-              </section>
-            )}
-
-            {!isFiltered && freshReleases.length > 0 && (
-              <FreshReleasesRail
-                releases={freshReleases}
-                onSeeAll={() => seeAllCategory("fresh")}
-                onLaunch={launchGame}
-              />
-            )}
-
-            {!isFiltered && <BroGamesSection games={playableGames} onLaunch={launchGame} />}
-
-            {!isFiltered && (
-              <GameCollectionSection
-                collection={BLOONS_COLLECTION}
-                games={playableGames}
-                onLaunch={launchGame}
-              />
-            )}
-
-            {/* The Moto X3M and Duck Life rows sit right above Driving, and the Duck
-                Life row follows the Moto X3M one. When Driving has too few games for
-                a shelf of its own, the rows lead the genre shelves. */}
-            {!isFiltered &&
-              genreShelves.length > 0 &&
-              !genreShelves.some((shelf) => shelf.id === "driving") && (
-                <>
-                  <GameCollectionSection
-                    collection={MOTO_X3M_COLLECTION}
-                    games={playableGames}
-                    onLaunch={launchGame}
-                  />
-                  <GameCollectionSection
-                    collection={DUCK_LIFE_COLLECTION}
-                    games={playableGames}
-                    onLaunch={launchGame}
-                  />
-                </>
+              {showingHome && (
+                <SponsoredLink className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3" />
               )}
-
-            {!isFiltered && genreShelves.length > 0 && (
-              <div className="flex flex-col gap-8">
-                {genreShelves.map((shelf, index) => (
-                  <React.Fragment key={shelf.id}>
-                    {shelf.id === "driving" && (
-                      <>
-                        <GameCollectionSection
-                          collection={MOTO_X3M_COLLECTION}
-                          games={playableGames}
-                          onLaunch={launchGame}
-                        />
-                        <GameCollectionSection
-                          collection={DUCK_LIFE_COLLECTION}
-                          games={playableGames}
-                          onLaunch={launchGame}
-                        />
-                      </>
-                    )}
-                    <GameRail
-                      id={shelf.id}
-                      title={shelf.title}
-                      emoji={shelf.emoji}
-                      total={shelf.total}
-                      games={shelf.games}
-                      onSeeAll={() => seeAllCategory(shelf.id)}
-                      renderGame={(game) => renderGameCard(game, "rail")}
-                    />
-                  </React.Fragment>
-                ))}
-              </div>
-            )}
-
-            {!isFiltered && playableGames.length > 0 && !showAllGames && (
-              <div className="flex flex-col items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setShowAllGames(true)}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.04] px-4 py-2 text-xs font-semibold text-zinc-200 transition-colors hover:border-white/20 hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                  <LayoutGrid aria-hidden="true" className="h-3.5 w-3.5" />
-                  Browse all {playableGames.length} games
-                </button>
-              </div>
-            )}
-
-            {!isFiltered && <SeoContent games={games} onOpenGame={(game) => launchGame(game)} />}
-
-            {playableGames.length > 0 && (isFiltered || showAllGames) && (
-              <section
-                ref={allGamesSectionRef}
-                aria-labelledby="catalog-play-heading"
-                className="flex flex-col gap-3"
-              >
-                <div className="flex items-center gap-2">
-                  <h3 id="catalog-play-heading" className="text-base font-semibold text-zinc-100">
-                    {isFiltered ? "Filtered matches" : "All games"}
-                  </h3>
-                  <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
-                  {!isFiltered && showAllGames && (
-                    <button
-                      type="button"
-                      onClick={() => setShowAllGames(false)}
-                      className="shrink-0 cursor-pointer rounded-full px-1.5 py-0.5 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-                    >
-                      Back to categories
-                    </button>
-                  )}
-                  <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
-                    {playableGames.length}
-                  </span>
-                </div>
-                <div className={cardLayout === "mosaic" ? MOSAIC_GRID_CLASS : CLASSIC_GRID_CLASS}>
-                {sortedPlayableGames.slice(0, Math.min(NATIVE_AD_AFTER_CARD, allGamesLimit)).map((game) => (
-                  <React.Fragment key={game.id}>
-                    {renderGameCard(game)}
-                  </React.Fragment>
-                ))}
-                {/* The second sponsor card. It runs in its own frame, because the
-                    network's container id can appear only once in the page. */}
-                {!adFree && <NativeAdCard framed className="self-stretch" />}
-                {sortedPlayableGames.slice(NATIVE_AD_AFTER_CARD, allGamesLimit).map((game) => (
-                  <React.Fragment key={game.id}>
-                    {renderGameCard(game)}
-                  </React.Fragment>
-                ))}
-                </div>
-                {/* The grid pages itself in: this sentinel asks for the next
-                    batch as the reader reaches the end of the rendered cards. */}
-                {sortedPlayableGames.length > allGamesLimit && (
-                  <div ref={allGamesSentinelRef} aria-hidden="true" className="h-px w-full" />
-                )}
-              </section>
-            )}
-
-            {filteredGames.length === 0 && (
-              <div className="flex flex-col items-center gap-2 py-12 text-center">
-                {selectedCategory === "hidden" ? (
-                  <>
-                    <CheckCircle2 className="h-8 w-8 text-amber-300/50" aria-hidden="true" />
-                    <p className="text-sm font-medium text-zinc-300">No hidden games</p>
-                    <p className="max-w-[20rem] text-xs leading-relaxed text-zinc-500">
-                      Every game passed the broken-game check. Games are hidden when they 404, error out, load blank, or fail inside the launcher.
-                    </p>
-                  </>
-                ) : selectedCategory === "recent" ? (
-                  <>
-                    <Clock3 className="h-8 w-8 text-zinc-600" aria-hidden="true" />
-                    <p className="text-sm font-medium text-zinc-300">No recently played games yet</p>
-                    <p className="max-w-[18rem] text-xs leading-relaxed text-zinc-500">
-                      Games you open show up here for the next week, so you can jump back in.
-                    </p>
-                  </>
-                ) : selectedCategory === "favorites" ? (
-                  <>
-                    <Heart className="h-8 w-8 text-amber-400/50" aria-hidden="true" />
-                    <p className="text-sm font-medium text-zinc-300">
-                      No favorite games yet
-                    </p>
-                    <p className="max-w-[18rem] text-xs leading-relaxed text-zinc-500">
-                      Click the heart on any game card to bookmark your favorites for quick access!
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <Gamepad2 className="h-8 w-8 text-zinc-600" aria-hidden="true" />
-                    <p className="text-sm font-medium text-zinc-300">
-                      {selectedCategory === OFFLINE_CATEGORY
-                        ? "No games downloaded for offline"
-                        : "No games match your filters"}
-                    </p>
-                    <p className="max-w-[16rem] text-xs leading-relaxed text-zinc-500">
-                      {selectedCategory === OFFLINE_CATEGORY
-                        ? "Open Settings › Offline mode while connected and download a game to play it here."
-                        : searchQuery
-                          ? `No games found for "${searchQuery}" in ${selectedCategory}.`
-                          : "No games found in this category."}
-                    </p>
-                  </>
-                )}
-                <button
-                  type="button"
-                  onClick={resetAllFilters}
-                  className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-zinc-100"
-                >
-                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                  Reset filters
-                </button>
-              </div>
-            )}
-
-            {/* Bottom room on phones keeps the last cards above the fixed
-                Games/Chat bar. */}
-            <div aria-hidden="true" className="h-[4.25rem] sm:h-[4.5rem] md:h-2" />
+            </div>
           </div>
-        </div>
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 top-0 z-10 h-7 bg-gradient-to-b from-[#171717] via-[#171717]/70 to-transparent backdrop-blur-[2px] transition-opacity duration-200 [mask-image:linear-gradient(to_bottom,black,transparent)] [-webkit-mask-image:linear-gradient(to_bottom,black,transparent)] ${
-            scrollEdges.top ? "opacity-100" : "opacity-0"
-          }`}
-        />
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-7 bg-gradient-to-t from-[#171717] via-[#171717]/70 to-transparent backdrop-blur-[2px] transition-opacity duration-200 [mask-image:linear-gradient(to_top,black,transparent)] [-webkit-mask-image:linear-gradient(to_top,black,transparent)] ${
-            scrollEdges.bottom ? "opacity-100" : "opacity-0"
-          }`}
-        />
-      </div>
-      </div>
+        </>
+      )}
 
-      {launcherGame && detailMode && (() => {
-        // The same genre answer the served page and its BreadcrumbList use.
-        const genre = gameGenre(launcherGame);
-        const categoryLabel = genre?.label ?? CATEGORY_NAMES[gameCategory(launcherGame)];
-        return (
-          <GameDetail
-            game={launcherGame}
-            plays={totalPlays(launcherGame)}
-            categoryLabel={categoryLabel}
-            genreHref={genre ? genrePath(genre.slug) : null}
-            isFavorite={favoriteIds.has(launcherGame.id)}
-            loading={!launcherLoaded}
-            slow={launcherSlow}
-            issueDetail={launcherIssue?.detail ?? null}
-            iframeRef={launcherIframeRef}
-            frameKey={`${launcherGame.id}-${launcherNonce}`}
-            frameSrc={launcherGame.url}
-            frameSandbox={gameFrameSandbox(launcherGame.url)}
-            related={detailRelated}
-            mostPlayed={detailMostPlayed}
-            onClose={closeLauncher}
-            onToggleFavorite={() => toggleFavorite(launcherGame.id)}
-            onShare={() => window.dispatchEvent(new Event(SHARE_EVENT))}
-            onReport={() => onReportBug?.(launcherGame.name)}
-            onReload={() => {
-              setLauncherLoaded(false);
-              setLauncherSlow(false);
-              launcherReloadedRef.current = false;
-              setLauncherNonce((value) => value + 1);
-            }}
-            onKeepVisible={() => {
-              restoreGame(launcherGame.id);
-              setLauncherIssue(null);
-            }}
-            onOpenGame={playDetailGame}
-            onFrameLoad={() => {
-              setLauncherLoaded(true);
-              inspectLauncherFrame(launcherGame);
-            }}
-            onFrameError={() => {
-              setLauncherLoaded(true);
-              flagLauncherBroken(launcherGame, "error", "the browser could not load the game");
-            }}
-          />
-        );
-      })()}
-
-      {/* Minecraft 1.8 asks first how to play. The in-page launcher is the way
+      {/* Minecraft 1.8 asks first how to play. The in-page game page is the way
           in for now; the new-tab copy is not ready, so its card stays closed. */}
       {launchChoiceGame && typeof document !== "undefined"
         ? createPortal(
@@ -3648,22 +3339,17 @@ export function GameCatalog({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="launch-choice-title"
-                className="w-full max-w-md rounded-2xl border border-white/[0.09] bg-[#1c1c1c] p-4 text-zinc-100 shadow-[0_32px_64px_-32px_rgba(0,0,0,0.9)] animate-enter sm:p-5"
+                className="w-full max-w-md rounded-2xl border border-white/[0.09] bg-[#171c26] p-4 text-zinc-100 shadow-[0_32px_64px_-32px_rgba(0,0,0,0.9)] animate-enter sm:p-5"
               >
                 <div className="flex items-start gap-3">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-300">
                     <Boxes aria-hidden="true" className="h-4 w-4" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <h2
-                      id="launch-choice-title"
-                      className="text-base font-semibold leading-snug"
-                    >
+                    <h2 id="launch-choice-title" className="text-base font-semibold leading-snug">
                       {launchChoiceGame.name}
                     </h2>
-                    <p className="mt-0.5 text-xs leading-relaxed text-zinc-400">
-                      Choose how to play.
-                    </p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-zinc-400">Choose how to play.</p>
                   </div>
                   <button
                     type="button"
@@ -3716,217 +3402,6 @@ export function GameCatalog({
             document.body
           )
         : null}
-
-      {launcherGame && !detailMode && typeof document !== "undefined"
-        ? createPortal(
-            <div
-              ref={launcherPanelRef}
-              className={`fixed inset-0 z-[60] flex flex-col bg-[#09090b] transition-[opacity,transform] duration-200 ease-out ${
-                launcherClosing ? "pointer-events-none scale-[0.99] opacity-0" : "opacity-100"
-              }`}
-              role="dialog"
-              aria-modal={bugReportOpen ? undefined : "true"}
-              aria-hidden={bugReportOpen || undefined}
-              inert={bugReportOpen}
-              aria-label={`${launcherGame.name} game`}
-            >
-              <div
-                className="flex shrink-0 items-center gap-1.5 border-b border-white/[0.1] bg-[#171717] px-2 pb-2 sm:gap-2 sm:px-3"
-                style={{ paddingTop: "calc(0.5rem + env(safe-area-inset-top))" }}
-              >
-                {/* Back to class leads the bar, then the game name, then the
-                    tools together at the right. */}
-                <button
-                  ref={launcherBackRef}
-                  type="button"
-                  onClick={closeLauncher}
-                  className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold text-zinc-950 transition-colors hover:bg-zinc-100 active:scale-[0.98]"
-                >
-                  <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-                  <span>
-                    Back<span className="hidden sm:inline"> to class</span>
-                  </span>
-                </button>
-                <div className="min-w-0 flex-1 pl-1">
-                  {/* The open game is its own page, so the rendered page must
-                      name it in a heading and say what it is, like the served
-                      HTML does, or every /game/<id> renders the same catalog. */}
-                  <h1 className="m-0 truncate text-xs font-semibold text-zinc-100 sm:text-sm">
-                    {launcherGame.name}
-                  </h1>
-                  <div className="hidden truncate text-[11px] leading-snug text-zinc-500 sm:block">
-                    {launcherGame.description
-                      ? plainText(launcherGame.description)
-                      : "Playing inside the hub"}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={saveLauncherProgress}
-                  aria-label={`Save ${launcherGame.name} progress in this browser`}
-                  title="Save progress in this browser"
-                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-emerald-300 active:scale-95 sm:w-auto sm:px-2.5"
-                >
-                  <Save aria-hidden="true" className="h-4 w-4 text-emerald-300" />
-                  <span className="hidden text-xs font-medium text-zinc-300 sm:inline">Save</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toggleFavorite(launcherGame.id)}
-                  aria-pressed={favoriteIds.has(launcherGame.id)}
-                  aria-label={
-                    favoriteIds.has(launcherGame.id)
-                      ? `Remove ${launcherGame.name} from favorites`
-                      : `Add ${launcherGame.name} to favorites`
-                  }
-                  title={favoriteIds.has(launcherGame.id) ? "Remove from favorites" : "Add to favorites"}
-                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-amber-300 active:scale-95"
-                >
-                  <Heart
-                    aria-hidden="true"
-                    className={`h-4 w-4 ${
-                      favoriteIds.has(launcherGame.id)
-                        ? "fill-amber-400 text-amber-400"
-                        : "stroke-[1.75]"
-                    }`}
-                  />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLauncherLoaded(false);
-                    setLauncherSlow(false);
-                    launcherReloadedRef.current = false;
-                    setLauncherNonce((value) => value + 1);
-                  }}
-                  aria-label="Reload game"
-                  title="Reload game"
-                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white"
-                >
-                  <RotateCcw aria-hidden="true" className="h-4 w-4" />
-                </button>
-                <a
-                  href={launcherGame.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={dismissLauncher}
-                  aria-label="Open game in a new tab"
-                  title="Open game in a new tab"
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white sm:px-2.5"
-                >
-                  <ExternalLink aria-hidden="true" className="h-4 w-4" />
-                  <span className="hidden sm:inline">New tab</span>
-                </a>
-                <a
-                  href={buildInGameReportUrl(launcherGame.name)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Report a bug with ${launcherGame.name}`}
-                  title="Report a bug"
-                  className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/[0.08] hover:text-white active:scale-95 sm:px-2.5"
-                >
-                  <Bug aria-hidden="true" className="h-4 w-4 text-amber-400" />
-                  <span className="hidden sm:inline">Report bug</span>
-                </a>
-              </div>
-
-              <div className="relative min-h-0 flex-1 bg-black">
-                {launcherNotice && (
-                  <div
-                    role="status"
-                    className="pointer-events-none absolute left-1/2 top-3 z-30 w-[min(92%,24rem)] -translate-x-1/2 rounded-xl border border-white/15 bg-[#171717]/95 px-3 py-2 text-center text-[11px] font-medium leading-relaxed text-zinc-100 shadow-lg"
-                  >
-                    {launcherNotice}
-                  </div>
-                )}
-                {launcherIssue && (
-                  <div className="absolute inset-x-3 top-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/30 bg-[#1c1713]/95 px-3 py-2 text-[11px] text-zinc-200 shadow-lg">
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-                      <span>The game may not have loaded here — {launcherIssue.detail}.</span>
-                    </span>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setLauncherLoaded(false);
-                          setLauncherSlow(false);
-                          setLauncherIssue(null);
-                          launcherReloadedRef.current = false;
-                          setLauncherNonce((value) => value + 1);
-                        }}
-                        className="cursor-pointer rounded-full border border-white/15 px-2.5 py-1 font-semibold text-white transition-colors hover:bg-white/[0.1]"
-                      >
-                        Reload
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setLauncherIssue(null)}
-                        aria-label="Dismiss this notice"
-                        className="cursor-pointer rounded-full p-1 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"
-                      >
-                        <X aria-hidden="true" className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                )}
-                {!launcherLoaded && (
-                  <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#09090b]">
-                    <div className="flex flex-col items-center gap-3 text-xs text-zinc-400">
-                      <span
-                        aria-hidden="true"
-                        className="h-5 w-5 animate-spin rounded-full border-2 border-white/15 border-t-white/80"
-                      />
-                      Loading {launcherGame.name}…
-                    </div>
-                  </div>
-                )}
-                <iframe
-                  ref={launcherIframeRef}
-                  key={`${launcherGame.id}-${launcherNonce}`}
-                  src={launcherGame.url}
-                  title={launcherGame.name}
-                  onLoad={() => {
-                    setLauncherLoaded(true);
-                    // Games that ask for typing pin the text box to the bottom
-                    // of the screen. On an iPad the keyboard would cover it and
-                    // then close, so lift the box while the keyboard is up.
-                    keepGameKeyboardOpen(launcherIframeRef.current);
-                    if (launcherGame) inspectLauncherFrame(launcherGame);
-                  }}
-                  onError={() => {
-                    setLauncherLoaded(true);
-                    if (launcherGame) flagLauncherBroken(launcherGame, "error", "the browser could not load the game");
-                  }}
-                  className="h-full w-full border-0 bg-black"
-                  sandbox={
-                    isProxiedFreetogameUrl(launcherGame.url)
-                      ? "allow-scripts allow-forms allow-popups allow-modals allow-downloads allow-pointer-lock allow-orientation-lock allow-presentation"
-                      : undefined
-                  }
-                  allow="autoplay; fullscreen; gamepad; clipboard-write; encrypted-media; picture-in-picture"
-                  allowFullScreen
-                />
-                {launcherSlow && !launcherLoaded && (
-                  <div className="absolute inset-x-3 bottom-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#171717]/95 px-3 py-2 text-[11px] text-zinc-300 shadow-lg">
-                    <span>This game is taking a while, or it may not allow embedding.</span>
-                    <a
-                      href={launcherGame.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={dismissLauncher}
-                      className="font-semibold text-amber-300 underline decoration-sky-400/40 underline-offset-2"
-                    >
-                      Open in a new tab
-                    </a>
-                  </div>
-                )}
-              </div>
-            </div>,
-            document.body
-          )
-        : null}
-
     </div>
   );
 }

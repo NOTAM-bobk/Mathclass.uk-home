@@ -986,21 +986,6 @@ export function SettingsModal({
 
         <div style={paneStyle("general")}>
         <section className="flex flex-col gap-3 border-t border-white/[0.08] pt-3" aria-labelledby="layout-controls-title">
-          <div>
-            <h3 id="layout-controls-title" className="hidden text-base font-medium text-zinc-100 md:block">Layout & startup</h3>
-            <p className="mt-0.5 text-xs text-zinc-400">
-              {chatAvailable ? "The side navigation and side chat." : "The side navigation."}
-            </p>
-          </div>
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
-            <div>
-              <div className="text-sm font-medium text-zinc-200">Show side navigation</div>
-              <div className="text-xs text-zinc-500">Show the category menu on the left side of the page</div>
-            </div>
-            <button type="button" onClick={() => onSideNavHiddenChange?.(!sideNavHidden)} className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-150 ease-out ${!sideNavHidden ? "bg-emerald-600" : "bg-zinc-700"}`} role="switch" aria-checked={!sideNavHidden} aria-label="Show side navigation">
-              <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-150 ease-out ${!sideNavHidden ? "translate-x-5" : "translate-x-0"}`} />
-            </button>
-          </div>
           {chatAvailable && (
             <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4">
               <div>
