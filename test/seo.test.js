@@ -127,19 +127,24 @@ test("index.html is open to crawlers", () => {
   assert.equal((html.match(/<h1[ >]/g) || []).length, 1, "index.html should have one h1");
 });
 
-test("no hosting config or source sends a noindex signal", () => {
+test("the live hosts send no noindex signal; Vercel is the off page", () => {
+  // Vercel is switched off on purpose. It publishes only vercel-off/index.html,
+  // a plain white page that tells crawlers to stay away and clears old data.
   const config = JSON.parse(read("vercel.json"));
-  for (const entry of config.headers || []) {
-    for (const header of entry.headers || []) {
-      if (header.key.toLowerCase() === "x-robots-tag") {
-        assert.doesNotMatch(
-          String(header.value),
-          /noindex/i,
-          `noindex header on ${entry.source}`,
-        );
-      }
-    }
-  }
+  assert.equal(config.outputDirectory, "vercel-off", "Vercel serves the off page");
+  assert.match(
+    read("vercel-off/index.html"),
+    /<meta name="robots" content="noindex, nofollow/,
+    "the off page carries the noindex meta tag",
+  );
+  const robotsHeader = (config.headers || [])
+    .flatMap((entry) => entry.headers || [])
+    .find((header) => header.key.toLowerCase() === "x-robots-tag");
+  assert.match(
+    String(robotsHeader?.value || ""),
+    /noindex/i,
+    "the off page sends a noindex header",
+  );
   for (const file of ["worker.js", "netlify.toml", "render.yaml", "_headers", "404.html"]) {
     assert.doesNotMatch(read(file), /noindex/i, `${file} still carries a noindex signal`);
   }

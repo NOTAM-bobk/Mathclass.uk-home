@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.47";
+export const SITE_VERSION = "1.9.48";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.48",
+    date: "December 2026",
+    title: "Only the Duck Math home and game pages remain",
+    changes: [
+      "Removed the old home shelves, hero carousel and old game card code from the site.",
+      "Removed the leftover chat, side navigation, visitor counter and header menu components.",
+      "Settings no longer shows the old side chat, visitor counter or chat notification controls.",
+    ],
+  },
   {
     version: "1.9.47",
     date: "December 2026",

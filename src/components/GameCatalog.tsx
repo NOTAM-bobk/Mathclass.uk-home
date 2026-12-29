@@ -1,11 +1,9 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Play, Gamepad2, CheckCircle2, Clock3, RotateCcw, X, Flame, Sparkles, Rocket, Check, Heart, Bug, BadgeCheck, Ban, Star, ArrowLeft, ExternalLink, EyeOff, AlertTriangle, ChevronLeft, ChevronRight, LayoutGrid, Zap, Car, Trophy, Puzzle, Coffee, Users, Crosshair, Swords, Hourglass, Wrench, Layers, Compass, Boxes, Footprints, Ghost, Smartphone, Save } from "lucide-react";
+import { Play, Gamepad2, RotateCcw, X, Flame, ExternalLink, Boxes } from "lucide-react";
 import { loadBuggyGameIds, onBuggyGamesChange } from "@/lib/buggyGames";
-import { loadVerifiedGameIds, onVerifiedGamesChange } from "@/lib/verifiedGames";
-import { loadNotMobileGameIds, onNotMobileGamesChange } from "@/lib/notMobileGames";
-import { loadBlockedGameIds, onBlockedGamesChange, getRandomBlockedEmoji } from "@/lib/blockedGames";
-import { loadGameStats, recordGameClick, type GameStats } from "@/lib/hubApi";
+import { loadBlockedGameIds, onBlockedGamesChange } from "@/lib/blockedGames";
+import { recordGameClick } from "@/lib/hubApi";
 import {
   loadHiddenGames,
   onHiddenGamesChange,
@@ -14,10 +12,6 @@ import {
   type HiddenGameReason,
 } from "@/lib/hiddenGames";
 import { finalizePlaySession, noteGamePlayed } from "@/lib/playStats";
-import { formatPlays, totalPlays } from "@/lib/playCounts";
-import { loadGameCardLayout, onGameCardLayoutChange, type GameCardLayout } from "@/lib/gameCardLayout";
-import { loadGameOfTheDayId, onGameOfTheDayChange } from "@/lib/gameOfTheDay";
-import { GameCoverArt } from "./GameCoverArt";
 import { GameTile } from "./hub/GameTile";
 import { SectionHeading } from "./hub/SectionHeading";
 import { fakePlays } from "@/lib/fakePlays";
@@ -30,7 +24,6 @@ import {
   gamePath,
   genrePath,
   genreSlugFromPath,
-  plainText,
 } from "@/lib/seo";
 import { SponsoredLink } from "./SponsoredLink";
 import { GameDetail, type DetailGame } from "./GameDetail";
@@ -40,11 +33,9 @@ import { useAdFreeActive } from "@/lib/adFree";
 import { RANDOM_GAME_EVENT } from "./RandomGameButton";
 import { loadCatalog } from "@/lib/catalog";
 import { isProxiedFreetogameUrl, proxiedFreetogameUrl } from "@/lib/freetogame";
-import { detectOffline, loadDownloadedPackIds, onDownloadedPacksChange } from "@/lib/gamePacks";
+import { loadDownloadedPackIds, onDownloadedPacksChange } from "@/lib/gamePacks";
 import type { GameItem } from "@/data/gameItem";
-import { buildInGameReportUrl } from "@/lib/siteMeta";
-import { beginGameSaveSession, captureGameSave, restoreGameSave } from "@/lib/gameSave";
-import { SITE_VERSION } from "@/lib/changelog";
+import { beginGameSaveSession, restoreGameSave } from "@/lib/gameSave";
 
 export type { GameItem } from "@/data/gameItem";
 
@@ -56,12 +47,6 @@ const CATEGORY_PARAM = "c";
 // The catalog scrolls inside its own panel, so remember where it was left when a
 // game takes over the screen.
 const CATALOG_SCROLL_KEY = "polytrack_catalog_scroll_top";
-
-const CHIP_STYLE: React.CSSProperties = {
-  borderRadius: 999,
-  background: "rgba(255, 255, 255, 0.04)",
-  boxShadow: "inset 0 0 0 1px rgba(255, 255, 255, 0.02), inset 0 1px 0 0 rgba(255, 255, 255, 0.04)",
-};
 
 const FAVORITES_GAMES_KEY = "polytrack_favorite_games";
 
@@ -104,49 +89,9 @@ export const CATEGORY_FILTERS = [
   { id: "tools", label: "Tools" },
 ] as const;
 
-// The home catalog is a stack of genre shelves. Each shelf is two rows thick and
-// scrolls sideways as one gesture.
-const SHELF_GAME_LIMIT = 24;
-// A shelf reserves room for its rows before it scrolls into view, so the page
-// does not jump when a tall shelf paints.
-const SHELF_INTRINSIC_SIZE = {
-  2: "[contain-intrinsic-size:auto_30rem]",
-  3: "[contain-intrinsic-size:auto_45rem]",
-  4: "[contain-intrinsic-size:auto_60rem]",
-} as const;
-const SHELF_ROWS_CLASS = { 2: "grid-rows-2", 3: "grid-rows-3", 4: "grid-rows-4" } as const;
-// Sideways scrolling into a shelf's edge appends this many cards, and the full
-// grid appends its own page as the reader nears the end of the rendered cards.
-const SHELF_LOAD_MORE_STEP = 24;
 const ALL_GAMES_PAGE_SIZE = 60;
-// A shelf rests a few pixels right of zero because of its own px-1 padding and
-// scroll snapping, so the left arrow waits until the row is really scrolled.
-const SHELF_EDGE_SLACK_PX = 16;
-// Sideways scrolling into the end of a shelf fetches the next batch of that
-// category on the spot, so the row keeps going instead of dead-ending at 24.
-const SHELF_EDGE_LOAD_PX = 64;
-const GENRE_SHELVES = [
-  "action",
-  "driving",
-  "sports",
-  "arcade",
-  "platformer",
-  "puzzle",
-  "adventure",
-  "casual",
-  "sandbox",
-  "multiplayer",
-  "shooting",
-  "strategy",
-  "idle",
-  "horror",
-  "flash",
-  "tools",
-] as const;
 
-// The hand-picked popular shelf under Top 10 today. This list decides which
-// games make it; on the page they are ordered by plays, most played first, and
-// games with the same plays keep the order they have here.
+// The hand-picked popular list, shown in this order as the Popular games grid.
 const QUALITY_GAME_IDS = [
   "game-minecraft-1-8-wasm",
   "hf-baldis-basics",
@@ -200,12 +145,12 @@ const QUALITY_GAME_IDS = [
   "game-geometry-dash",
 ] as const;
 const QUALITY_GAME_ID_SET: ReadonlySet<string> = new Set(QUALITY_GAME_IDS);
-// The native sponsor card sits after this many cards of the popular grid, so it
-// shows among the games instead of leading the shelf.
+// The native sponsor card sits after this many cards of the All games grid, so
+// it shows among the games instead of leading the grid.
 const NATIVE_AD_AFTER_CARD = 6;
 
-// The Released this week shelf, newest first. Each game carries the day it went
-// live on the hub, and the shelf keeps this order instead of sorting by plays so
+// The Released this week list, newest first. Each game carries the day it went
+// live on the hub, and the list keeps this order instead of sorting by plays so
 // a brand-new game is never buried at the end.
 const FRESH_RELEASES = [
   { id: "hf-monkey-mart", date: "2026-12-13" },
@@ -234,14 +179,6 @@ const FRESH_GAME_ID_SET: ReadonlySet<string> = new Set(
   FRESH_RELEASES.map((release) => release.id)
 );
 
-// The hero carousel leads with these three games, in this order. If none of them
-// is playable, it falls back to today's pick and the editor's picks.
-const HERO_GAME_IDS = [
-  "game-five-nights-at-epstein",
-  "hf-idle-breakout",
-  "game-impossible-quiz",
-] as const;
-
 // Each genre gets its own accent colour so cards and chips read as distinct categories.
 const CATEGORY_ACCENTS: Record<string, string> = {
   flash: "#f97316",
@@ -262,66 +199,6 @@ const CATEGORY_ACCENTS: Record<string, string> = {
   horror: "#64748b",
 };
 
-// Each genre's heading carries its line icon instead of an emoji, which keeps
-// the shelves on the same drawing system as the rest of the chrome.
-const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  flash: Layers,
-  action: Zap,
-  driving: Car,
-  sports: Trophy,
-  arcade: Gamepad2,
-  puzzle: Puzzle,
-  casual: Coffee,
-  multiplayer: Users,
-  shooting: Crosshair,
-  strategy: Swords,
-  idle: Hourglass,
-  tools: Wrench,
-  quality: Sparkles,
-  fresh: Rocket,
-  platformer: Footprints,
-  adventure: Compass,
-  sandbox: Boxes,
-  horror: Ghost,
-};
-
-// The shelf headings use an emoji instead of a line icon, so each genre has a
-// face of its own at a glance. Some Popular Games gets the chart picture.
-const CATEGORY_EMOJI: Record<string, string> = {
-  flash: "🎬",
-  action: "🔫",
-  driving: "🏎️",
-  sports: "⚽",
-  arcade: "🕹️",
-  puzzle: "🧩",
-  casual: "☕",
-  multiplayer: "👥",
-  shooting: "🎯",
-  strategy: "♟️",
-  idle: "⏳",
-  tools: "🔧",
-  quality: "📈",
-  fresh: "🚀",
-  platformer: "🏃",
-  adventure: "🧭",
-  sandbox: "📦",
-  horror: "👻",
-};
-
-/** The emoji that leads a shelf heading. */
-function ShelfEmoji({ emoji }: { emoji: string }) {
-  return (
-    <span aria-hidden="true" className="shrink-0 text-sm leading-none">
-      {emoji}
-    </span>
-  );
-}
-
-// Covers are all the same 16:10 size; the two layouts only differ in density.
-const MOSAIC_GRID_CLASS =
-  "grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4";
-const CLASSIC_GRID_CLASS = "grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3";
-
 // Every card is painted and labelled with the game's first matching genre.
 function gameCategory(game: GameItem): CategoryId {
   const match = CATEGORY_FILTERS.map((cat) => cat.id).find(
@@ -332,797 +209,6 @@ function gameCategory(game: GameItem): CategoryId {
 
 function gameAccent(game: GameItem) {
   return CATEGORY_ACCENTS[gameCategory(game)] ?? "#6366f1";
-}
-
-/** Soft blur over both clipped edges of a sideways scroller. */
-function ScrollEdgeBlur() {
-  return (
-    <>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 backdrop-blur-[2px] [mask-image:linear-gradient(to_right,black,transparent)] [-webkit-mask-image:linear-gradient(to_right,black,transparent)]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 backdrop-blur-[2px] [mask-image:linear-gradient(to_left,black,transparent)] [-webkit-mask-image:linear-gradient(to_left,black,transparent)]"
-      />
-    </>
-  );
-}
-
-// The rank numeral that stands beside each card: metal for the podium places,
-// a quiet grey for four to ten. The numbers carry the ranking, so the cards can
-// stay small.
-function topTenRank(index: number) {
-  if (index === 0) {
-    return "bg-gradient-to-b from-amber-100 via-amber-300 to-amber-500 bg-clip-text text-transparent drop-shadow-[0_2px_10px_rgba(251,191,36,0.35)]";
-  }
-  if (index === 1) {
-    return "bg-gradient-to-b from-white via-zinc-200 to-zinc-500 bg-clip-text text-transparent";
-  }
-  if (index === 2) {
-    return "bg-gradient-to-b from-orange-200 via-orange-300 to-orange-600 bg-clip-text text-transparent";
-  }
-  return "text-white/30 group-hover:text-amber-200/80";
-}
-
-// The same ranked row backs the Trending page and the home-page chart.
-function TopTenChart({
-  games,
-  onLaunch,
-  title = "Top 10 today",
-  badge = "Past 24 hours",
-  allTime = false,
-}: {
-  games: GameItem[];
-  onLaunch: (game: GameItem, event: React.MouseEvent) => void;
-  title?: string;
-  badge?: string;
-  allTime?: boolean;
-}) {
-  const scrollerRef = React.useRef<HTMLDivElement>(null);
-  useStartAtFront(scrollerRef, games.length);
-
-  return (
-    <section aria-labelledby="top-ten-heading" className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <h3
-          id="top-ten-heading"
-          className="flex items-center gap-1.5 text-base font-semibold text-zinc-100"
-        >
-          {allTime ? (
-            <Trophy aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-          ) : (
-            <span aria-hidden="true" className="text-sm leading-none">
-              🔥
-            </span>
-          )}
-          {title}
-        </h3>
-        <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
-        <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
-          {badge}
-        </span>
-      </div>
-      {games.length === 0 ? (
-        <p className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-4 text-xs text-zinc-500">
-          No games to chart yet. The chart fills as people play.
-        </p>
-      ) : (
-      <div className="relative">
-        <div
-          ref={scrollerRef}
-          className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {games.map((game, index) => {
-            const plays = totalPlays(game);
-            return (
-              <a
-                key={game.id}
-                href={gamePath(game.id)}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(event) => onLaunch(game, event)}
-                aria-label={`Number ${index + 1}: ${game.name}`}
-                className="group flex shrink-0 snap-start items-center gap-2 rounded-xl transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`w-7 shrink-0 text-right font-semibold leading-none tracking-tight tabular-nums transition-colors sm:w-8 ${
-                    index === 0 ? "text-[27px] sm:text-[30px]" : "text-[23px] sm:text-[26px]"
-                  } ${topTenRank(index)}`}
-                >
-                  {index + 1}
-                </span>
-                <span
-                  className={`relative block aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-xl border bg-white/[0.03] transition-colors group-hover:border-amber-300/50 sm:w-[5.5rem] ${
-                    index === 0 ? "border-amber-300/30" : "border-white/[0.08]"
-                  }`}
-                >
-                  <GameCoverArt game={game} accent={gameAccent(game)} compact />
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-transparent"
-                  />
-                  <span className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 px-1.5 pb-1.5 pt-5">
-                    <span className="line-clamp-2 text-[10.5px] font-semibold leading-[1.15] text-white">
-                      {game.name}
-                    </span>
-                    {plays > 0 && (
-                      <span className="inline-flex items-center gap-0.5 text-[9.5px] font-medium leading-none text-zinc-300">
-                        <Flame aria-hidden="true" className="h-2.5 w-2.5 text-amber-300/90" />
-                        {formatPlays(plays)}
-                      </span>
-                    )}
-                  </span>
-                </span>
-              </a>
-            );
-          })}
-        </div>
-        <ScrollEdgeBlur />
-      </div>
-      )}
-    </section>
-  );
-}
-
-/**
- * Week 1 of the hub began on this Monday. The chip beside "Released this week"
- * counts from here, so it moves on by itself every seven days.
- */
-const RELEASE_WEEK_ONE_START = Date.UTC(2026, 10, 24);
-const RELEASE_WEEK_NOW = 3;
-
-function releaseWeekNumber(now = Date.now()) {
-  const weeks = Math.floor((now - RELEASE_WEEK_ONE_START) / (7 * 24 * 60 * 60 * 1000));
-  return Math.max(RELEASE_WEEK_NOW, RELEASE_WEEK_NOW + weeks - 2);
-}
-
-const RELEASE_MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-/** "2026-12-09" reads as "Dec 9" in every time zone. */
-function releaseDateLabel(iso: string) {
-  const [, month, day] = iso.split("-");
-  const name = RELEASE_MONTHS[Number(month) - 1] ?? "";
-  return `${name} ${Number(day)}`;
-}
-
-/**
- * Released this week: one sideways row like Top 10, but each card leads with the
- * day the game went live instead of a rank number.
- */
-function FreshReleasesRail({
-  releases,
-  onSeeAll,
-  onLaunch,
-}: {
-  releases: { game: GameItem; date: string }[];
-  onSeeAll: () => void;
-  onLaunch: (game: GameItem, event: React.MouseEvent) => void;
-}) {
-  const scrollerRef = React.useRef<HTMLDivElement>(null);
-  useStartAtFront(scrollerRef, releases.length);
-  const week = releaseWeekNumber();
-
-  return (
-    <section aria-labelledby="fresh-releases-heading" className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <h3
-          id="fresh-releases-heading"
-          className="flex items-center gap-1.5 text-base font-semibold text-zinc-100"
-        >
-          <ShelfEmoji emoji={CATEGORY_EMOJI.fresh} />
-          Released this week
-        </h3>
-        <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
-          Week {week}
-        </span>
-        <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
-        <button
-          type="button"
-          onClick={onSeeAll}
-          className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-        >
-          See all
-          <ChevronRight aria-hidden="true" className="h-3 w-3" />
-        </button>
-      </div>
-      <div className="relative">
-        <div
-          ref={scrollerRef}
-          className="-mx-1 flex snap-x gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {releases.map(({ game, date }) => (
-            <a
-              key={game.id}
-              href={gamePath(game.id)}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(event) => onLaunch(game, event)}
-              aria-label={`${game.name}, released ${releaseDateLabel(date)}`}
-              className="group flex shrink-0 snap-start flex-col gap-1 rounded-xl transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              <span className="px-0.5 text-[11px] font-semibold tabular-nums text-amber-300/80">
-                {releaseDateLabel(date)}
-              </span>
-              <span className="relative block aspect-[3/4] w-24 overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.03] transition-colors group-hover:border-amber-300/40">
-                <GameCoverArt game={game} accent={gameAccent(game)} compact />
-                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/75 to-transparent px-1.5 pb-1.5 pt-5">
-                  <span className="line-clamp-2 text-[11px] font-semibold leading-tight text-white">
-                    {game.name}
-                  </span>
-                </span>
-              </span>
-            </a>
-          ))}
-        </div>
-        <ScrollEdgeBlur />
-      </div>
-    </section>
-  );
-}
-
-/**
- * Browsers restore a panel's sideways offset on a reload, and the cards of a
- * shelf arrive a moment after its first paint. A shelf therefore opens at its
- * first card and holds it until the reader moves the shelf.
- */
-function useStartAtFront(
-  ref: React.RefObject<HTMLDivElement | null>,
-  // Shelves mount empty and fill when the feed arrives; the count re-attaches
-  // the reset to that first batch, so a restored sideways offset cannot win.
-  itemCount = 0
-) {
-  const stopRef = React.useRef<() => void>(() => {});
-
-  React.useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    // Scroll anchoring must not pull the shelf sideways while its cards load.
-    element.style.overflowAnchor = "none";
-    let readerMoved = false;
-    const reset = () => {
-      // The shelf rests a few pixels in because of its own padding and snapping.
-      if (readerMoved || element.scrollLeft <= SHELF_EDGE_SLACK_PX) return;
-      element.scrollLeft = 0;
-    };
-    const stop = () => {
-      readerMoved = true;
-    };
-    stopRef.current = stop;
-
-    reset();
-    const frame = window.requestAnimationFrame(reset);
-    const timers = [80, 250, 700].map((delay) => window.setTimeout(reset, delay));
-    // A restore can land after load, so keep holding the start until a reader
-    // gesture on the shelf hands it back.
-    element.addEventListener("scroll", reset, { passive: true });
-    element.addEventListener("wheel", stop, { passive: true });
-    element.addEventListener("touchstart", stop, { passive: true });
-    element.addEventListener("pointerdown", stop, { passive: true });
-    element.addEventListener("keydown", stop);
-    // A Tab into a card that sits off screen is a reader move too.
-    element.addEventListener("focusin", stop);
-    window.addEventListener("load", reset);
-    window.addEventListener("pageshow", reset);
-
-    return () => {
-      stopRef.current = () => {};
-      window.cancelAnimationFrame(frame);
-      timers.forEach((timer) => window.clearTimeout(timer));
-      element.removeEventListener("scroll", reset);
-      element.removeEventListener("wheel", stop);
-      element.removeEventListener("touchstart", stop);
-      element.removeEventListener("pointerdown", stop);
-      element.removeEventListener("keydown", stop);
-      element.removeEventListener("focusin", stop);
-          window.removeEventListener("load", reset);
-    window.removeEventListener("pageshow", reset);
-    };
-  }, [ref, itemCount]);
-
-  // The shelf's own arrow buttons move it too, and that move must stick.
-  return React.useCallback(() => stopRef.current(), []);
-}
-
-/** One genre shelf: a heading, a See all link, and cards that scroll sideways. */
-function GameRail({
-  id,
-  title,
-  emoji,
-  total,
-  games,
-  onSeeAll,
-  renderGame,
-  rows = 2,
-}: {
-  id: string;
-  title: string;
-  emoji?: string;
-  total: number;
-  games: GameItem[];
-  /** Rows shown before the shelf is scrolled sideways. */
-  rows?: 2 | 3 | 4;
-  onSeeAll: () => void;
-  renderGame: (game: GameItem) => React.ReactNode;
-}) {
-  const scrollerRef = React.useRef<HTMLDivElement>(null);
-  const holdAtFront = useStartAtFront(scrollerRef, games.length);
-  const [edges, setEdges] = React.useState({ left: false, right: false });
-  // A shelf starts with one screenful of cards; reaching its far edge appends
-  // another batch to the same row without leaving the home page.
-  const [visible, setVisible] = React.useState(SHELF_GAME_LIMIT);
-  const visibleGames = games.slice(0, visible);
-
-  const updateEdges = React.useCallback(() => {
-    const element = scrollerRef.current;
-    if (!element) return;
-    setEdges({
-      left: element.scrollLeft > SHELF_EDGE_SLACK_PX,
-      right: element.scrollLeft + element.clientWidth < element.scrollWidth - 4,
-    });
-  }, []);
-
-  // One append per run to the end: smooth scrolling fires a burst of scroll
-  // events, and each must not stack another batch on the same gesture.
-  const edgeLoadArmedRef = React.useRef(true);
-  const loadMoreFromEdge = React.useCallback(() => {
-    const element = scrollerRef.current;
-    if (!element || element.scrollLeft <= SHELF_EDGE_SLACK_PX) return;
-    const atEdge =
-      element.scrollLeft + element.clientWidth >= element.scrollWidth - SHELF_EDGE_LOAD_PX;
-    if (!atEdge) {
-      edgeLoadArmedRef.current = true;
-      return;
-    }
-    if (!edgeLoadArmedRef.current) return;
-    edgeLoadArmedRef.current = false;
-    setVisible((count) => (count < games.length ? count + SHELF_LOAD_MORE_STEP : count));
-  }, [games.length]);
-
-  const handleScroll = React.useCallback(() => {
-    updateEdges();
-    loadMoreFromEdge();
-  }, [updateEdges, loadMoreFromEdge]);
-
-  React.useEffect(() => {
-    updateEdges();
-    const element = scrollerRef.current;
-    let observer: ResizeObserver | undefined;
-    if (element && typeof ResizeObserver !== "undefined") {
-      observer = new ResizeObserver(updateEdges);
-      observer.observe(element);
-    }
-    window.addEventListener("resize", updateEdges);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", updateEdges);
-    };
-  }, [updateEdges, visibleGames.length]);
-
-  const scrollShelf = (direction: 1 | -1) => {
-    const element = scrollerRef.current;
-    if (!element) return;
-    holdAtFront();
-    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    element.scrollBy({
-      left: direction * Math.max(element.clientWidth * 0.8, 240),
-      behavior: reduceMotion ? "auto" : "smooth",
-    });
-  };
-
-  const headingId = `catalog-shelf-${id}`;
-
-  return (
-    <section
-      aria-labelledby={headingId}
-      className={`flex flex-col gap-3 [content-visibility:auto] ${SHELF_INTRINSIC_SIZE[rows]}`}
-    >
-      <div className="flex items-center gap-2">
-        <h3
-          id={headingId}
-          className="flex min-w-0 items-center gap-1.5 text-base font-semibold text-zinc-100"
-        >
-          {emoji && <ShelfEmoji emoji={emoji} />}
-          <span className="truncate">{title}</span>
-        </h3>
-        <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
-          {total}
-        </span>
-        <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
-        <button
-          type="button"
-          onClick={onSeeAll}
-          aria-label={`See all ${total} ${title} games`}
-          className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-        >
-          See all
-          <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
-        </button>
-      </div>
-
-      <div className="relative">
-        <div
-          ref={scrollerRef}
-          role="region"
-          aria-label={`${title} games`}
-          tabIndex={0}
-          onScroll={handleScroll}
-          className={`-mx-1 grid snap-x snap-mandatory grid-flow-col gap-3 overflow-x-auto px-1 pb-2 [grid-auto-columns:8.5rem] [scrollbar-width:none] [-ms-overflow-style:none] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:[grid-auto-columns:11.5rem] lg:[grid-auto-columns:13rem] xl:[grid-auto-columns:13.5rem] [&::-webkit-scrollbar]:hidden ${SHELF_ROWS_CLASS[rows]}`}
-        >
-          {visibleGames.map((game) => (
-            <div key={game.id} className="w-full min-w-0 snap-start">
-              {renderGame(game)}
-            </div>
-          ))}
-        </div>
-
-        <ScrollEdgeBlur />
-
-        {edges.left && (
-          <>
-            <button
-              type="button"
-              aria-label={`Scroll ${title} left`}
-              onClick={() => scrollShelf(-1)}
-              className="absolute left-1 top-1/2 z-20 hidden h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-zinc-900/95 text-zinc-200 shadow-lg backdrop-blur transition hover:bg-zinc-800 sm:flex"
-            >
-              <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-            </button>
-          </>
-        )}
-
-        {edges.right && (
-          <>
-            <button
-              type="button"
-              aria-label={`Scroll ${title} right`}
-              onClick={() => scrollShelf(1)}
-              className="absolute right-1 top-1/2 z-20 hidden h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-zinc-900/95 text-zinc-200 shadow-lg backdrop-blur transition hover:bg-zinc-800 sm:flex"
-            >
-              <ChevronRight aria-hidden="true" className="h-4 w-4" />
-            </button>
-          </>
-        )}
-      </div>
-    </section>
-  );
-}
-
-// The Bros series from Blue Wizard Digital. Each card opens the copy the hub
-// already hosts, in the same launcher as every other game card.
-const BRO_GAMES = [
-  {
-    id: "hf-basketbros-io",
-    name: "Basket Bros",
-    art: "/images/bros/basket.webp",
-    blurb: "Dunk on your bros in fast arcade basketball.",
-  },
-  {
-    id: "game-football-bros",
-    name: "Football Bros",
-    art: "/images/bros/football.webp",
-    blurb: "Run, pass and score in arcade football.",
-  },
-  {
-    id: "game-soccer-bros",
-    name: "Soccer Bros",
-    art: "/images/bros/soccer.webp",
-    blurb: "Score goals on your bros in online soccer.",
-  },
-  {
-    id: "game-baseball-bros",
-    name: "Baseball Bros",
-    art: "/images/bros/baseball.webp",
-    blurb: "Bat, pitch and slide in wild baseball.",
-  },
-  {
-    id: "game-wrestle-bros",
-    name: "Wrestle Bros",
-    art: "/images/bros/wrestle.webp",
-    blurb: "Body slam your bros in pro wrestling.",
-  },
-] as const;
-
-/** The five Bros games, in one row that scrolls sideways on small screens. */
-function BroGamesSection({
-  games,
-  onLaunch,
-}: {
-  games: GameItem[];
-  onLaunch: (game: GameItem, event: React.MouseEvent) => void;
-}) {
-  const cards = React.useMemo(() => {
-    const byId = new Map(games.map((game) => [game.id, game]));
-    return BRO_GAMES.flatMap((entry) => {
-      const game = byId.get(entry.id);
-      return game ? [{ entry, game }] : [];
-    });
-  }, [games]);
-
-  if (cards.length === 0) return null;
-
-  return (
-    <section aria-labelledby="catalog-bros-heading" className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <h3
-          id="catalog-bros-heading"
-          className="flex min-w-0 items-center gap-1.5 text-base font-semibold text-zinc-100"
-        >
-          <ShelfEmoji emoji="🎮" />
-          <span className="truncate">Bro games series</span>
-        </h3>
-        <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
-          {cards.length}
-        </span>
-        <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
-        <span className="hidden shrink-0 text-[11px] text-zinc-500 sm:inline">Plays in the hub</span>
-      </div>
-
-      <div className="-mx-1 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {cards.map(({ entry, game }) => (
-          <a
-            key={entry.id}
-            href={gamePath(game.id)}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(event) => onLaunch(game, event)}
-            aria-label={`Play ${entry.name} in the hub`}
-            className="group flex w-[15.5rem] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.035] transition-colors hover:border-white/[0.18] hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-[17rem]"
-          >
-            <span className="relative block aspect-[16/10] w-full overflow-hidden bg-black">
-              <img
-                src={entry.art}
-                alt=""
-                aria-hidden="true"
-                draggable={false}
-                loading="lazy"
-                width={960}
-                height={600}
-                className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent"
-              />
-              <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 px-3 pb-2">
-                <span className="truncate text-xs font-semibold text-white">{entry.name}</span>
-                <Play
-                  aria-hidden="true"
-                  className="h-3 w-3 shrink-0 text-white/60 transition-colors group-hover:text-white"
-                />
-              </span>
-            </span>
-            <span className="flex flex-1 flex-col gap-1 p-3">
-              <span className="text-[11px] leading-snug text-zinc-400">{entry.blurb}</span>
-              <span className="mt-auto text-[11px] font-medium text-amber-300">
-                Play in the hub
-              </span>
-            </span>
-          </a>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-// Game series that get a row of their own. Each entry names a game the hub
-// already has, so a row only shows the cards that can really launch.
-type CollectionEntry = { id: string; name: string; blurb: string };
-type GameCollection = {
-  headingId: string;
-  title: string;
-  hint: string;
-  icon: string;
-  entries: readonly CollectionEntry[];
-};
-
-// The Moto X3M series from Code This Lab. The hub hosts all five games, so each
-// card opens the copy it already keeps, in the same launcher as every other card.
-const MOTO_X3M_COLLECTION: GameCollection = {
-  headingId: "catalog-moto-x3m-heading",
-  title: "Moto X3M collection",
-  hint: "Every X3M game on this site",
-  icon: "🏍️",
-  entries: [
-    {
-      id: "game-moto-x3m",
-      name: "Moto X3M",
-      blurb: "The first game: time every jump over saw blades and bombs.",
-    },
-    {
-      id: "hf-moto-x3m-2",
-      name: "Moto X3M 2",
-      blurb: "Season 2 adds new bikes, loops and harder tracks.",
-    },
-    {
-      id: "game-moto-x3m-3",
-      name: "Moto X3M 3",
-      blurb: "Season 3: 22 tracks of saw blades, ramps and timed flips.",
-    },
-    {
-      id: "hf-moto-x3m-winter",
-      name: "Moto X3M Winter",
-      blurb: "Snowy tracks, ice ramps and slippery landings.",
-    },
-    {
-      id: "hf-moto-x3m-pool",
-      name: "Moto X3M Pool Party",
-      blurb: "The summer edition: flips and dives over water.",
-    },
-    {
-      id: "hf-moto-x3m-spooky",
-      name: "Moto X3M Spooky Land",
-      blurb: "The Halloween edition, with pumpkins and haunted ramps.",
-    },
-  ],
-};
-
-// The Duck Life series, from the first training game to Treasure Hunt. Ducklife 4
-// only lives on the mirror, and the row opens it in the same launcher.
-const DUCK_LIFE_COLLECTION: GameCollection = {
-  headingId: "catalog-duck-life-heading",
-  title: "Duck Life collection",
-  hint: "Every Duck Life game on this site",
-  icon: "🦆",
-  entries: [
-    {
-      id: "game-duck-life",
-      name: "Duck Life",
-      blurb: "The first game: train a duck to run, swim and fly, then win the farm.",
-    },
-    {
-      id: "game-duck-life-2",
-      name: "Duck Life 2: World Champion",
-      blurb: "World trophies, harder tracks and more training.",
-    },
-    {
-      id: "game-duck-life-3",
-      name: "Duck Life 3: Evolution",
-      blurb: "Pick a breed and evolve a champion.",
-    },
-    {
-      id: "hf-ducklife4",
-      name: "Ducklife 4",
-      blurb: "The fourth game: new races, new training and a bigger island.",
-    },
-    {
-      id: "game-duck-life-5",
-      name: "Duck Life 5: Treasure Hunt",
-      blurb: "Sail for treasure, train the crew and race the rivals.",
-    },
-  ],
-};
-
-// The Bloons Tower Defense series, from the first game to the fifth. The hub
-// keeps every game here, so a card opens the copy it already hosts.
-const BLOONS_COLLECTION: GameCollection = {
-  headingId: "catalog-bloons-heading",
-  title: "Bloons Tower Defense collection",
-  hint: "Every Bloons game on this site",
-  icon: "🎈",
-  entries: [
-    {
-      id: "hf-bloons-tower-defense",
-      name: "Bloons Tower Defense",
-      blurb: "The first game: dart monkeys, tack shooters and the first bloon waves.",
-    },
-    {
-      id: "hf-bloons-tower-defense-2",
-      name: "Bloons Tower Defense 2",
-      blurb: "The second game: more towers, more tracks and tougher bloons.",
-    },
-    {
-      id: "game-bloons-td4",
-      name: "Bloons Tower Defense 4",
-      blurb: "The fourth game: new upgrades, new tracks and the bloon beacon.",
-    },
-    {
-      id: "hf-bloons-tower-defense-5",
-      name: "Bloons Tower Defense 5",
-      blurb: "The fifth game: heroes, specialty buildings and huge waves.",
-    },
-  ],
-};
-
-/** One game series, in a row that scrolls sideways on small screens. */
-function GameCollectionSection({
-  collection,
-  games,
-  onLaunch,
-}: {
-  collection: GameCollection;
-  games: GameItem[];
-  onLaunch: (game: GameItem, event: React.MouseEvent) => void;
-}) {
-  const cards = React.useMemo(() => {
-    const byId = new Map(games.map((game) => [game.id, game]));
-    return collection.entries.flatMap((entry) => {
-      const game = byId.get(entry.id);
-      return game ? [{ entry, game }] : [];
-    });
-  }, [collection, games]);
-
-  if (cards.length === 0) return null;
-
-  return (
-    <section aria-labelledby={collection.headingId} className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
-        <h3
-          id={collection.headingId}
-          className="flex min-w-0 items-center gap-1.5 text-base font-semibold text-zinc-100"
-        >
-          <ShelfEmoji emoji={collection.icon} />
-          <span className="truncate">{collection.title}</span>
-        </h3>
-        <span className="rounded-full bg-white/[0.05] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
-          {cards.length}
-        </span>
-        <span aria-hidden="true" className="h-px flex-1 bg-white/[0.07]" />
-        <span className="hidden shrink-0 text-[11px] text-zinc-500 sm:inline">
-          {collection.hint}
-        </span>
-      </div>
-
-      <div className="-mx-1 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {cards.map(({ entry, game }) => (
-          <a
-            key={entry.id}
-            href={gamePath(game.id)}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(event) => onLaunch(game, event)}
-            aria-label={`Play ${entry.name} in the hub`}
-            className="group flex w-[15.5rem] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.035] transition-colors hover:border-white/[0.18] hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-[17rem]"
-          >
-            <span className="relative block aspect-[16/10] w-full overflow-hidden bg-black">
-              <img
-                src={`/covers/${entry.id}.webp?v=${SITE_VERSION}`}
-                alt=""
-                aria-hidden="true"
-                draggable={false}
-                loading="lazy"
-                width={512}
-                height={512}
-                className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-              />
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent"
-              />
-              <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 px-3 pb-2">
-                <span className="truncate text-xs font-semibold text-white">{entry.name}</span>
-                <Play
-                  aria-hidden="true"
-                  className="h-3 w-3 shrink-0 text-white/60 transition-colors group-hover:text-white"
-                />
-              </span>
-            </span>
-            <span className="flex flex-1 flex-col gap-1 p-3">
-              <span className="text-[11px] leading-snug text-zinc-400">{entry.blurb}</span>
-              <span className="mt-auto text-[11px] font-medium text-amber-300">
-                Play in the hub
-              </span>
-            </span>
-          </a>
-        ))}
-      </div>
-    </section>
-  );
 }
 
 export type SpecialFilterId = "buggy" | "blocked";
@@ -1159,28 +245,6 @@ const CATEGORY_NAMES: Record<CategoryId, string> = {
   blocked: "Blocked",
 };
 
-type SortOption = "popular" | "featured" | "recent" | "az" | "default";
-
-const DEFAULT_SORT: SortOption = "popular";
-
-const SORT_OPTIONS: { id: SortOption; label: string }[] = [
-  { id: "popular", label: "Most played" },
-  { id: "featured", label: "Featured first" },
-  { id: "recent", label: "Recently played" },
-  { id: "az", label: "Name: A to Z" },
-  { id: "default", label: "Default order" },
-];
-
-function initialSortOption(): SortOption {
-  try {
-    const sort = new URLSearchParams(window.location.search).get("sort");
-    if (sort && SORT_OPTIONS.some((option) => option.id === sort)) {
-      return sort as SortOption;
-    }
-  } catch {}
-  return DEFAULT_SORT;
-}
-
 type RecentGame = { id: string; playedAt: number };
 
 function loadRecentGames(): RecentGame[] {
@@ -1213,7 +277,7 @@ export function initialSearchQuery() {
 }
 
 export function initialCategory(): CategoryId {
-  // A /genre/<slug> page opens on that genre, the same shelf ?c=<slug> shows.
+  // A /genre/<slug> page opens on that genre, the same filter ?c=<slug> shows.
   const genre = genreSlugFromPath();
   if (genre) return genre as CategoryId;
   try {
@@ -1237,16 +301,6 @@ function nameKey(name: string) {
 
 function urlKey(url: string) {
   return url.trim().toLowerCase().replace(/\/+$/, "");
-}
-
-function topGameIdsByClicks(stats: { id: string; clicks: number }[]): Set<string> {
-  return new Set(
-    [...stats]
-      .filter((game) => game.clicks > 0)
-      .sort((a, b) => b.clicks - a.clicks)
-      .slice(0, 3)
-      .map((game) => game.id)
-  );
 }
 
 // What the detail page's game frame may do. Third-party hosts get no top
@@ -1547,330 +601,6 @@ function matchesCategory(game: GameItem, categoryId: CategoryId): boolean {
   }
 }
 
-function escapeRegExp(value: string) {
-  const meta = new Set([".", "*", "+", "?", "^", "$", "{", "}", "(", ")", "|", "[", "]", "\\"]);
-  return [...value].map((character) => (meta.has(character) ? `\\${character}` : character)).join("");
-}
-
-function HighlightText({ text, query }: { text: string; query: string }) {
-  const terms = query.trim().split(/\s+/).filter(Boolean);
-  if (terms.length === 0) return <>{text}</>;
-
-  const termSet = new Set(terms.map((term) => term.toLocaleLowerCase()));
-  const matcher = new RegExp(
-    `(${[...terms].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|")})`,
-    "gi"
-  );
-
-  return (
-    <>
-      {text.split(matcher).map((part, index) =>
-        termSet.has(part.toLocaleLowerCase()) ? (
-          <mark
-            key={`${index}-${part}`}
-            className="rounded-sm bg-amber-300 px-0.5 text-zinc-950"
-          >
-            {part}
-          </mark>
-        ) : (
-          part
-        )
-      )}
-    </>
-  );
-}
-
-function VerifiedBadge() {
-  const [open, setOpen] = React.useState(false);
-  const rootRef = React.useRef<HTMLSpanElement>(null);
-  const tipId = React.useId();
-
-  React.useEffect(() => {
-    if (!open) return;
-    const closeOnOutside = (event: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", closeOnOutside);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutside);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [open]);
-
-  const canHover = () =>
-    typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-
-  return (
-    <span ref={rootRef} className="relative inline-flex shrink-0 items-center">
-      <button
-        type="button"
-        aria-label="Verified game — what does this mean?"
-        aria-expanded={open}
-        aria-describedby={open ? tipId : undefined}
-        onClick={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          setOpen((value) => !value);
-        }}
-        onMouseEnter={() => {
-          if (canHover()) setOpen(true);
-        }}
-        onMouseLeave={() => {
-          if (canHover()) setOpen(false);
-        }}
-        className="inline-flex cursor-help items-center justify-center text-amber-300"
-      >
-        <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5 text-amber-300" />
-      </button>
-      {open && (
-        <span
-          id={tipId}
-          role="tooltip"
-          className="absolute left-1/2 top-full z-30 mt-1.5 w-40 -translate-x-1/2 rounded-lg border border-white/10 bg-[#1c1c1e] px-2 py-1.5 text-[11px] font-normal leading-snug text-zinc-300 shadow-[0_8px_24px_rgba(0,0,0,0.6)] sm:w-44"
-        >
-          Checked by the site team — this game loads and plays.
-        </span>
-      )}
-    </span>
-  );
-}
-
-// Cover art request sizes per placement: a rail card is a fraction of a grid
-// card, so asking for the same file there wastes most of the download.
-const RAIL_COVER_SIZES =
-  "(min-width: 1280px) 13.5rem, (min-width: 1024px) 13rem, (min-width: 640px) 11.5rem, 8.5rem";
-const MOSAIC_COVER_SIZES = "(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw";
-const CLASSIC_COVER_SIZES = "(min-width: 1536px) 33vw, (min-width: 640px) 50vw, 100vw";
-// The hero backdrop covers the whole banner, so it asks for a larger file than
-// the small frame beside the title.
-const HERO_BACKDROP_SIZES = "(min-width: 1024px) 64rem, 100vw";
-
-const GameCard = React.memo(function GameCard({
-  game,
-  isPopular,
-  isFavorite,
-  isBuggy,
-  isVerified,
-  isEditorPick,
-  isNotMobile,
-  isBlocked,
-  hiddenInfo,
-  plays,
-  searchQuery,
-  onPlay,
-  onToggleFavorite,
-  onRestoreHidden,
-  variant = "classic",
-  placement = "grid",
-}: {
-  game: GameItem;
-  isRecent: boolean;
-  isPopular: boolean;
-  isFavorite: boolean;
-  isBuggy: boolean;
-  isVerified: boolean;
-  isEditorPick: boolean;
-  isNotMobile: boolean;
-  isBlocked: boolean;
-  hiddenInfo?: HiddenGameEntry | null;
-  blockedEmoji: string;
-  plays: number;
-  searchQuery: string;
-  onPlay: (game: GameItem, event?: React.MouseEvent) => void;
-  onToggleFavorite: (id: string, event?: React.MouseEvent) => void;
-  onRestoreHidden?: (id: string) => void;
-  variant?: GameCardLayout;
-  sizeClass?: string;
-  // Rails render much narrower cards than the grid, so the cover can ask the
-  // browser for a smaller file there.
-  placement?: "rail" | "grid";
-}) {
-  // Every playable game opens in the hub's launcher, whatever host serves it,
-  // so the player always keeps the launcher's header (back, favourites, reload).
-  const opensInHub = !game.disabled;
-  const category = gameCategory(game);
-  const CategoryIcon = CATEGORY_ICONS[category] ?? Gamepad2;
-  const accent = CATEGORY_ACCENTS[category] ?? "#6366f1";
-
-  const marks: { key: string; title: string; node: React.ReactNode }[] = [
-    isVerified && {
-      key: "verified",
-      title: "Verified: checked by the site team",
-      node: <BadgeCheck aria-hidden="true" className="h-3.5 w-3.5 text-zinc-200" />,
-    },
-    isEditorPick && {
-      key: "pick",
-      title: "Editor's pick",
-      node: <Star aria-hidden="true" className="h-3.5 w-3.5 text-amber-300" />,
-    },
-    isPopular && {
-      key: "popular",
-      title: "Most played",
-      node: <Flame aria-hidden="true" className="h-3.5 w-3.5 text-zinc-200" />,
-    },
-    isBuggy && {
-      key: "bug",
-      title: "Known bug or issue reported",
-      node: <Bug aria-hidden="true" className="h-3.5 w-3.5 text-red-400" />,
-    },
-    isBlocked && {
-      key: "blocked",
-      title: "Blocked site or game",
-      node: <Ban aria-hidden="true" className="h-3.5 w-3.5 text-zinc-200" />,
-    },
-    hiddenInfo && {
-      key: "hidden",
-      title: hiddenInfo.detail || "Hidden game",
-      node: <EyeOff aria-hidden="true" className="h-3.5 w-3.5 text-zinc-300" />,
-    },
-  ].filter(Boolean) as { key: string; title: string; node: React.ReactNode }[];
-
-  return (
-    <article
-      className={`game-card group relative flex w-full flex-col overflow-hidden rounded-[12px] border border-white/[0.07] bg-[#1d1d1d] transition-transform duration-150 ease-out will-change-transform hover:-translate-y-0.5 hover:scale-[1.01] focus-within:-translate-y-0.5 focus-within:scale-[1.01] ${
-        game.disabled ? "opacity-70" : ""
-      }`}
-    >
-      <div className="relative aspect-[16/10] w-full overflow-hidden">
-        <GameCoverArt
-          game={game}
-          accent={accent}
-          icon={CategoryIcon}
-          sizes={
-            placement === "rail"
-              ? RAIL_COVER_SIZES
-              : variant === "mosaic"
-                ? MOSAIC_COVER_SIZES
-                : CLASSIC_COVER_SIZES
-          }
-        />
-
-        {/* One glass pill holds every mark, so a game with five badges still
-            reads as one quiet label. Amber is kept for the editor's pick. */}
-        {marks.length > 0 && (
-          <div className="absolute left-2 top-2 z-10 flex max-w-[calc(100%-1rem)] items-center gap-0.5 rounded-full border border-white/[0.08] bg-black/60 px-1.5 py-0.5">
-            {marks.map((mark) => (
-              <span
-                key={mark.key}
-                title={mark.title}
-                className="inline-flex h-4 w-4 items-center justify-center [&>svg]:h-3.5 [&>svg]:w-3.5"
-              >
-                {mark.node}
-                <span className="sr-only">{mark.title}</span>
-              </span>
-            ))}
-          </div>
-        )}
-
-        {!game.disabled && (
-          <div className="absolute right-2 top-2 z-20 flex items-center gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
-            <button
-              type="button"
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                onToggleFavorite(game.id, event);
-              }}
-              aria-label={isFavorite ? `Remove ${game.name} from favorites` : `Add ${game.name} to favorites`}
-              title={isFavorite ? "Remove from favorites" : "Add to favorites"}
-              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-black/60 text-zinc-100 backdrop-blur-sm transition-colors hover:bg-black/80 hover:text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
-            >
-              <Heart
-                aria-hidden="true"
-                className={`pointer-events-none h-3.5 w-3.5 ${isFavorite ? "fill-amber-400 text-amber-400" : "stroke-[1.75]"}`}
-              />
-            </button>
-          </div>
-        )}
-
-        {!game.disabled && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
-          >
-            <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-[12px] font-semibold text-zinc-950">
-              <Play className="h-3 w-3 fill-current" />
-              Play
-            </span>
-          </span>
-        )}
-
-        {/* The play count belongs on the art, like a play tally on a shelf
-            tag, so the row under the title stays one line high. */}
-        {plays > 0 && (
-          <span
-            className="pointer-events-none absolute bottom-2 left-2 z-20 inline-flex items-center gap-1 rounded-full bg-black/65 px-1.5 py-[3px] text-[10px] font-medium leading-none tabular-nums text-white backdrop-blur-sm"
-            title={`${plays.toLocaleString()} plays`}
-          >
-            <Play aria-hidden="true" className="h-2.5 w-2.5 fill-current" />
-            {formatPlays(plays)} plays
-          </span>
-        )}
-
-        {/* The mobile tag sits on the art, not on the title row, so the row
-            holds the game name alone. */}
-        {game.mobile && (
-          <span
-            title="Works on phones and tablets"
-            className="pointer-events-none absolute bottom-2 right-2 z-20 inline-flex items-center gap-1 rounded-full bg-black/65 px-1.5 py-[3px] text-[10px] font-medium leading-none text-emerald-300"
-          >
-            <Smartphone aria-hidden="true" className="h-2.5 w-2.5" />
-            Mobile
-          </span>
-        )}
-        {(game.notMobile || isNotMobile) && (
-          <span
-            title="Not optimized for mobile"
-            className="pointer-events-none absolute bottom-2 right-2 z-20 inline-flex items-center gap-1 rounded-full bg-black/65 px-1.5 py-[3px] text-[10px] font-medium leading-none text-amber-300"
-          >
-            <Smartphone aria-hidden="true" className="h-2.5 w-2.5" />
-            No mobile
-          </span>
-        )}
-      </div>
-
-      <div className="flex min-w-0 items-center gap-2 px-3 py-2">
-        <h4
-          className="min-w-0 flex-1 truncate text-[14px] font-semibold leading-5 text-zinc-100"
-          title={game.name}
-        >
-          <HighlightText text={game.name} query={searchQuery} />
-        </h4>
-        {hiddenInfo && onRestoreHidden && (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              onRestoreHidden(game.id);
-            }}
-            title="Put this game back in the main catalog"
-            className="relative z-20 shrink-0 cursor-pointer rounded-full px-1.5 py-0.5 text-[11px] font-medium text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
-          >
-            Restore
-          </button>
-        )}
-      </div>
-
-      {!game.disabled && (
-        <a
-          href={gamePath(game.id)}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(event) => onPlay(game, event)}
-          title={game.name}
-          aria-label={`Open ${game.name}, ${CATEGORY_NAMES[category]}, ${opensInHub ? "in the hub" : "in a new tab"}`}
-          className="game-card-link absolute inset-0 z-[15] rounded-[12px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
-        />
-      )}
-    </article>
-  );
-});
-
 export function GameCatalog({
   onReportBug,
   bugReportOpen = false,
@@ -1892,11 +622,8 @@ export function GameCatalog({
   const [games, setGames] = React.useState<GameItem[]>([]);
   const [catalogLoading, setCatalogLoading] = React.useState(true);
   const [catalogError, setCatalogError] = React.useState("");
-  const [sortOption, setSortOption] = React.useState<SortOption>(initialSortOption);
   // The grid pages in, so a big category does not mount hundreds of cards at once.
   const [allGamesLimit, setAllGamesLimit] = React.useState(ALL_GAMES_PAGE_SIZE);
-  const [cardLayout, setCardLayout] = React.useState<GameCardLayout>(loadGameCardLayout);
-  React.useEffect(() => onGameCardLayoutChange(setCardLayout), []);
   const [launcherGame, setLauncherGame] = React.useState<GameItem | null>(null);
   const [launcherNonce, setLauncherNonce] = React.useState(0);
   const launcherReloadedRef = React.useRef(false);
@@ -1904,9 +631,6 @@ export function GameCatalog({
   const [launcherSlow, setLauncherSlow] = React.useState(false);
   const launcherIframeRef = React.useRef<HTMLIFrameElement>(null);
   const [launcherIssue, setLauncherIssue] = React.useState<{ reason: HiddenGameReason; detail: string } | null>(null);
-  // A short message over the game: "Progress saved", or why it could not be.
-  const [launcherNotice, setLauncherNotice] = React.useState<string | null>(null);
-  const launcherNoticeTimerRef = React.useRef<number | null>(null);
   // Minecraft 1.8 asks how to play before it starts. The choice is shown first,
   // and only then does the game open in the launcher.
   const [launchChoiceGame, setLaunchChoiceGame] = React.useState<GameItem | null>(null);
@@ -1919,11 +643,6 @@ export function GameCatalog({
   const launcherGameRef = React.useRef<GameItem | null>(null);
   launcherGameRef.current = launcherGame;
   const detailReturnFocusRef = React.useRef<HTMLElement | null>(null);
-  // A shared /game/<id> link picks the detail page or the launcher from play
-  // counts, and the stats arrive after the catalog on a cold load. These two
-  // flags hold the link until the counts are on the cards that are ranked.
-  const [statsSettled, setStatsSettled] = React.useState(false);
-  const [statsApplied, setStatsApplied] = React.useState(false);
   // When the page was hidden, for the freeze recovery below.
   const hiddenSinceRef = React.useRef(0);
   // A phone pauses a game when the visitor leaves the app. Some games stay paused
@@ -1976,35 +695,6 @@ export function GameCatalog({
       if (launcherCloseTimerRef.current) window.clearTimeout(launcherCloseTimerRef.current);
     };
   }, []);
-  const launcherPanelRef = React.useRef<HTMLDivElement>(null);
-  const launcherBackRef = React.useRef<HTMLButtonElement>(null);
-  const [popularGameIds, setPopularGameIds] = React.useState<Set<string>>(() => new Set());
-  // The hub's stats request can finish before catalog.json does, so keep the
-  // last answer and re-apply it when the cards finally exist.
-  const serverStatsRef = React.useRef<GameStats[]>([]);
-
-  const applyGameStats = React.useCallback((stats: GameStats[]) => {
-    serverStatsRef.current = stats;
-    if (!stats.length) return;
-    const byId = new Map(stats.map((item) => [item.id, item]));
-    const byUrl = new Map(stats.filter((item) => item.url).map((item) => [urlKey(item.url), item]));
-    const byName = new Map(stats.map((item) => [nameKey(item.name), item]));
-    setGames((current) =>
-      current.map((game) => {
-        const stat =
-          byId.get(game.id) ||
-          (game.url ? byUrl.get(urlKey(game.url)) : undefined) ||
-          byName.get(nameKey(game.name));
-        if (!stat) return game;
-        return {
-          ...game,
-          clicks: Math.max(game.clicks || 0, stat.clicks),
-          recentClicks: stat.recentClicks ?? game.recentClicks,
-        };
-      })
-    );
-    setPopularGameIds(topGameIdsByClicks(stats));
-  }, []);
   const [recentIds, setRecentIds] = React.useState<Set<string>>(
     () => new Set(loadRecentGames().map((entry) => entry.id))
   );
@@ -2015,52 +705,27 @@ export function GameCatalog({
     return onBuggyGamesChange((updated) => setBuggyIds(updated));
   }, []);
 
-  const [verifiedIds, setVerifiedIds] = React.useState<Set<string>>(loadVerifiedGameIds);
-
-  React.useEffect(() => {
-    return onVerifiedGamesChange((updated) => setVerifiedIds(updated));
-  }, []);
-
   // Editor's picks are the catalog's own editorsPick flags; there is no
   // separate curated list any more.
   const isEditorPick = React.useCallback((game: GameItem) => !!game.editorsPick, []);
 
-  const [notMobileIds, setNotMobileIds] = React.useState<Set<string>>(loadNotMobileGameIds);
-
-  React.useEffect(() => {
-    return onNotMobileGamesChange((updated) => setNotMobileIds(updated));
-  }, []);
-
   const [blockedIds, setBlockedIds] = React.useState<Set<string>>(loadBlockedGameIds);
-  const [blockedEmoji] = React.useState<string>(() => getRandomBlockedEmoji());
   // Per-game offline packs downloaded from Settings. The Offline filter is only
   // offered while the browser has no connection.
   const [offlinePackIds, setOfflinePackIds] = React.useState<Set<string>>(
     () => new Set(loadDownloadedPackIds())
   );
-  const [offlineNow, setOfflineNow] = React.useState(
-    () => typeof navigator !== "undefined" && !navigator.onLine
-  );
-
   React.useEffect(() => {
     return onDownloadedPacksChange((ids) => setOfflinePackIds(new Set(ids)));
   }, []);
 
   React.useEffect(() => {
-    // Only visitors who downloaded a game have a reason to see the filter.
-    if (loadDownloadedPackIds().length > 0) void detectOffline().then(setOfflineNow);
     const goOnline = () => {
-      setOfflineNow(false);
       // The offline filter disappears with the connection; keep a valid filter.
       if (selectedCategory === OFFLINE_CATEGORY) onSelectCategory("all");
     };
-    const goOffline = () => setOfflineNow(true);
     window.addEventListener("online", goOnline);
-    window.addEventListener("offline", goOffline);
-    return () => {
-      window.removeEventListener("online", goOnline);
-      window.removeEventListener("offline", goOffline);
-    };
+    return () => window.removeEventListener("online", goOnline);
   }, [selectedCategory, onSelectCategory]);
   // Broken games are hidden from the main list, but a scan cannot see a game
   // that dies after loading, so the launcher adds its own detections here.
@@ -2070,15 +735,7 @@ export function GameCatalog({
     return onHiddenGamesChange((updated) => setHiddenGames(updated));
   }, []);
 
-  // The featured game is stored on this device.
-  const [gameOfTheDayId, setGameOfTheDayId] = React.useState<string>(loadGameOfTheDayId);
-
-  React.useEffect(() => {
-    return onGameOfTheDayChange((entry) => setGameOfTheDayId(entry?.gameId || ""));
-  }, []);
-
   const catalogScrollRef = React.useRef<HTMLDivElement>(null);
-  const allGamesSectionRef = React.useRef<HTMLElement>(null);
   // Sits at the end of the rendered grid and pulls in the next page on its own.
   const allGamesSentinelRef = React.useRef<HTMLDivElement>(null);
   const savedCatalogScrollRef = React.useRef(0);
@@ -2092,36 +749,11 @@ export function GameCatalog({
     } catch {}
   }, []);
 
-  // The two soft bands over the list's edges only show while there is more to
-  // scroll that way, so a list that fits the screen keeps clean edges.
-  const [scrollEdges, setScrollEdges] = React.useState({ top: false, bottom: false });
-
-  const updateScrollEdges = React.useCallback(() => {
-    const element = catalogScrollRef.current;
-    if (!element) return;
-    const remaining = element.scrollHeight - element.clientHeight - element.scrollTop;
-    const top = element.scrollTop > 2;
-    const bottom = remaining > 2;
-    setScrollEdges((previous) =>
-      previous.top === top && previous.bottom === bottom ? previous : { top, bottom }
-    );
-  }, []);
-
-  React.useEffect(() => {
-    updateScrollEdges();
-    const element = catalogScrollRef.current;
-    if (!element) return;
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateScrollEdges) : null;
-    observer?.observe(element);
-    return () => observer?.disconnect();
-  }, [updateScrollEdges]);
-
   const handleCatalogScroll = React.useCallback(
     (event: React.UIEvent<HTMLDivElement>) => {
       rememberCatalogScroll(event.currentTarget.scrollTop);
-      updateScrollEdges();
     },
-    [rememberCatalogScroll, updateScrollEdges]
+    [rememberCatalogScroll]
   );
 
   const markCatalogScrollTouched = React.useCallback(() => {
@@ -2236,53 +868,6 @@ export function GameCatalog({
       .catch(() => {});
   }, []);
 
-  React.useEffect(() => {
-    let active = true;
-    // A shared link can wait a moment for its counts, but not forever.
-    const fallback = window.setTimeout(() => {
-      if (active) setStatsSettled(true);
-    }, 4000);
-    loadGameStats()
-      .then((stats) => {
-        if (!active) return;
-        applyGameStats(stats);
-        setStatsSettled(true);
-      })
-      .catch(() => {
-        if (active) setStatsSettled(true);
-      })
-      .finally(() => window.clearTimeout(fallback));
-    return () => {
-      active = false;
-      window.clearTimeout(fallback);
-    };
-  }, [applyGameStats]);
-
-  React.useEffect(() => {
-    // The catalog arrived after the stats (the usual case on a cold load), so
-    // apply them again now that there are cards to put the numbers on.
-    if (catalogLoading) return;
-    applyGameStats(serverStatsRef.current);
-    // Only from here on do the cards hold the counts the ranking reads.
-    if (statsSettled) setStatsApplied(true);
-  }, [catalogLoading, statsSettled, applyGameStats]);
-
-  const showLauncherNotice = React.useCallback((text: string) => {
-    setLauncherNotice(text);
-    if (launcherNoticeTimerRef.current) window.clearTimeout(launcherNoticeTimerRef.current);
-    launcherNoticeTimerRef.current = window.setTimeout(() => {
-      launcherNoticeTimerRef.current = null;
-      setLauncherNotice(null);
-    }, 4000);
-  }, []);
-
-  React.useEffect(
-    () => () => {
-      if (launcherNoticeTimerRef.current) window.clearTimeout(launcherNoticeTimerRef.current);
-    },
-    [],
-  );
-
   const openLauncher = React.useCallback(
     (game: GameItem) => {
       if (launcherCloseTimerRef.current) {
@@ -2303,43 +888,18 @@ export function GameCatalog({
       // The saved copy goes back into this origin's storage before the frame
       // mounts, so the game reads it while it starts.
       beginGameSaveSession(game.id);
-      const restored =
-        isSameOriginGame(game.url) && !isProxiedFreetogameUrl(game.url)
-          ? restoreGameSave(game.id).ok
-          : false;
+      if (isSameOriginGame(game.url) && !isProxiedFreetogameUrl(game.url)) {
+        restoreGameSave(game.id);
+      }
       setLauncherGame(game);
       setLauncherNonce((value) => value + 1);
       launcherReloadedRef.current = false;
       setLauncherLoaded(false);
       setLauncherSlow(false);
       setLauncherIssue(null);
-      if (restored) showLauncherNotice(`Loaded your saved ${game.name} progress.`);
-      else if (launcherNoticeTimerRef.current) {
-        window.clearTimeout(launcherNoticeTimerRef.current);
-        launcherNoticeTimerRef.current = null;
-        setLauncherNotice(null);
-      }
     },
-    [showLauncherNotice],
+    [],
   );
-
-  // The Save button copies the game's own storage into its slot right away.
-  // The next open puts that copy back before the game's scripts run.
-  const saveLauncherProgress = React.useCallback(() => {
-    if (!launcherGame) return;
-    const result = captureGameSave(launcherGame.id, launcherIframeRef.current);
-    if (result.ok) {
-      showLauncherNotice("Progress saved in this browser.");
-      return;
-    }
-    if (result.reason === "empty") {
-      showLauncherNotice("This game has not written any progress here yet.");
-    } else if (result.reason === "blocked") {
-      showLauncherNotice("This game saves on another site, so the browser will not let this site copy it.");
-    } else {
-      showLauncherNotice("This browser blocked local storage.");
-    }
-  }, [launcherGame, showLauncherNotice]);
 
   // A game that fails inside the launcher shows a small notice for this
   // session. It never hides the card: a blocked host or a slow frame on one
@@ -2377,11 +937,6 @@ export function GameCatalog({
   );
 
   const dismissLauncher = React.useCallback(() => {
-    if (launcherNoticeTimerRef.current) {
-      window.clearTimeout(launcherNoticeTimerRef.current);
-      launcherNoticeTimerRef.current = null;
-    }
-    setLauncherNotice(null);
     setLauncherClosing(true);
     if (launcherCloseTimerRef.current) window.clearTimeout(launcherCloseTimerRef.current);
     launcherCloseTimerRef.current = window.setTimeout(() => {
@@ -2397,10 +952,7 @@ export function GameCatalog({
   const closeLauncher = React.useCallback(() => {
     finalizePlaySession();
     dismissLauncher();
-    // Coming back from a game refreshes the published counts, so the card the
-    // visitor just left shows the number the hub saved for it.
-    loadGameStats().then(applyGameStats).catch(() => {});
-  }, [dismissLauncher, applyGameStats]);
+  }, [dismissLauncher]);
 
   // The browser history steps in and out of a game page like any other page.
   const gamesRef = React.useRef(games);
@@ -2446,40 +998,8 @@ export function GameCatalog({
   const handleGameClick = (game: GameItem) => {
     noteGamePlayed(game.id, game.name);
     markGamePlayed(game.id);
-    setGames((current) =>
-      current.map((item) =>
-        item.id === game.id ? { ...item, clicks: (item.clicks || 0) + 1 } : item
-      )
-    );
-    setPopularGameIds(
-      topGameIdsByClicks(
-        games.map((item) => ({
-          id: item.id,
-          clicks: (item.clicks || 0) + (item.id === game.id ? 1 : 0),
-        }))
-      )
-    );
-    recordGameClick({ id: game.id, name: game.name, url: game.url })
-      .then((updated) => {
-        if (!updated) return;
-        setGames((current) =>
-          current.map((item) =>
-            item.id === game.id ? { ...item, clicks: updated.clicks } : item
-          )
-        );
-        // The click response already holds the new count, so the Top 10 is
-        // rebuilt from this device's list instead of reading the whole table
-        // of counts again.
-        setPopularGameIds(
-          topGameIdsByClicks(
-            games.map((item) => ({
-              id: item.id,
-              clicks: item.id === game.id ? updated.clicks : item.clicks || 0,
-            }))
-          )
-        );
-      })
-      .catch(() => {});
+    // The hub keeps the real play counts even though the UI shows placeholders.
+    recordGameClick({ id: game.id, name: game.name, url: game.url }).catch(() => {});
   };
 
   // Every tile click, suggestion, shuffle and notification launch goes through
@@ -2533,7 +1053,7 @@ export function GameCatalog({
   const deepLinkGameIdRef = React.useRef<string | null>(gameIdFromPath());
   React.useEffect(() => {
     const id = deepLinkGameIdRef.current;
-    if (!id || launcherGame || games.length === 0 || !statsApplied) return;
+    if (!id || launcherGame || games.length === 0) return;
     deepLinkGameIdRef.current = null;
     const game = games.find(
       (entry) => entry.id === id && !entry.disabled && !hiddenGames[entry.id]
@@ -2545,7 +1065,7 @@ export function GameCatalog({
     }
     handleGameClick(game);
     openLauncher(game);
-  }, [games, hiddenGames, launcherGame, openLauncher, statsApplied]);
+  }, [games, hiddenGames, launcherGame, openLauncher]);
 
   const launcherWasOpenRef = React.useRef(false);
   // A game opened from a genre hub goes back to that hub when it closes.
@@ -2704,60 +1224,24 @@ export function GameCatalog({
       url.searchParams.delete(CATEGORY_PARAM);
     }
 
-    if (sortOption !== DEFAULT_SORT) url.searchParams.set("sort", sortOption);
-    else url.searchParams.delete("sort");
-
     window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
-  }, [searchQuery, selectedCategory, sortOption]);
+  }, [searchQuery, selectedCategory]);
 
   // The whole catalog is already in memory, so typing filters it locally with
   // no request and no debounce.
 
-  // The ten most played games drive both the Trending view and its Top 10
-  // chart, ranked like a streaming service.
-  const trendingGames = React.useMemo(
-    () =>
-      games
-        .filter((game) => !game.disabled && !hiddenGames[game.id])
-        .sort((a, b) => totalPlays(b) - totalPlays(a))
-        .slice(0, 10),
-    [games, hiddenGames]
-  );
+  // Trending is the ten most-played games by the same placeholder counts the
+  // grid shows, so the filter matches what the cards say.
   const trendingIds = React.useMemo(
-    () => new Set(trendingGames.map((game) => game.id)),
-    [trendingGames]
-  );
-
-  // The home chart is "today" for real: only games the hub counted in the last
-  // 24 hours, ranked by those clicks. The hub only reports that count once its
-  // hourly buckets exist, so until then (and on a day with no plays at all) the
-  // chart falls back instead of showing an empty row: the all-time leaders when
-  // the hub answered, or the curated popular games when it did not.
-  const todayGames = React.useMemo(() => {
-    const available = games.filter(
-      (game) =>
-        !game.disabled &&
-        !hiddenGames[game.id] &&
-        !game.id.startsWith("tool-") &&
-        !matchesCategory(game, "tools")
-    );
-    const recent = available
-      .filter((game) => (game.recentClicks || 0) > 0)
-      .sort((a, b) => (b.recentClicks || 0) - (a.recentClicks || 0))
-      .slice(0, 10);
-    if (recent.length > 0) return recent;
-    const ranked = [...available].sort((a, b) => totalPlays(b) - totalPlays(a));
-    if (ranked.length > 0 && totalPlays(ranked[0]) > 0) return ranked.slice(0, 10);
-    const byId = new Map(available.map((game) => [game.id, game]));
-    const curated = QUALITY_GAME_IDS.map((id) => byId.get(id)).filter(
-      (game): game is GameItem => !!game
-    );
-    return (curated.length > 0 ? curated : ranked).slice(0, 10);
-  }, [games, hiddenGames]);
-  // The heading only promises "today" when the hub really counted today.
-  const todayGamesAreRecent = React.useMemo(
-    () => todayGames.some((game) => (game.recentClicks || 0) > 0),
-    [todayGames]
+    () =>
+      new Set(
+        games
+          .filter((game) => !game.disabled && !hiddenGames[game.id])
+          .sort((a, b) => fakePlays(b.id) - fakePlays(a.id))
+          .slice(0, 10)
+          .map((game) => game.id)
+      ),
+    [games, hiddenGames]
   );
 
   const filteredGames = React.useMemo(() => {
@@ -2793,174 +1277,19 @@ export function GameCatalog({
         .toLowerCase();
       return terms.every((term) => searchableText.includes(term));
     });
-  }, [games, selectedCategory, favoriteIds, buggyIds, blockedIds, verifiedIds, trendingIds, hiddenGames, searchQuery, offlinePackIds, recentIds, isEditorPick]);
+  }, [games, selectedCategory, favoriteIds, buggyIds, blockedIds, trendingIds, hiddenGames, searchQuery, offlinePackIds, recentIds, isEditorPick]);
 
   const playableGames = React.useMemo(
     () => filteredGames.filter((game) => !game.disabled),
     [filteredGames]
   );
-  const sortGames = React.useCallback((items: GameItem[]) => {
-    const sorted = [...items];
-    switch (sortOption) {
-      case "popular":
-        return sorted.sort((a, b) => {
-          const diff = totalPlays(b) - totalPlays(a);
-          if (diff !== 0) return diff;
-          if (!!b.editorsPick !== !!a.editorsPick) return Number(!!b.editorsPick) - Number(!!a.editorsPick);
-          return Number(!!b.featured) - Number(!!a.featured);
-        });
-      case "az":
-        return sorted.sort((a, b) => a.name.localeCompare(b.name));
-      case "recent": {
-        const playedAt = new Map(loadRecentGames().map((entry) => [entry.id, entry.playedAt]));
-        return sorted.sort((a, b) => (playedAt.get(b.id) || 0) - (playedAt.get(a.id) || 0));
-      }
-      case "featured":
-        return sorted.sort((a, b) => {
-          if (!!b.editorsPick !== !!a.editorsPick) return Number(!!b.editorsPick) - Number(!!a.editorsPick);
-          return Number(!!b.featured) - Number(!!a.featured);
-        });
-      default:
-        return sorted;
-    }
-  }, [sortOption]);
-
-  const sortedPlayableGames = React.useMemo(
-    () => sortGames(playableGames),
-    [playableGames, sortGames]
-  );
-  const clearSearch = React.useCallback(() => {
-    onSearchQueryChange("");
-    document.getElementById("game-search")?.focus();
-  }, [onSearchQueryChange]);
+  const sortedPlayableGames = playableGames;
 
   const resetAllFilters = React.useCallback(() => {
     onSearchQueryChange("");
     onSelectCategory("all");
-    setSortOption(DEFAULT_SORT);
     document.getElementById("game-search")?.focus();
   }, [onSearchQueryChange, onSelectCategory]);
-
-  const gameOfTheDay = React.useMemo(() => {
-    if (!gameOfTheDayId) return null;
-    const game = games.find((item) => item.id === gameOfTheDayId);
-    if (!game || game.disabled || hiddenGames[game.id]) return null;
-    return game;
-  }, [games, gameOfTheDayId, hiddenGames]);
-
-  // The hero always has a base game: the featured pick for today, or the
-  // most-played game in the catalog when no pick has been set.
-  const topGameToday = React.useMemo(() => {
-    if (gameOfTheDay) return gameOfTheDay;
-    const candidates = games.filter((game) => !game.disabled && !hiddenGames[game.id]);
-    if (candidates.length === 0) return null;
-    return candidates.reduce((best, game) =>
-      totalPlays(game) > totalPlays(best) ? game : best
-    );
-  }, [gameOfTheDay, games, hiddenGames]);
-
-  // The hero leads with the curated popular games, then falls back to today's
-  // pick and the editor's picks when none of them is playable. The dots below
-  // the card report and switch the active game.
-  const heroGames = React.useMemo(() => {
-    const byId = new Map(games.map((game) => [game.id, game]));
-    const featured = HERO_GAME_IDS.map((id) => byId.get(id)).filter(
-      (game): game is GameItem => !!game && !game.disabled && !hiddenGames[game.id]
-    );
-    if (featured.length > 0) return featured;
-    const picks = games.filter(
-      (game) => isEditorPick(game) && !game.disabled && !hiddenGames[game.id]
-    );
-    if (!topGameToday) return picks;
-    return [topGameToday, ...picks.filter((game) => game.id !== topGameToday.id)];
-  }, [games, hiddenGames, topGameToday, isEditorPick]);
-
-  const [heroIndex, setHeroIndex] = React.useState(0);
-  const [heroPaused, setHeroPaused] = React.useState(false);
-  const [heroCycle, setHeroCycle] = React.useState(0);
-  const heroTouchStart = React.useRef<{ x: number; y: number; time: number } | null>(null);
-  const heroTouchDelta = React.useRef({ dx: 0, dy: 0 });
-  // A swipe still ends in a click on the card underneath it. Swallow that one
-  // click so flicking between cards never launches a game by accident.
-  const heroIgnoreClickUntil = React.useRef(0);
-
-  React.useEffect(() => {
-    setHeroIndex(0);
-  }, [heroGames.length]);
-
-  // Advance on its own, but not while the reader is hovering or tabbing through
-  // the card, and never when the OS asks for reduced motion.
-  React.useEffect(() => {
-    // A running game covers the catalog, so the carousel has nothing to show.
-    if (heroGames.length < 2 || heroPaused || launcherGame) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => {
-      setHeroIndex((index) => (index + 1) % heroGames.length);
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, [heroGames.length, heroPaused, heroCycle, launcherGame]);
-
-  const selectHeroGame = (index: number) => {
-    setHeroIndex(index);
-    // Restart the timer so a manual pick gets a full turn on screen.
-    setHeroCycle((value) => value + 1);
-  };
-
-  const stepHeroGame = (direction: 1 | -1) => {
-    if (heroGames.length < 2) return;
-    selectHeroGame((heroIndex + direction + heroGames.length) % heroGames.length);
-  };
-
-  const commitHeroSwipe = (dx: number, dy: number, elapsed: number) => {
-    if (heroGames.length < 2) return;
-    // Ignore slow drags and mostly-vertical gestures: those are catalog scrolls.
-    if (elapsed > 700) return;
-    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
-
-    heroIgnoreClickUntil.current = Date.now() + 350;
-    stepHeroGame(dx < 0 ? 1 : -1);
-  };
-
-  const onHeroTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
-    const touch = event.touches[0];
-    if (!touch) return;
-    // Hold the auto-rotation still while a finger is on the card.
-    setHeroPaused(true);
-    heroTouchStart.current = { x: touch.clientX, y: touch.clientY, time: Date.now() };
-    heroTouchDelta.current = { dx: 0, dy: 0 };
-  };
-
-  const onHeroTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
-    const start = heroTouchStart.current;
-    const touch = event.touches[0];
-    if (!start || !touch) return;
-    heroTouchDelta.current = {
-      dx: touch.clientX - start.x,
-      dy: touch.clientY - start.y,
-    };
-  };
-
-  const onHeroTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
-    setHeroPaused(false);
-    const start = heroTouchStart.current;
-    const touch = event.changedTouches[0];
-    heroTouchStart.current = null;
-    heroTouchDelta.current = { dx: 0, dy: 0 };
-    if (!start || !touch) return;
-    commitHeroSwipe(touch.clientX - start.x, touch.clientY - start.y, Date.now() - start.time);
-  };
-
-  // Safari cancels the touch sequence when it hands a gesture to the scroller;
-  // use the last recorded drag so a horizontal flick still changes the card.
-  const onHeroTouchCancel = () => {
-    const start = heroTouchStart.current;
-    const delta = heroTouchDelta.current;
-    heroTouchStart.current = null;
-    heroTouchDelta.current = { dx: 0, dy: 0 };
-    setHeroPaused(false);
-    if (!start) return;
-    commitHeroSwipe(delta.dx, delta.dy, Date.now() - start.time);
-  };
 
   const recentGameItems = React.useMemo(() => {
     const byId = new Map(games.map((game) => [game.id, game]));
@@ -3019,33 +1348,6 @@ export function GameCatalog({
       window.clearTimeout(timer);
     };
   }, [launcherGame, catalogLoading]);
-
-  const freshReleases = React.useMemo(() => {
-    const byId = new Map(playableGames.map((game) => [game.id, game]));
-    return FRESH_RELEASES.map((release) => {
-      const game = byId.get(release.id);
-      return game ? { game, date: release.date } : null;
-    }).filter((entry): entry is { game: GameItem; date: string } => !!entry);
-  }, [playableGames]);
-
-  const genreShelves = React.useMemo(() => {
-    if (isFiltered) return [];
-    return GENRE_SHELVES.map((id) => {
-      const matches = sortedPlayableGames.filter((game) => matchesCategory(game, id));
-      return {
-        id,
-        title: CATEGORY_NAMES[id],
-        emoji: CATEGORY_EMOJI[id] ?? "🎮",
-        total: matches.length,
-        games: matches,
-      };
-    }).filter((shelf) => shelf.games.length >= 3);
-  }, [isFiltered, sortedPlayableGames]);
-
-  const seeAllCategory = (id: CategoryId) => {
-    onSelectCategory(id);
-    catalogScrollRef.current?.scrollTo({ top: 0, behavior: "auto" });
-  };
 
   // ---------------------------------------------------------------------------
   // Duck Math style home: popular games first, then a filter row and the full

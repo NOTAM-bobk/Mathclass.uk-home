@@ -224,20 +224,20 @@ test("sitemap and llms.txt are served from the repository", async () => {
 
 test("every host routes the app's own pages", () => {
   const config = (file) => fs.readFileSync(path.join(root, file), "utf8");
-  // The home page and sitemap advertise the genre hubs, so each host has to
-  // send them to the app instead of answering 404.
-  assert.match(config("vercel.json"), /"source": "\/genre\/:path\+"/);
+  // Vercel is the off page now: it publishes only vercel-off/, so it does not
+  // route the app's genre hubs or info pages at all.
+  const vercel = JSON.parse(config("vercel.json"));
+  assert.equal(vercel.outputDirectory, "vercel-off", "Vercel serves the off page");
+  assert.doesNotMatch(config("vercel.json"), /\/genre\//, "Vercel does not route the app");
+  // The home page and sitemap advertise the genre hubs, so each live static
+  // host has to send them to the app instead of answering 404.
   assert.match(config("netlify.toml"), /from = "\/genre\/\*"/);
   assert.match(config("render.yaml"), /source: \/genre\/\*/);
-  // The info pages are files, so each host has to serve them at the slashless
-  // URL the canonical tag and the sitemap use.
+  // The info pages are files, so each live static host has to serve them at the
+  // slashless URL the canonical tag and the sitemap use.
   for (const slug of ["about", "privacy", "terms", "compatibility", "alternatives"]) {
     assert.ok(
-      config("vercel.json").includes(`"destination": "/${slug}/index.html"`),
-      `vercel.json is missing the ${slug} rewrite`,
-    );
-    assert.ok(
-      config("netlify.toml").includes(`to = "/${slug}/index.html"`),
+      config("netlify.toml").includes(`to = "/${slug}/index.html`),
       `netlify.toml is missing the ${slug} rewrite`,
     );
     assert.ok(

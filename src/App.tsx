@@ -601,10 +601,6 @@ export function App() {
             onConfigChange={handleConfigChange}
             tabCloakSettings={tabCloakSettings}
             onTabCloakChange={handleTabCloakChange}
-            sideChatEnabled={false}
-            chatAvailable={false}
-            sideNavHidden={false}
-            onSideChatChange={() => {}}
           />
         </React.Suspense>
       )}
