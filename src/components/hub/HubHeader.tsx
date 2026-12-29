@@ -17,15 +17,16 @@ import {
 
 import { OTHER_SITE_LINKS } from "@/lib/siteMeta";
 
-// The top-right corner box: app logo, search box, a Sites button (other site
-// addresses) and the account box, all in one rounded frame. On the home page
-// it is a tile in the popular mosaic and the game cards fill around it; while
-// search results or a category are shown it folds into a compact bar so the
-// results stay near the search box. The account box opens a local guest menu
-// (favorites, recently played, settings). There is no sign-in.
+// The top-left box: app logo, search box, quick genre links, a small Settings
+// gear and the Sites and account buttons, all in one white card with a green
+// button row, like Duck Math's pill box. On the home page it is a 2x2 tile in
+// the popular mosaic and the game cards fill the space to its right and below;
+// while search results or a category are shown it folds into a compact bar so
+// the results stay near the search box. The account box opens a local guest
+// menu (favorites, recently played, settings). There is no sign-in.
 
 const MENU_ROW =
-  "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-zinc-200 transition-colors hover:bg-white/[0.07] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffd43b]";
+  "flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-bold text-[#173d26] transition-colors hover:bg-[#e8f6e9] hover:text-[#0d2a18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1f6b3a]";
 
 export type QuickFilter =
   | "action"
@@ -36,12 +37,13 @@ export type QuickFilter =
   | "arcade"
   | "strategy";
 
+// Six genre shortcuts plus Surprise me. They wrap into two neat rows inside
+// the 2x2 box; the full category list sits in the All games filter row.
 const QUICK_FILTERS: { id: QuickFilter; label: string }[] = [
   { id: "action", label: "Action" },
   { id: "puzzle", label: "Puzzle" },
   { id: "driving", label: "Driving" },
   { id: "sports", label: "Sports" },
-  { id: "multiplayer", label: "2 Player" },
   { id: "arcade", label: "Arcade" },
   { id: "strategy", label: "Strategy" },
 ];
@@ -65,13 +67,20 @@ function isCurrentSite(url: string, hostname: string): boolean {
   }
 }
 
-const ICON_BUTTON =
-  "flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd43b]";
-const BUTTON_OFF = "border-white/[0.08] bg-white/[0.04] hover:border-white/[0.16] hover:bg-white/[0.08]";
-const BUTTON_ON = "border-[#ffd43b]/50 bg-[#ffd43b]/10";
+// The three footer cells of the big home box, in the green shades Duck Math
+// uses for its pill (Settings is the site's yellow accent).
+const BAR_BUTTON =
+  "flex h-11 w-full cursor-pointer items-center justify-center gap-1 border-r-2 border-[#12351f]/15 px-1 text-[10.5px] font-bold leading-none transition-[filter,background-color] last:border-r-0 hover:brightness-105 active:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white sm:h-12 sm:gap-1.5 sm:text-xs";
+const BAR_SITES = "bg-[#3fb683] text-white hover:bg-[#37a676]";
+const BAR_SETTINGS = "bg-[#ffd43b] text-[#1a1404] hover:bg-[#ffe066]";
+const BAR_ACCOUNT = "bg-[#4a9d4f] text-white hover:bg-[#439448]";
+
+// The compact bar buttons shown above search results, categories and lists.
+const PILL_BUTTON =
+  "flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6b3a]";
 
 const PANEL =
-  "menu-panel-in absolute right-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-2xl border border-white/[0.1] bg-[#151a23] shadow-[0_22px_50px_rgba(0,0,0,0.6)]";
+  "menu-panel-in absolute z-50 overflow-hidden rounded-2xl border-2 border-[#2f6b3c]/30 bg-white text-[#12351f] shadow-[0_22px_44px_-14px_rgba(9,46,22,0.5)]";
 
 export function HubHeader({
   searchQuery,
@@ -131,8 +140,8 @@ export function HubHeader({
       ref={rootRef}
       className={
         compact
-          ? "hub-topbox relative z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-white/[0.08] p-2"
-          : "hub-topbox relative z-20 grid h-full grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_auto_auto_1fr] gap-x-3 gap-y-3 rounded-3xl border border-white/[0.08] p-3.5 sm:p-4"
+          ? "hub-panel relative z-20 flex flex-wrap items-center gap-2 rounded-2xl p-2"
+          : "hub-panel relative z-20 flex h-full min-h-0 flex-col justify-between rounded-[22px]"
       }
     >
       {/* Logo and site name */}
@@ -144,29 +153,19 @@ export function HubHeader({
         }}
         aria-label="Mathclass games home"
         title="Home"
-        className="order-1 flex min-w-0 items-center gap-2.5 self-center rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd43b]"
+        className={`order-1 flex min-w-0 items-center gap-2 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6b3a] ${
+          compact ? "self-center" : "mx-2.5 mt-2.5 self-start"
+        }`}
       >
-        <span
-          className={`flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#10141b] ring-1 ring-white/10 transition-colors ${
-            compact ? "h-9 w-9" : "h-10 w-10 sm:h-11 sm:w-11"
-          }`}
-        >
-          <img
-            src="/images/hub-icon.svg"
-            alt=""
-            width={44}
-            height={44}
-            className={
-              compact ? "h-9 w-9 object-cover" : "h-10 w-10 object-cover sm:h-11 sm:w-11"
-            }
-          />
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[11px] shadow-[0_2px_0_rgba(18,53,31,0.28)]">
+          <img src="/images/hub-icon.svg" alt="" width={36} height={36} className="h-9 w-9 object-cover" />
         </span>
         <span className={compact ? "hidden" : "block min-w-0"}>
-          <span className="block truncate text-[15px] font-bold leading-tight tracking-tight text-white sm:text-base">
+          <span className="block truncate text-[15px] font-extrabold leading-tight tracking-tight text-[#12351f] sm:text-base">
             mathclass.uk
           </span>
-          <span className="hidden truncate text-[11px] leading-snug text-zinc-400 sm:block">
-            Free unblocked games for the school break
+          <span className="hidden truncate text-[10.5px] font-bold leading-snug text-[#4a7357] sm:block">
+            Free unblocked games
           </span>
         </span>
       </a>
@@ -174,9 +173,7 @@ export function HubHeader({
       {/* Search box */}
       <div
         className={`relative min-w-0 ${
-          compact
-            ? "order-3 w-full sm:order-2 sm:w-auto sm:flex-1"
-            : "order-2 col-span-2 row-start-2 w-full"
+          compact ? "order-3 w-full sm:order-2 sm:w-auto sm:flex-1" : "order-2 mx-2.5"
         }`}
       >
         <label htmlFor="game-search" className="sr-only">
@@ -184,7 +181,7 @@ export function HubHeader({
         </label>
         <Search
           aria-hidden="true"
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3f7650]"
         />
         <input
           id="game-search"
@@ -206,9 +203,7 @@ export function HubHeader({
           placeholder="Search games"
           autoComplete="off"
           spellCheck={false}
-          className={`w-full appearance-none rounded-xl border border-white/[0.07] bg-black/25 pl-9 pr-9 text-sm text-zinc-100 placeholder:text-zinc-500 transition-colors hover:border-white/[0.14] focus:border-[#ffd43b]/60 focus:outline-none [&::-webkit-search-cancel-button]:appearance-none ${
-            compact ? "h-10" : "h-11"
-          }`}
+          className="h-10 w-full appearance-none rounded-xl border-2 border-[#2f6b3c]/20 bg-[#eef8ee] pl-9 pr-9 text-sm font-semibold text-[#12351f] placeholder:font-medium placeholder:text-[#6c8f78] transition-colors hover:border-[#2f6b3c]/35 focus:border-[#2f8b53] focus:bg-white focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
         />
         {searchQuery ? (
           <button
@@ -218,229 +213,241 @@ export function HubHeader({
               document.getElementById("game-search")?.focus();
             }}
             aria-label="Clear search"
-            className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white"
+            className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-[#4f735a] transition-colors hover:bg-[#dff2e1] hover:text-[#12351f]"
           >
             <X aria-hidden="true" className="h-3.5 w-3.5" />
           </button>
         ) : !compact ? (
           <kbd
             aria-hidden="true"
-            className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded-md border border-white/[0.1] bg-white/[0.04] px-1.5 py-0.5 font-sans text-[10px] font-semibold text-zinc-500 sm:block"
+            className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded-md border border-[#2f6b3c]/25 bg-white px-1.5 py-0.5 font-sans text-[10px] font-bold text-[#5a7d66] sm:block"
           >
             /
           </kbd>
         ) : null}
       </div>
 
-      {/* Sites button and account box */}
+      {/* Quick links, only on the big home box. They wrap into two tidy rows
+          so every chip stays fully inside the box at every width. */}
+      {!compact && (
+        <div className="order-3 mx-2.5 flex flex-wrap items-center gap-[3px] pb-1.5 pt-1">
+          {QUICK_FILTERS.map((filter) => (
+            <button
+              key={filter.id}
+              type="button"
+              onClick={() => onQuickFilter?.(filter.id)}
+              className="inline-flex h-7 shrink-0 cursor-pointer items-center rounded-lg border border-[#2f6b3c]/20 bg-[#f2faf2] px-1 text-[10px] font-bold text-[#1c4a2c] transition-colors hover:border-[#2f6b3c]/45 hover:bg-[#e2f4e4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6b3a]"
+            >
+              {filter.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={onRandom}
+            className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-[#ffd43b] px-1 text-[10px] font-bold text-[#1a1404] transition-colors hover:bg-[#ffe066] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6b3a]"
+          >
+            <Shuffle aria-hidden="true" className="h-3 w-3" />
+            Surprise me
+          </button>
+        </div>
+      )}
+
+      {/* Sites, Settings and account. On the big box these are the green
+          footer row; above results they are small pills beside the search. */}
       <div
-        className={`relative flex shrink-0 items-center gap-1.5 ${
-          compact ? "order-2 ml-auto sm:order-3 sm:ml-0" : "order-3 col-start-2 row-start-1 self-start"
-        }`}
+        className={
+          compact
+            ? "relative order-2 ml-auto flex shrink-0 items-center gap-1.5 sm:order-3 sm:ml-0"
+            : "relative order-4 grid w-full shrink-0 grid-cols-3 overflow-hidden rounded-b-[20px] border-t-2 border-[#2f6b3c]"
+        }
       >
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => toggleMenu("sites")}
-            aria-haspopup="menu"
-            aria-expanded={openMenu === "sites"}
-            aria-label="Other sites"
-            title="Other sites"
-            className={`${ICON_BUTTON} ${openMenu === "sites" ? BUTTON_ON : BUTTON_OFF}`}
-          >
-            <Globe2 aria-hidden="true" className="h-4 w-4 shrink-0 text-sky-300" />
-            <span className="hidden text-xs font-semibold text-zinc-100 sm:inline">Sites</span>
-          </button>
-          {openMenu === "sites" && (
-            <div
-              role="menu"
-              aria-label="Other sites"
-              className={`${PANEL} w-[19rem] max-w-[calc(100vw-1.5rem)] p-1.5`}
-            >
-              <p className="m-0 px-2.5 pb-0.5 pt-1 text-xs font-semibold text-white">Other sites</p>
-              <p className="m-0 px-2.5 pb-1.5 text-[11px] leading-snug text-zinc-400">
-                Same games, other addresses. Pick one that is not blocked.
-              </p>
-              <div className="max-h-72 overflow-y-auto">
-                {OTHER_SITE_LINKS.map((link) => {
-                  const here = isCurrentSite(link.url, hostname);
-                  return (
-                    <a
-                      key={link.url}
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      role="menuitem"
-                      onClick={() => setOpenMenu(null)}
-                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-white/[0.07] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffd43b]"
-                    >
-                      <Globe2 aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-semibold text-zinc-100">
-                          {link.name}
-                        </span>
-                        <span className="block truncate text-[11px] text-zinc-500">
-                          {here ? "You are on this site" : link.note}
-                        </span>
-                      </span>
-                      {here ? (
-                        <span className="shrink-0 rounded-full bg-[#ffd43b]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#ffd43b]">
-                          Here
-                        </span>
-                      ) : (
-                        <ExternalLink
-                          aria-hidden="true"
-                          className="h-3.5 w-3.5 shrink-0 text-zinc-500"
-                        />
-                      )}
-                    </a>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={() => toggleMenu("sites")}
+          aria-haspopup="menu"
+          aria-expanded={openMenu === "sites"}
+          aria-label="Other sites"
+          title="Other sites"
+          className={
+            compact
+              ? `${PILL_BUTTON} w-10 px-0 sm:w-auto sm:px-2.5 ${
+                  openMenu === "sites" ? "bg-[#37a676]" : "bg-[#3fb683] hover:bg-[#37a676]"
+                } text-white`
+              : `${BAR_BUTTON} ${BAR_SITES}`
+          }
+        >
+          <Globe2 aria-hidden="true" className="h-4 w-4 shrink-0" />
+          <span className={compact ? "hidden sm:inline" : ""}>Sites</span>
+        </button>
 
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => toggleMenu("account")}
-            aria-haspopup="menu"
-            aria-expanded={openMenu === "account"}
-            aria-label="Account menu"
-            title="Account"
-            className={`${ICON_BUTTON} pr-2 ${openMenu === "account" ? BUTTON_ON : BUTTON_OFF}`}
-          >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#ffd43b] text-[#1a1404]">
-              <UserRound aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />
-            </span>
-            <span className={`text-left leading-tight ${compact ? "hidden" : "hidden sm:block"}`}>
-              <span className="block text-[9px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
-                Account
-              </span>
-              <span className="block text-xs font-semibold text-zinc-100">Guest</span>
-            </span>
-            <ChevronDown
-              aria-hidden="true"
-              className={`h-3.5 w-3.5 text-zinc-400 transition-transform duration-150 ${
-                openMenu === "account" ? "rotate-180" : ""
-              }`}
-            />
-          </button>
+        <button
+          type="button"
+          onClick={() => runMenuAction(onOpenSettings)}
+          aria-label="Settings"
+          title="Settings"
+          className={
+            compact
+              ? `${PILL_BUTTON} w-10 px-0 ${BAR_SETTINGS}`
+              : `${BAR_BUTTON} ${BAR_SETTINGS}`
+          }
+        >
+          <Settings aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.4} />
+          {!compact && <span>Settings</span>}
+        </button>
 
-          {openMenu === "account" && (
-            <div
-              role="menu"
-              aria-label="Account"
-              className={`${PANEL} w-64 max-w-[calc(100vw-1.5rem)] p-1.5`}
-            >
-              <div className="mb-1 flex items-center gap-2.5 rounded-xl bg-white/[0.035] px-2.5 py-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#ffd43b] text-[#1a1404]">
-                  <UserRound aria-hidden="true" className="h-4.5 w-4.5" strokeWidth={2.4} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-white">Guest player</span>
-                  <span className="block text-[11px] leading-snug text-zinc-400">
-                    No sign-in needed. Favorites stay in this browser.
-                  </span>
-                </span>
-              </div>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => runMenuAction(() => onSelectCategory("favorites"))}
-                className={MENU_ROW}
-              >
-                <Heart aria-hidden="true" className="h-4 w-4 shrink-0 text-rose-300" />
-                <span>Favorites</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => runMenuAction(() => onSelectCategory("recent"))}
-                className={MENU_ROW}
-              >
-                <History aria-hidden="true" className="h-4 w-4 shrink-0 text-sky-300" />
-                <span>Recently played</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => runMenuAction(onRandom)}
-                className={MENU_ROW}
-              >
-                <Shuffle aria-hidden="true" className="h-4 w-4 shrink-0 text-[#ffd43b]" />
-                <span>Surprise me</span>
-              </button>
-              <div aria-hidden="true" className="my-1.5 h-px bg-white/[0.07]" />
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => runMenuAction(onOpenSettings)}
-                className={MENU_ROW}
-              >
-                <Settings aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
-                <span>Settings</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => runMenuAction(onOpenChangelog)}
-                className={MENU_ROW}
-              >
-                <Sparkles aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
-                <span>What&apos;s new</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => runMenuAction(onShare)}
-                className={MENU_ROW}
-              >
-                <Share2 aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
-                <span>Share this page</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => runMenuAction(onReportBug)}
-                className={MENU_ROW}
-              >
-                <Bug aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-300" />
-                <span>Report a bug</span>
-              </button>
-            </div>
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={() => toggleMenu("account")}
+          aria-haspopup="menu"
+          aria-expanded={openMenu === "account"}
+          aria-label="Account menu"
+          title="Account"
+          className={
+            compact
+              ? `${PILL_BUTTON} px-2 ${BAR_ACCOUNT}`
+              : `${BAR_BUTTON} ${BAR_ACCOUNT}`
+          }
+        >
+          <UserRound aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.4} />
+          <span className={compact ? "hidden sm:inline" : ""}>Guest</span>
+          <ChevronDown
+            aria-hidden="true"
+            className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 ${
+              openMenu === "account" ? "rotate-180" : ""
+            }`}
+          />
+        </button>
       </div>
 
-      {/* Quick links and a short note, only on the big home tile */}
-      {!compact && (
-        <>
-          <div className="order-4 col-span-2 row-start-3 flex flex-wrap items-center gap-1.5 self-start">
-            {QUICK_FILTERS.map((filter) => (
-              <button
-                key={filter.id}
-                type="button"
-                onClick={() => onQuickFilter?.(filter.id)}
-                className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 text-[11px] font-semibold text-zinc-300 transition-colors hover:border-[#ffd43b]/40 hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd43b]"
-              >
-                {filter.label}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={onRandom}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[#ffd43b] px-2.5 text-[11px] font-semibold text-[#1a1404] transition-colors hover:bg-[#ffe066] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd43b]"
-            >
-              <Shuffle aria-hidden="true" className="h-3 w-3" />
-              Surprise me
-            </button>
-          </div>
-          <p className="order-5 col-span-2 row-start-4 m-0 self-end text-[11px] leading-snug text-zinc-500">
-            700+ free browser games · No sign-in · Favorites stay on this device
+      {/* Menus hang from the box itself so they never leave the screen. */}
+      {openMenu === "sites" && (
+        <div
+          role="menu"
+          aria-label="Other sites"
+          className={`${PANEL} left-0 top-[calc(100%+0.5rem)] w-[19rem] max-w-[calc(100vw-2rem)] p-1.5`}
+        >
+          <p className="m-0 px-2.5 pb-0.5 pt-1 text-xs font-extrabold text-[#12351f]">Other sites</p>
+          <p className="m-0 px-2.5 pb-1.5 text-[11px] font-medium leading-snug text-[#4a7357]">
+            Same games, other addresses. Pick one that is not blocked.
           </p>
-        </>
+          <div className="max-h-72 overflow-y-auto">
+            {OTHER_SITE_LINKS.map((link) => {
+              const here = isCurrentSite(link.url, hostname);
+              return (
+                <a
+                  key={link.url}
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  role="menuitem"
+                  onClick={() => setOpenMenu(null)}
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-[#e8f6e9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1f6b3a]"
+                >
+                  <Globe2 aria-hidden="true" className="h-4 w-4 shrink-0 text-[#2f8b53]" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-xs font-bold text-[#12351f]">
+                      {link.name}
+                    </span>
+                    <span className="block truncate text-[11px] text-[#5a7d66]">
+                      {here ? "You are on this site" : link.note}
+                    </span>
+                  </span>
+                  {here ? (
+                    <span className="shrink-0 rounded-full bg-[#1f6b3a]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#1f6b3a]">
+                      Here
+                    </span>
+                  ) : (
+                    <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#7a9b86]" />
+                  )}
+                </a>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {openMenu === "account" && (
+        <div
+          role="menu"
+          aria-label="Account"
+          className={`${PANEL} right-0 top-[calc(100%+0.5rem)] w-64 max-w-[calc(100vw-2rem)] p-1.5`}
+        >
+          <div className="mb-1 flex items-center gap-2.5 rounded-xl bg-[#eef8ee] px-2.5 py-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#ffd43b] text-[#1a1404]">
+              <UserRound aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-extrabold text-[#12351f]">Guest player</span>
+              <span className="block text-[11px] font-medium leading-snug text-[#4a7357]">
+                No sign-in needed. Favorites stay in this browser.
+              </span>
+            </span>
+          </div>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => runMenuAction(() => onSelectCategory("favorites"))}
+            className={MENU_ROW}
+          >
+            <Heart aria-hidden="true" className="h-4 w-4 shrink-0 text-rose-500" />
+            <span>Favorites</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => runMenuAction(() => onSelectCategory("recent"))}
+            className={MENU_ROW}
+          >
+            <History aria-hidden="true" className="h-4 w-4 shrink-0 text-sky-600" />
+            <span>Recently played</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => runMenuAction(onRandom)}
+            className={MENU_ROW}
+          >
+            <Shuffle aria-hidden="true" className="h-4 w-4 shrink-0 text-[#b8860b]" />
+            <span>Surprise me</span>
+          </button>
+          <div aria-hidden="true" className="my-1.5 h-px bg-[#12351f]/10" />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => runMenuAction(onOpenSettings)}
+            className={MENU_ROW}
+          >
+            <Settings aria-hidden="true" className="h-4 w-4 shrink-0 text-[#3f6b4d]" />
+            <span>Settings</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => runMenuAction(onOpenChangelog)}
+            className={MENU_ROW}
+          >
+            <Sparkles aria-hidden="true" className="h-4 w-4 shrink-0 text-[#3f6b4d]" />
+            <span>What&apos;s new</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => runMenuAction(onShare)}
+            className={MENU_ROW}
+          >
+            <Share2 aria-hidden="true" className="h-4 w-4 shrink-0 text-[#3f6b4d]" />
+            <span>Share this page</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => runMenuAction(onReportBug)}
+            className={MENU_ROW}
+          >
+            <Bug aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-600" />
+            <span>Report a bug</span>
+          </button>
+        </div>
       )}
     </header>
   );

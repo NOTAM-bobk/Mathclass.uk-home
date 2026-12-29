@@ -410,8 +410,8 @@ export function App() {
     document.getElementById("game-catalog-scroll")?.scrollTo({ top: 0, behavior: "auto" });
   }, []);
 
-  // Quick genre buttons in the corner box switch to that category and start at
-  // the top. While results are shown the box folds into a compact bar.
+  // Quick genre buttons in the top-left box switch to that category and start
+  // at the top. While results are shown the box folds into a compact bar.
   const headerCompact = searchQuery.trim().length > 0 || selectedCategory !== "all";
   const openHeaderCategory = React.useCallback((category: QuickFilter) => {
     setSearchQuery("");
@@ -523,13 +523,7 @@ export function App() {
   }, [selectCategory, installAvailable, handleInstallApp, focusSearch, openBugReport, openSettings]);
 
   return (
-    <div
-      className="relative h-[100dvh] w-full overflow-hidden font-sans text-zinc-100"
-      style={{
-        background:
-          "radial-gradient(1100px 520px at 10% -12%, rgba(255, 212, 59, 0.09), transparent 62%), radial-gradient(900px 480px at 100% 0%, rgba(96, 165, 250, 0.07), transparent 60%), #090c12",
-      }}
-    >
+    <div className="duck-bg relative h-[100dvh] w-full overflow-hidden font-sans text-[#12351f]">
       {isLocked && <SiteLock onUnlock={() => setIsUnlocked(true)} />}
 
       <div className="flex h-full min-h-0 w-full flex-col overflow-hidden">

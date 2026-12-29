@@ -167,40 +167,52 @@ html.game-running #root {
   content-visibility: hidden;
 }
 
-/* The popular mosaic on the home page: a dense grid of mixed-size game tiles
-   with the corner box in the top-right cell (see GameCatalog and HubHeader).
-   Rows are 8px so the spans below give 184px small tiles and 392px large ones,
-   and the corner box covers the last two columns of the first two tile rows. */
-.hub-mosaic {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 8px;
-  gap: 8px;
-  grid-auto-flow: dense;
+/* The home board wears Duck Math's bright green look: a soft emerald-style
+   pattern under a light cyan wash at the top left and a pink wash at the
+   bottom right. Drawn in CSS so the page needs no image request or CDN. */
+.duck-bg {
+  background-color: #86da83;
+  background-image:
+    radial-gradient(1100px 620px at 0% -8%, rgba(103, 232, 249, 0.5), transparent 62%),
+    radial-gradient(1000px 620px at 100% 108%, rgba(249, 168, 212, 0.42), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%232f7d3b' stroke-opacity='.2' stroke-width='12' stroke-linecap='round'%3E%3Cpath d='M0 62c42 0 64-22 64-62M176 240c0-42 22-64 64-64'/%3E%3Cpath d='M122 0c0 42 22 64 64 64M0 178c42 0 64 22 64 62'/%3E%3C/g%3E%3Cg fill='%232f7d3b' fill-opacity='.13'%3E%3Cpath d='M120 100l16 20-16 20-16-20z'/%3E%3Cpath d='M214 22l12 16-12 16-12-16z'/%3E%3C/g%3E%3C/svg%3E");
+  background-attachment: fixed;
+  background-size: auto, auto, 240px 240px;
 }
-@media (min-width: 640px) {
-  .hub-mosaic {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+
+/* The popular mosaic on the home page: a Duck Math grid of square tiles with
+   the box in the top-left 2x2 cell. Every cell is one square (--tile) and the
+   grid picks as many columns as fit, so tiles stay square at every width.
+   Big tiles and the box take two columns and two rows (see GameCatalog and
+   HubHeader); small tiles take one. */
+.hub-mosaic {
+  --tile: 104px;
+  --tile-gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, var(--tile));
+  grid-auto-rows: var(--tile);
+  gap: var(--tile-gap);
+  justify-content: center;
+  grid-auto-flow: dense;
 }
 @media (min-width: 768px) {
   .hub-mosaic {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    --tile: 112px;
   }
 }
-@media (min-width: 1280px) {
+@media (min-width: 1024px) {
   .hub-mosaic {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    --tile: 120px;
   }
 }
 @media (min-width: 1536px) {
   .hub-mosaic {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    --tile: 128px;
   }
 }
 .hub-mosaic > .hub-corner-box {
-  grid-column: -3 / -1;
-  grid-row: 1 / span 25;
+  grid-column: 1 / span 2;
+  grid-row: 1 / span 2;
   min-width: 0;
   z-index: 20;
 }
@@ -209,19 +221,11 @@ html.game-running #root {
 }
 .hub-tile-s {
   grid-column: span 1;
-  grid-row: span 12;
-}
-.hub-tile-w {
-  grid-column: span 2;
-  grid-row: span 12;
-}
-.hub-tile-t {
-  grid-column: span 1;
-  grid-row: span 25;
+  grid-row: span 1;
 }
 .hub-tile-b {
   grid-column: span 2;
-  grid-row: span 25;
+  grid-row: span 2;
 }
 .hub-mosaic .group img {
   transition:
@@ -230,37 +234,79 @@ html.game-running #root {
 }
 .hub-mosaic .group:hover img,
 .hub-mosaic .group:focus-visible img {
-  transform: scale(1.04);
+  transform: scale(1.06);
 }
+
+/* Game blocks: a chunky rounded card with a thick ring in the game's genre
+   accent, a short drop shadow and the name always along the bottom. */
+.game-tile {
+  border: 3px solid var(--tile-accent, #ffd43b);
+  box-shadow:
+    0 5px 0 0 rgba(20, 74, 38, 0.32),
+    0 12px 20px -12px rgba(8, 44, 22, 0.6);
+  transition:
+    transform 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  .game-tile:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      0 8px 0 0 rgba(20, 74, 38, 0.26),
+      0 20px 28px -14px rgba(8, 44, 22, 0.62);
+  }
+}
+.game-tile:active {
+  transform: translateY(0);
+}
+.tile-caption-title {
+  font-size: 11.5px;
+}
+.hub-tile-b .tile-caption-title {
+  font-size: 15px;
+}
+@media (min-width: 1024px) {
+  .tile-caption-title {
+    font-size: 12px;
+  }
+  .hub-tile-b .tile-caption-title {
+    font-size: 17px;
+  }
+}
+
+/* The top-left box: logo, search, quick links, Sites, Settings and account in
+   one white card with a green button row, like Duck Math's pill box. */
+.hub-panel {
+  background: #ffffff;
+  border: 2px solid #2f6b3c;
+  color: #14361f;
+  box-shadow:
+    0 6px 0 0 rgba(20, 74, 38, 0.28),
+    0 18px 30px -18px rgba(8, 44, 22, 0.55);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hub-mosaic .group img,
   .hub-mosaic .group:hover img,
-  .hub-mosaic .group:focus-visible img {
+  .hub-mosaic .group:focus-visible img,
+  .game-tile,
+  .game-tile:hover {
     transition: none;
     transform: none;
   }
 }
 
-/* The top-right corner box: logo, search box, Sites button and account box in
-   one frame. */
-.hub-topbox {
-  background: linear-gradient(180deg, rgba(23, 29, 40, 0.97), rgba(13, 17, 24, 0.97));
-  box-shadow:
-    0 18px 40px -26px rgba(0, 0, 0, 0.95),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(14px);
+/* Slim scrollbars: dark green on the home board, light on the dark game page. */
+#game-catalog-scroll {
+  scrollbar-color: rgba(18, 53, 31, 0.35) transparent;
+  scrollbar-width: thin;
 }
-
-/* A game tile shows the game name on hover and on keyboard focus. Touch
-   screens have no hover, so the name stays visible there. */
-@media (hover: none) {
-  .tile-caption {
-    opacity: 1 !important;
-  }
+#game-catalog-scroll::-webkit-scrollbar-thumb {
+  background: rgba(18, 53, 31, 0.3);
 }
-
-/* Slim dark scrollbars for the home grid and the game page. */
-#game-catalog-scroll,
+#game-catalog-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(18, 53, 31, 0.45);
+}
 [aria-label$="game page"] {
   scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
   scrollbar-width: thin;

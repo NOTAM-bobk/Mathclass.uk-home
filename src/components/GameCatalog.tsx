@@ -93,8 +93,9 @@ export const CATEGORY_FILTERS = [
 const ALL_GAMES_PAGE_SIZE = 60;
 
 // The hand-picked top list, best first. The home mosaic reads this order:
-// the strongest games sit highest and get the biggest tiles. The box in the
-// top-right corner holds the logo, search, Sites button and account menu.
+// the strongest games sit highest and get the biggest square tiles. The box in
+// the top-left corner holds the logo, search, Sites button, Settings gear and
+// account menu.
 const QUALITY_GAME_IDS = [
   "game-minecraft-1-8-wasm",
   "game-minecraft-1-12-2",
@@ -149,16 +150,23 @@ const QUALITY_GAME_IDS = [
 ] as const;
 const QUALITY_GAME_ID_SET: ReadonlySet<string> = new Set(QUALITY_GAME_IDS);
 
-// Tile shapes in the popular mosaic, by rank: "b" big, "t" tall, "w" wide,
-// "s" small. The pattern packs tightly in every column count and gives the
-// top games the large tiles.
-const MOSAIC_SHAPES = "b t s s w w s t w s b s t s w s s b s w t s s w b s t w s s b w s t s w s b s w t s s w b s t w s s".split(
-  " "
-) as Array<"s" | "w" | "t" | "b">;
+// Tile shapes in the popular mosaic, by rank: "b" big (2x2) or "s" small
+// (1x1), square cells like Duck Math. The pattern packs tightly at every
+// column count and gives the top games the large tiles.
+const MOSAIC_SHAPES = "bsssbsssssbbssssbbssbssssbssbsbsssssbsssbsssssssss".split("") as Array<
+  "s" | "b"
+>;
 
-function mosaicShape(index: number): "s" | "w" | "t" | "b" {
+function mosaicShape(index: number): "s" | "b" {
   return MOSAIC_SHAPES[index % MOSAIC_SHAPES.length];
 }
+
+// Cover sizes for the two square tile sizes of the mosaic (see --tile in
+// tailwind.css), so a small tile does not download a big cover.
+const MOSAIC_BIG_SIZES =
+  "(min-width: 1536px) 264px, (min-width: 1024px) 246px, (min-width: 768px) 230px, 46vw";
+const MOSAIC_SMALL_SIZES =
+  "(min-width: 1536px) 132px, (min-width: 1024px) 124px, (min-width: 768px) 116px, 32vw";
 // The native sponsor card sits after this many cards of the All games grid, so
 // it shows among the games instead of leading the grid.
 const NATIVE_AD_AFTER_CARD = 6;
@@ -632,8 +640,8 @@ export function GameCatalog({
   onSearchQueryChange: (value: string) => void;
   selectedCategory: CategoryId;
   onSelectCategory: (category: CategoryId) => void;
-  // The corner box (logo, search, Sites and account): a tile in the home
-  // mosaic and a compact bar above filtered results.
+  // The top-left box (logo, search, Sites, Settings gear and account): a 2x2
+  // tile in the home mosaic and a compact bar above filtered results.
   header?: React.ReactNode;
 }) {
   const [games, setGames] = React.useState<GameItem[]>([]);
@@ -1372,8 +1380,8 @@ export function GameCatalog({
   }, [launcherGame, catalogLoading]);
 
   // ---------------------------------------------------------------------------
-  // Duck Math style home: a mixed-size mosaic of the top games around the
-  // corner box, then Jump back in, a filter row and the full grid. Every game
+  // Duck Math style home: a square mosaic of the top games around the
+  // top-left box, then Jump back in, a filter row and the full grid. Every game
   // opens its own page (/game/<id>) with similar games beside it.
   // ---------------------------------------------------------------------------
 
@@ -1410,7 +1418,7 @@ export function GameCatalog({
     (cat) => !["hidden", "trending", "fresh", "quality", "offline", "editors", "buggy", "blocked"].includes(cat.id)
   );
 
-  const GRID_CLASS = "grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6";
+  const GRID_CLASS = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6";
 
   const selectFilter = (id: CategoryId) => {
     onSelectCategory(id);
@@ -1436,7 +1444,11 @@ export function GameCatalog({
   const visibleGridGames = gridGames.slice(0, allGamesLimit);
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.06] bg-[#0d1118]">
+    <div
+      className={`relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl ${
+        launcherGame ? "border border-white/[0.06] bg-[#0d1118]" : ""
+      }`}
+    >
       {launcherGame ? (
         (() => {
           // The same genre answer the served page and its BreadcrumbList use.
@@ -1496,28 +1508,32 @@ export function GameCatalog({
             onKeyDown={markCatalogScrollTouched}
             className="min-h-0 flex-1 overflow-y-auto"
           >
-            <div className="mx-auto flex w-full max-w-[110rem] flex-col gap-8 px-3 py-4 sm:px-5 sm:py-5">
+            <div className="mx-auto flex w-full max-w-[110rem] flex-col gap-7 px-1.5 py-2 sm:gap-8 sm:px-3 sm:py-3">
               {catalogError && (
-                <p role="alert" className="rounded-xl border border-red-500/25 bg-red-500/10 px-3.5 py-3 text-xs text-red-300">
+                <p role="alert" className="rounded-2xl border-2 border-red-700/30 bg-white/95 px-3.5 py-3 text-xs font-semibold text-red-700">
                   {catalogError}
                 </p>
               )}
 
-              {/* The top games fill the mosaic around the corner box. */}
-              <div className={showingHome ? "hub-mosaic" : "flex justify-end"}>
+              {/* The top games fill the mosaic around the top-left box. */}
+              <div className={showingHome ? "hub-mosaic" : "flex justify-start"}>
                 <div className={showingHome ? "hub-corner-box" : "w-full sm:w-[36rem]"}>{header}</div>
                 {showingHome &&
-                  popularGames.map((game, index) => (
-                    <GameTile
-                      key={game.id}
-                      game={game}
-                      plays={fakePlays(game.id)}
-                      eager={index < 4}
-                      fill
-                      className={`hub-tile hub-tile-${mosaicShape(index)}`}
-                      onPlay={playGame}
-                    />
-                  ))}
+                  popularGames.map((game, index) => {
+                    const shape = mosaicShape(index);
+                    return (
+                      <GameTile
+                        key={game.id}
+                        game={game}
+                        plays={fakePlays(game.id)}
+                        eager={index < 4}
+                        fill
+                        sizes={shape === "b" ? MOSAIC_BIG_SIZES : MOSAIC_SMALL_SIZES}
+                        className={`hub-tile hub-tile-${shape}`}
+                        onPlay={playGame}
+                      />
+                    );
+                  })}
               </div>
 
               {catalogLoading && games.length === 0 && (
@@ -1527,7 +1543,7 @@ export function GameCatalog({
                     {Array.from({ length: 12 }).map((_, index) => (
                       <div
                         key={index}
-                        className="aspect-[4/3] animate-pulse rounded-2xl border border-white/[0.05] bg-white/[0.04]"
+                        className="aspect-[4/3] animate-pulse rounded-[18px] border-[3px] border-white/70 bg-white/35"
                       />
                     ))}
                   </div>
@@ -1569,10 +1585,10 @@ export function GameCatalog({
                         type="button"
                         onClick={() => selectFilter(cat.id as CategoryId)}
                         aria-pressed={active}
-                        className={`inline-flex h-9 shrink-0 cursor-pointer items-center rounded-xl border px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd43b] ${
+                        className={`inline-flex h-9 shrink-0 cursor-pointer items-center rounded-xl border-2 px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12351f] ${
                           active
-                            ? "border-[#ffd43b] bg-[#ffd43b] text-[#1a1404]"
-                            : "border-white/[0.08] bg-white/[0.03] text-zinc-300 hover:border-white/[0.16] hover:bg-white/[0.07] hover:text-white"
+                            ? "border-[#1f5a33] bg-[#ffd43b] text-[#1a1404] shadow-[0_3px_0_0_rgba(20,74,38,0.35)]"
+                            : "border-white/80 bg-white/90 text-[#1c4a2c] shadow-[0_2px_0_0_rgba(20,74,38,0.2)] hover:border-white hover:bg-white"
                         }`}
                       >
                         {cat.label}
@@ -1602,9 +1618,9 @@ export function GameCatalog({
                 )}
 
                 {!catalogLoading && filteredGames.length === 0 && (
-                  <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-white/[0.08] px-4 py-12 text-center">
-                    <Gamepad2 aria-hidden="true" className="h-8 w-8 text-zinc-600" />
-                    <p className="m-0 text-sm font-medium text-zinc-200">
+                  <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-white/70 bg-white/35 px-4 py-12 text-center">
+                    <Gamepad2 aria-hidden="true" className="h-8 w-8 text-[#2f6b3c]/60" />
+                    <p className="m-0 text-sm font-bold text-[#12351f]">
                       {searching
                         ? `No games found for “${searchQuery.trim()}”`
                         : selectedCategory === "favorites"
@@ -1613,7 +1629,7 @@ export function GameCatalog({
                             ? "No recently played games yet"
                             : "No games match this filter"}
                     </p>
-                    <p className="m-0 max-w-[22rem] text-xs leading-relaxed text-zinc-500">
+                    <p className="m-0 max-w-[22rem] text-xs font-medium leading-relaxed text-[#3f6b4d]">
                       {searching
                         ? "Try a shorter word or a different game name."
                         : selectedCategory === "favorites"
@@ -1623,7 +1639,7 @@ export function GameCatalog({
                     <button
                       type="button"
                       onClick={resetAllFilters}
-                      className="mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#ffd43b] px-3.5 py-2 text-xs font-semibold text-[#1a1404] transition-colors hover:bg-[#ffe066] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd43b]"
+                      className="mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border-2 border-[#1f5a33] bg-[#ffd43b] px-3.5 py-2 text-xs font-bold text-[#1a1404] shadow-[0_3px_0_0_rgba(20,74,38,0.35)] transition-colors hover:bg-[#ffe066] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12351f]"
                     >
                       <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
                       Show all games
@@ -1633,7 +1649,10 @@ export function GameCatalog({
               </section>
 
               {showingHome && (
-                <SponsoredLink className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3" />
+                <SponsoredLink
+                  tone="light"
+                  className="rounded-2xl border-2 border-white/50 bg-white/55 px-3 py-2"
+                />
               )}
             </div>
           </div>

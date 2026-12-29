@@ -7,10 +7,11 @@ import { gamePath } from "@/lib/seo";
 import { tileAccent } from "@/lib/gameVisuals";
 import { GameCoverArt } from "../GameCoverArt";
 
-// One game block on the home page and in the game page sidebar. The block is
-// only the art and a small plays pill; the game name fades in when the pointer
-// is over it (and on keyboard focus). Touch screens have no hover, so the name
-// stays visible there (see .tile-caption in tailwind.css).
+// One game block on the home page, in the All games grid and in the game page
+// sidebar. Every block is a chunky rounded card with a thick ring in the
+// game's genre colour, a short drop shadow, a small plays pill at the top left
+// and the game name along the bottom. The ring and the fixed shadow are in
+// tailwind.css under .game-tile.
 
 export function GameTile({
   game,
@@ -28,7 +29,7 @@ export function GameTile({
   eager?: boolean;
   compact?: boolean;
   sizes?: string;
-  /** Fill the parent box (used by the mixed-size popular mosaic). */
+  /** Fill the parent box (used by the square popular mosaic tiles). */
   fill?: boolean;
   className?: string;
 }) {
@@ -36,7 +37,7 @@ export function GameTile({
   const coverSizes = sizes ?? (compact
     ? "(min-width: 1024px) 11rem, 30vw"
     : fill
-      ? "(min-width: 1536px) 34vw, (min-width: 1280px) 40vw, (min-width: 768px) 50vw, (min-width: 640px) 66vw, 100vw"
+      ? "(min-width: 1536px) 264px, (min-width: 1024px) 246px, (min-width: 768px) 230px, 46vw"
       : "(min-width: 1536px) 16rem, (min-width: 1280px) 20vw, (min-width: 768px) 25vw, 50vw");
 
   const inner = (
@@ -52,27 +53,24 @@ export function GameTile({
         {/* Soft top shade keeps the plays pill readable on bright covers. */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-black/45 to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-black/45 to-transparent"
         />
         <span
-          className="pointer-events-none absolute left-2 top-2 z-10 inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/70 px-2 py-[3px] text-[10px] font-semibold leading-none tabular-nums text-white"
+          className="pointer-events-none absolute left-1.5 top-1.5 z-10 inline-flex items-center gap-0.5 rounded-full border border-white/20 bg-black/65 px-1.5 py-[3px] text-[9px] font-bold leading-none tabular-nums text-white sm:gap-1 sm:px-2 sm:text-[10px]"
           title={`${plays.toLocaleString()} plays`}
         >
-          <Play aria-hidden="true" className="h-2.5 w-2.5 fill-[#ffd43b] text-[#ffd43b]" />
+          <Play aria-hidden="true" className="h-2 w-2 fill-[#ffd43b] text-[#ffd43b] sm:h-2.5 sm:w-2.5" />
           {formatPlays(plays)}
           <span className="sr-only"> plays</span>
         </span>
+        {/* The name sits on a dark fade at the bottom of every block. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/90 via-black/45 to-transparent"
+        />
         {!game.disabled && (
-          <span
-            className={`tile-caption pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end bg-gradient-to-t from-black/95 via-black/60 to-transparent px-2.5 pb-2.5 pt-10 transition-opacity duration-150 ease-out group-hover:opacity-100 group-focus-visible:opacity-100 ${
-              compact ? "opacity-100 lg:opacity-0" : "opacity-0"
-            }`}
-          >
-            <span
-              className={`line-clamp-2 font-semibold leading-tight text-white ${
-                compact ? "text-[11px]" : "text-[13px]"
-              }`}
-            >
+          <span className="tile-caption pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end px-2 pb-1.5 pt-6 sm:pb-2">
+            <span className="tile-caption-title line-clamp-2 font-bold leading-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
               {game.name}
             </span>
           </span>
@@ -81,12 +79,15 @@ export function GameTile({
     </>
   );
 
-  const sizeClass = fill ? "h-full w-full" : "";
+  const accentStyle = { "--tile-accent": accent } as React.CSSProperties;
 
   if (game.disabled) {
     return (
       <div
-        className={`relative block overflow-hidden rounded-2xl border border-white/[0.07] bg-[#141821] opacity-60 ${sizeClass} ${className}`}
+        style={accentStyle}
+        className={`game-tile relative block overflow-hidden rounded-[18px] bg-[#141821] opacity-60 ${
+          fill ? "h-full w-full" : ""
+        } ${className}`}
       >
         {inner}
       </div>
@@ -99,7 +100,10 @@ export function GameTile({
       onClick={(event) => onPlay(game, event)}
       title={game.name}
       aria-label={`Play ${game.name}, ${plays.toLocaleString()} plays`}
-      className={`group relative block overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141821] shadow-[0_10px_28px_-18px_rgba(0,0,0,0.9)] transition-[transform,border-color,box-shadow] duration-150 ease-out hover:-translate-y-0.5 hover:border-[#ffd43b]/60 hover:shadow-[0_16px_34px_-16px_rgba(0,0,0,0.95)] focus-visible:border-[#ffd43b]/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd43b] active:translate-y-0 ${sizeClass} ${className}`}
+      style={accentStyle}
+      className={`game-tile group relative block overflow-hidden rounded-[18px] bg-[#141821] ${
+        fill ? "h-full w-full" : ""
+      } ${className}`}
     >
       {inner}
     </a>

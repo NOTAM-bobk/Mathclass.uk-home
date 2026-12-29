@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.50";
+export const SITE_VERSION = "1.9.51";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,19 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.51",
+    date: "December 2026",
+    title: "A Duck Math look with the box on the left, a settings gear and better game blocks",
+    changes: [
+      "Moved the logo, search, Sites and account box to the top left of the game mosaic.",
+      "Restyled the box as a white card with a green Sites, Settings and Guest button row, like Duck Math's pill box.",
+      "Added a small Settings gear button to the box and to the compact bar above search results and categories.",
+      "The site now has Duck Math's bright green board with a soft pattern, and the home mosaic uses square game tiles in two sizes.",
+      "Game blocks look sharper: every card has a thick ring in its genre colour, a short drop shadow and the game name always shown along the bottom.",
+      "Restyled the All games cards, section headings, filter chips, backup banner, empty state and sponsor card to match the bright board.",
+    ],
+  },
   {
     version: "1.9.50",
     date: "December 2026",

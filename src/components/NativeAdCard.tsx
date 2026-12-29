@@ -1,9 +1,9 @@
 import * as React from "react";
 
 // The network's native banner (300x250 or wider), shown as one card inside the
-// game catalog. It is built like a game card: the same rounded frame, the same
-// art area and the same name bar, so it reads as part of the shelf instead of a
-// box glued on top of the games.
+// game catalog. It is built like a game card: the same square rounded frame,
+// the same chunky ring, and a small Sponsored pill in the corner, so it reads
+// as part of the board instead of a box glued on top of the games.
 //
 // The network's code needs a container with a fixed id in its own document. The
 // first card renders that container in the page and loads the script once. A
@@ -17,8 +17,8 @@ const FILL_MARKS = "iframe, img, ins, a, svg, video, canvas";
 
 function nativeDoc(): string {
   return `<!doctype html><html><head><meta charset="utf-8"><base target="_blank">
-<meta name="color-scheme" content="dark"><style>
-html,body{margin:0;padding:0;background:transparent;overflow:hidden;color-scheme:dark}
+<meta name="color-scheme" content="light"><style>
+html,body{margin:0;padding:0;background:transparent;overflow:hidden;color-scheme:light}
 img{max-width:100%;height:auto;display:block}
 </style></head><body>
 <div id="container-${NATIVE_KEY}"></div>
@@ -84,9 +84,9 @@ export function NativeAdCard({
   return (
     <article
       aria-label="Sponsored"
-      className={`game-card native-ad-card group relative flex w-full flex-col overflow-hidden rounded-[12px] border border-white/[0.07] bg-[#1d1d1d] transition-transform duration-150 ease-out ${className}`}
+      className={`native-ad-card group relative aspect-[4/3] w-full overflow-hidden rounded-[18px] border-[3px] border-white/80 bg-white shadow-[0_5px_0_0_rgba(20,74,38,0.3),0_12px_20px_-12px_rgba(8,44,22,0.55)] ${className}`}
     >
-      <div className="native-ad-card__slot relative flex w-full items-center justify-center">
+      <div className="native-ad-card__slot absolute inset-0 flex items-center justify-center overflow-hidden bg-white">
         {framed ? (
           <iframe
             ref={frameRef}
@@ -101,7 +101,7 @@ export function NativeAdCard({
               width: "100%",
               height: "100%",
               background: "transparent",
-              colorScheme: "dark",
+              colorScheme: "light",
             }}
           />
         ) : (
@@ -113,14 +113,9 @@ export function NativeAdCard({
         )}
       </div>
 
-      <div className="flex min-w-0 items-center gap-2 px-3 py-2">
-        <h4 className="min-w-0 flex-1 truncate text-[14px] font-semibold leading-5 text-zinc-100">
-          Sponsored
-        </h4>
-        <span className="shrink-0 rounded-full bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
-          Ad
-        </span>
-      </div>
+      <span className="pointer-events-none absolute right-1.5 top-1.5 z-10 rounded-full border border-white/20 bg-black/65 px-2 py-[3px] text-[9px] font-bold uppercase leading-none tracking-wide text-white">
+        Sponsored
+      </span>
     </article>
   );
 }
