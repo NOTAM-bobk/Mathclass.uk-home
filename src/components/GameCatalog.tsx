@@ -1,6 +1,6 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Play, Gamepad2, RotateCcw, X, Flame, ExternalLink, Boxes } from "lucide-react";
+import { Play, Gamepad2, RotateCcw, X, ExternalLink, Boxes } from "lucide-react";
 import { loadBuggyGameIds, onBuggyGamesChange } from "@/lib/buggyGames";
 import { loadBlockedGameIds, onBlockedGamesChange } from "@/lib/blockedGames";
 import { recordGameClick } from "@/lib/hubApi";
@@ -14,6 +14,7 @@ import {
 import { finalizePlaySession, noteGamePlayed } from "@/lib/playStats";
 import { GameTile } from "./hub/GameTile";
 import { SectionHeading } from "./hub/SectionHeading";
+import { relatedGames } from "@/lib/relatedGames";
 import { fakePlays } from "@/lib/fakePlays";
 import {
   applyGameSeo,
@@ -91,60 +92,73 @@ export const CATEGORY_FILTERS = [
 
 const ALL_GAMES_PAGE_SIZE = 60;
 
-// The hand-picked popular list, shown in this order as the Popular games grid.
+// The hand-picked top list, best first. The home mosaic reads this order:
+// the strongest games sit highest and get the biggest tiles. The box in the
+// top-right corner holds the logo, search, Sites button and account menu.
 const QUALITY_GAME_IDS = [
   "game-minecraft-1-8-wasm",
-  "hf-baldis-basics",
   "game-minecraft-1-12-2",
   "game-minecraft-beta",
+  "game-retro-bowl",
+  "polytrack-050",
+  "game-bitlife",
   "game-openfront",
   "hf-krunker",
-  "game-yohoho",
+  "game-geometry-dash",
+  "cdn-smash-karts",
   "hf-1v1lol",
   "game-paper-io-2",
-  "game-dune-dash",
-  "game-real-pool-3d",
   "game-snow-rider-3d",
-  "game-only-up",
-  "game-gunspin",
-  "game-basketball-legends",
-  "game-baseball-bros",
-  "game-football-bros",
-  "game-retro-bowl",
-  "game-awsome-tanks",
-  "hf-awesometanks2",
   "game-drift-boss",
-  "game-drive-mad",
-  "game-krillion",
-  "hf-idle-breakout",
-  "hf-monkey-mart",
-  "game-five-nights-at-epstein",
-  "game-bob-the-robber",
   "game-moto-x3m",
-  "game-monster-track",
-  "game-duck-life-5",
-  "game-impossible-quiz",
-  "game-impossible-quiz-2",
-  "game-age-of-war",
-  "hf-bloons-tower-defense",
+  "game-cookie-clicker",
+  "game-tiny-fishing",
+  "game-basketball-legends",
+  "game-football-bros",
+  "game-baseball-bros",
+  "game-yohoho",
+  "game-gunspin",
+  "game-real-pool-3d",
+  "game-only-up",
+  "game-dune-dash",
+  "game-drive-mad",
+  "hf-monkey-mart",
+  "hf-idle-breakout",
+  "hf-baldis-basics",
   "game-bloons-td4",
+  "hf-bloons-tower-defense",
+  "game-krillion",
   "game-super-liquid-soccer",
   "og-dublix",
   "game-ovo",
   "game-ovo-2",
   "game-chess",
   "game-run3",
-  "game-bitlife",
-  "game-cookie-clicker",
-  "game-tiny-fishing",
-  "polytrack-050",
   "game-survival-race",
   "game-bottle-flip",
   "hf-moto-x3m-winter",
-  "cdn-smash-karts",
-  "game-geometry-dash",
+  "game-monster-track",
+  "game-duck-life-5",
+  "game-impossible-quiz",
+  "game-impossible-quiz-2",
+  "game-age-of-war",
+  "game-awsome-tanks",
+  "hf-awesometanks2",
+  "game-five-nights-at-epstein",
+  "game-bob-the-robber",
 ] as const;
 const QUALITY_GAME_ID_SET: ReadonlySet<string> = new Set(QUALITY_GAME_IDS);
+
+// Tile shapes in the popular mosaic, by rank: "b" big, "t" tall, "w" wide,
+// "s" small. The pattern packs tightly in every column count and gives the
+// top games the large tiles.
+const MOSAIC_SHAPES = "b t s s w w s t w s b s t s w s s b s w t s s w b s t w s s b w s t s w s b s w t s s w b s t w s s".split(
+  " "
+) as Array<"s" | "w" | "t" | "b">;
+
+function mosaicShape(index: number): "s" | "w" | "t" | "b" {
+  return MOSAIC_SHAPES[index % MOSAIC_SHAPES.length];
+}
 // The native sponsor card sits after this many cards of the All games grid, so
 // it shows among the games instead of leading the grid.
 const NATIVE_AD_AFTER_CARD = 6;
@@ -608,16 +622,19 @@ export function GameCatalog({
   onSearchQueryChange,
   selectedCategory,
   onSelectCategory,
+  header,
 }: {
   onReportBug?: (gameName?: string) => void;
   // While the report form is up it owns focus, not the game launcher.
   bugReportOpen?: boolean;
-  // Search and the active filter live in the top nav and side nav, so they are
-  // owned by the app and passed down.
+  // Search and the active filter live in the app and are passed down.
   searchQuery: string;
   onSearchQueryChange: (value: string) => void;
   selectedCategory: CategoryId;
   onSelectCategory: (category: CategoryId) => void;
+  // The corner box (logo, search, Sites and account): a tile in the home
+  // mosaic and a compact bar above filtered results.
+  header?: React.ReactNode;
 }) {
   const [games, setGames] = React.useState<GameItem[]>([]);
   const [catalogLoading, setCatalogLoading] = React.useState(true);
@@ -1080,10 +1097,13 @@ export function GameCatalog({
       const path = gamePath(launcherGame.id);
       // The list page to return to, with its search and category kept.
       const currentState = window.history.state as { from?: unknown } | null;
-      const from =
+      let from =
         typeof currentState?.from === "string"
           ? currentState.from
           : `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      // A direct /game/<id> load has no list page behind it, so Back returns
+      // to the home list instead of the game address it was opened on.
+      if (gameIdFromPath(from.split(/[?#]/)[0])) from = "/";
       if (window.location.pathname !== path) {
         const state = { game: launcherGame.id, from };
         // Opening from the home page adds a history entry, so Back returns to
@@ -1122,7 +1142,9 @@ export function GameCatalog({
         return;
       }
       const state = window.history.state as { from?: unknown } | null;
-      const back = typeof state?.from === "string" && state.from.startsWith("/") ? state.from : "/";
+      let back = typeof state?.from === "string" && state.from.startsWith("/") ? state.from : "/";
+      // Never land back on a game address while showing the list.
+      if (gameIdFromPath(back.split(/[?#]/)[0])) back = "/";
       window.history.replaceState(null, "", back);
     }
     applyHomeSeo(games);
@@ -1350,8 +1372,9 @@ export function GameCatalog({
   }, [launcherGame, catalogLoading]);
 
   // ---------------------------------------------------------------------------
-  // Duck Math style home: popular games first, then a filter row and the full
-  // grid. Every game opens its own page (/game/<id>) with suggestions beside it.
+  // Duck Math style home: a mixed-size mosaic of the top games around the
+  // corner box, then Jump back in, a filter row and the full grid. Every game
+  // opens its own page (/game/<id>) with similar games beside it.
   // ---------------------------------------------------------------------------
 
   const showingHome = !isFiltered;
@@ -1375,15 +1398,8 @@ export function GameCatalog({
   const detailSuggestions = React.useMemo<DetailGame[]>(() => {
     const current = launcherGame;
     if (!current) return [];
-    const category = gameCategory(current);
-    const pool = games.filter(
-      (game) => !game.disabled && !hiddenGames[game.id] && game.id !== current.id
-    );
-    const byScore = (a: GameItem, b: GameItem) => fakePlays(b.id) - fakePlays(a.id);
-    const same = pool.filter((game) => matchesCategory(game, category)).sort(byScore);
-    const sameIds = new Set(same.map((game) => game.id));
-    const rest = pool.filter((game) => !sameIds.has(game.id)).sort(byScore);
-    return [...same, ...rest].slice(0, 12).map((game) => ({
+    const pool = games.filter((game) => !game.disabled && !hiddenGames[game.id]);
+    return relatedGames(pool, current, 12).map((game) => ({
       game,
       plays: fakePlays(game.id),
       accent: gameAccent(game),
@@ -1487,6 +1503,23 @@ export function GameCatalog({
                 </p>
               )}
 
+              {/* The top games fill the mosaic around the corner box. */}
+              <div className={showingHome ? "hub-mosaic" : "flex justify-end"}>
+                <div className={showingHome ? "hub-corner-box" : "w-full sm:w-[36rem]"}>{header}</div>
+                {showingHome &&
+                  popularGames.map((game, index) => (
+                    <GameTile
+                      key={game.id}
+                      game={game}
+                      plays={fakePlays(game.id)}
+                      eager={index < 4}
+                      fill
+                      className={`hub-tile hub-tile-${mosaicShape(index)}`}
+                      onPlay={playGame}
+                    />
+                  ))}
+              </div>
+
               {catalogLoading && games.length === 0 && (
                 <section aria-label="Loading games" role="status">
                   <SectionHeading id="hub-loading-heading" title="Loading games…" />
@@ -1497,26 +1530,6 @@ export function GameCatalog({
                         className="aspect-[4/3] animate-pulse rounded-2xl border border-white/[0.05] bg-white/[0.04]"
                       />
                     ))}
-                  </div>
-                </section>
-              )}
-
-              {/* Popular games come first. */}
-              {showingHome && popularGames.length > 0 && (
-                <section aria-labelledby="hub-popular-heading">
-                  <SectionHeading
-                    id="hub-popular-heading"
-                    title="Popular games"
-                    count={popularGames.length}
-                    trailing={
-                      <span className="hidden items-center gap-1 text-[11px] font-medium text-zinc-500 sm:inline-flex">
-                        <Flame aria-hidden="true" className="h-3.5 w-3.5 text-[#ffd43b]" />
-                        Most loved right now
-                      </span>
-                    }
-                  />
-                  <div className={GRID_CLASS}>
-                    {popularGames.map((game, index) => renderTile(game, index))}
                   </div>
                 </section>
               )}

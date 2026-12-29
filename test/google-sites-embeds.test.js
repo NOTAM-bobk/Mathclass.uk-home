@@ -34,7 +34,7 @@ const EXPECTED_GAMES = [
   ["polytrack-050", "PolyTrack v0.5.0", "/0.5.0/index.html", "04-polytrack-050.html"],
   ["game-tiny-fishing", "Tiny Fishing", "/games/tf.html", "05-tiny-fishing.html"],
   ["game-moto-x3m", "Moto X3M", "/games/mx3.html", "06-moto-x3m.html"],
-  ["game-openfront", "OpenFront", "/games/openfront/index.html", "07-openfront.html"],
+  ["game-openfront", "terrio.io", "/games/openfront/index.html", "07-openfront.html"],
   ["game-bitlife", "BitLife Simulator", "/games/bl.html", "08-bitlife.html"],
   ["game-monster-track", "Monster Track", "/games/mt.html", "09-monster-track.html"],
   ["game-gunspin", "GunSpin", "/games/gunspin.html", "10-gunspin.html"],

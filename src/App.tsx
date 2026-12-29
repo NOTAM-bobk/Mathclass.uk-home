@@ -1,7 +1,7 @@
 import { checkForUpdate, applyUpdate } from "./lib/updateChecker";
 import * as React from "react";
 import { GameCatalog, initialCategory, initialSearchQuery, type CategoryId } from "./components/GameCatalog";
-import { HubHeader } from "./components/hub/HubHeader";
+import { HubHeader, type QuickFilter } from "./components/hub/HubHeader";
 import { ShareButton, SHARE_EVENT } from "./components/ShareButton";
 import { RANDOM_GAME_EVENT } from "./components/RandomGameButton";
 import { CommandPalette, type CommandPaletteItem } from "./components/CommandPalette";
@@ -410,6 +410,15 @@ export function App() {
     document.getElementById("game-catalog-scroll")?.scrollTo({ top: 0, behavior: "auto" });
   }, []);
 
+  // Quick genre buttons in the corner box switch to that category and start at
+  // the top. While results are shown the box folds into a compact bar.
+  const headerCompact = searchQuery.trim().length > 0 || selectedCategory !== "all";
+  const openHeaderCategory = React.useCallback((category: QuickFilter) => {
+    setSearchQuery("");
+    setSelectedCategory(category as CategoryId);
+    document.getElementById("game-catalog-scroll")?.scrollTo({ top: 0, behavior: "auto" });
+  }, []);
+
   const commandPaletteCommands = React.useMemo<CommandPaletteItem[]>(() => {
     const categoryCommand = (
       id: CategoryId,
@@ -531,19 +540,6 @@ export function App() {
           Skip to games
         </a>
 
-        {/* Top-left box: app icon, search box and the account box. */}
-        <HubHeader
-          searchQuery={searchQuery}
-          onSearchChange={handleSearchChange}
-          onSelectCategory={openAccountList}
-          onGoHome={goHome}
-          onOpenSettings={openSettings}
-          onOpenChangelog={() => setChangelogOpen(true)}
-          onShare={() => window.dispatchEvent(new Event(SHARE_EVENT))}
-          onReportBug={() => openBugReport()}
-          onRandom={() => window.dispatchEvent(new CustomEvent(RANDOM_GAME_EVENT))}
-        />
-
         <BackupBanner />
 
         {updateReady && (
@@ -576,6 +572,21 @@ export function App() {
           className="relative flex min-h-0 flex-1 flex-col px-3 pb-3 pt-2.5 focus:outline-none sm:px-5 sm:pb-4 sm:pt-3"
         >
           <GameCatalog
+            header={
+              <HubHeader
+                compact={headerCompact}
+                searchQuery={searchQuery}
+                onSearchChange={handleSearchChange}
+                onSelectCategory={openAccountList}
+                onGoHome={goHome}
+                onOpenSettings={openSettings}
+                onOpenChangelog={() => setChangelogOpen(true)}
+                onShare={() => window.dispatchEvent(new Event(SHARE_EVENT))}
+                onReportBug={() => openBugReport()}
+                onRandom={() => window.dispatchEvent(new CustomEvent(RANDOM_GAME_EVENT))}
+                onQuickFilter={openHeaderCategory}
+              />
+            }
             onReportBug={openBugReport}
             bugReportOpen={bugModalOpen}
             searchQuery={searchQuery}

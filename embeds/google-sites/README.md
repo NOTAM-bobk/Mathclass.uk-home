@@ -26,7 +26,7 @@ by hand; run `npm run build:embeds` after changing the generator.
 | 4 | PolyTrack v0.5.0 | [`04-polytrack-050.html`](04-polytrack-050.html) |
 | 5 | Tiny Fishing | [`05-tiny-fishing.html`](05-tiny-fishing.html) |
 | 6 | Moto X3M | [`06-moto-x3m.html`](06-moto-x3m.html) |
-| 7 | OpenFront | [`07-openfront.html`](07-openfront.html) |
+| 7 | terrio.io | [`07-openfront.html`](07-openfront.html) |
 | 8 | BitLife Simulator | [`08-bitlife.html`](08-bitlife.html) |
 | 9 | Monster Track | [`09-monster-track.html`](09-monster-track.html) |
 | 10 | GunSpin | [`10-gunspin.html`](10-gunspin.html) |

@@ -39,8 +39,8 @@ Math Class brings hundreds of browser games and PolyTrack builds together in one
 
 | | |
 | --- | --- |
-| **Game catalog** | Search, category filters, Editor's Picks, verified games, bug flags, and sorting. |
-| **Flexible layouts** | Switch between compact row cards and an artwork-first cover mosaic. |
+| **Home mosaic** | Mixed-size cover tiles for the top games, with a corner box for search, Sites and account. |
+| **Similar games** | Each game page suggests games like the one you are playing, by genre, tags and series. |
 | **Your device, your data** | Favourites and recently played games remain on the current device. |
 | **Detailed stats** | Track session time, launches, games played, and most-played titles locally. |
 | **Privacy controls** | Set a tab cloak, panic redirect, Site Lock password, and blocked-search behavior. |

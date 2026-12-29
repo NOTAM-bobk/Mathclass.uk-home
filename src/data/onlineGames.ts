@@ -129,7 +129,7 @@ export const ONLINE_GAMES: GameItem[] = [
     id: "og-dublix",
     name: "Dublix",
     url: "/api/proxy/ogc/d/game-og.html",
-    description: "An online multiplayer game with its exciting Roblox-inspired World!",
+    description: "Speed through a blocky Roblox-inspired open world: drive cars, run parkour courses and explore online with friends in Dublix, a free multiplayer 3D game.",
     tags: ["Driving", "Multiplayer", "3D", "Parkour"],
   },
   {

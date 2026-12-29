@@ -167,7 +167,82 @@ html.game-running #root {
   content-visibility: hidden;
 }
 
-/* The top-left box: app icon, search box and account box in one frame. */
+/* The popular mosaic on the home page: a dense grid of mixed-size game tiles
+   with the corner box in the top-right cell (see GameCatalog and HubHeader).
+   Rows are 8px so the spans below give 184px small tiles and 392px large ones,
+   and the corner box covers the last two columns of the first two tile rows. */
+.hub-mosaic {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 8px;
+  gap: 8px;
+  grid-auto-flow: dense;
+}
+@media (min-width: 640px) {
+  .hub-mosaic {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 768px) {
+  .hub-mosaic {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  .hub-mosaic {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1536px) {
+  .hub-mosaic {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.hub-mosaic > .hub-corner-box {
+  grid-column: -3 / -1;
+  grid-row: 1 / span 25;
+  min-width: 0;
+  z-index: 20;
+}
+.hub-tile {
+  min-width: 0;
+}
+.hub-tile-s {
+  grid-column: span 1;
+  grid-row: span 12;
+}
+.hub-tile-w {
+  grid-column: span 2;
+  grid-row: span 12;
+}
+.hub-tile-t {
+  grid-column: span 1;
+  grid-row: span 25;
+}
+.hub-tile-b {
+  grid-column: span 2;
+  grid-row: span 25;
+}
+.hub-mosaic .group img {
+  transition:
+    transform 220ms ease-out,
+    opacity 200ms ease-out;
+}
+.hub-mosaic .group:hover img,
+.hub-mosaic .group:focus-visible img {
+  transform: scale(1.04);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-mosaic .group img,
+  .hub-mosaic .group:hover img,
+  .hub-mosaic .group:focus-visible img {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* The top-right corner box: logo, search box, Sites button and account box in
+   one frame. */
 .hub-topbox {
   background: linear-gradient(180deg, rgba(23, 29, 40, 0.97), rgba(13, 17, 24, 0.97));
   box-shadow:

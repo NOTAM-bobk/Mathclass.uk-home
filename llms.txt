@@ -32,30 +32,30 @@ Canonical site: https://mathclass.uk/
 
 ## Popular games
 
-- [Minecraft Beta](https://mathclass.uk/game/game-minecraft-beta): Mine, craft and build in this browser port of Minecraft Beta 1.3, with offline singleplayer worlds and multiplayer servers.
-- [Slope 2](https://mathclass.uk/game/hf-slope-2): A free browser arcade game that loads right here — no download needed.
-- [BitLife Simulator](https://mathclass.uk/game/game-bitlife): A branching text-based life simulator with hundreds of career, relationship, and crime paths.
-- [Retro Bowl](https://mathclass.uk/game/game-retro-bowl): Manage your NFL team, draft players, call the plays on offense, and win the championship in this retro football sim.
-- [Basket Random](https://mathclass.uk/game/game-basket-random): Hilarious one-button ragdoll 2-player basketball with bouncy balls, changing courts, and wild physics.
-- [Crossy Road](https://mathclass.uk/game/game-crossy-road): Hop across busy highways, train tracks, and roaring rivers without getting squashed.
-- [2048 Puzzle](https://mathclass.uk/game/game-2048): Slide and combine matching numbered tiles on a 4x4 grid to reach the 2048 tile.
-- [Tunnel Rush](https://mathclass.uk/game/game-tunnel-rush): Blaze down spinning 3D neon tunnels dodging high-speed barriers in this intense reflex test.
-- [Moto X3M](https://mathclass.uk/game/game-moto-x3m): Race your motorbike through hazardous stunt tracks, loops, saw blades, and explosive obstacles.
-- [Doodle Jump](https://mathclass.uk/game/game-doodle-jump): Jump up floating platforms, dodge monsters, and aim for high scores in the legendary classic.
-- [Flappy Bird](https://mathclass.uk/game/game-flappy-bird): Tap to flap and guide your bird through green pipes in the notoriously challenging arcade hit.
-- [Run 3](https://mathclass.uk/game/game-run3): Jump around space tunnels, rotate gravity, and unlock alien runners across cosmic pathways.
-- [Drift Hunters](https://mathclass.uk/game/cdn-drift-hunters): Build a drift car, chain corners on the track and spend your points on upgrades and new rides.
-- [PolyTrack v0.5.0](https://mathclass.uk/game/polytrack-050): Latest release with new tracks, realistic physics, and custom liveries.
-- [Shell Shockers](https://mathclass.uk/game/cdn-shell-shockers): Egg-on-egg online FPS matches: pick a class, grab a weapon and crack the other team's shells.
-- [Among Us](https://mathclass.uk/game/cdn-among-us): Crewmates finish chores while an impostor sabotages the ship. Vote out the liar or get ejected.
-- [Minecraft](https://mathclass.uk/game/cdn-minecraft): Mine blocks, craft tools and build shelter before nightfall in this browser take on the sandbox classic.
-- [Slitherio](https://mathclass.uk/game/cdn-slitherio): Chase glowing pellets, grow the longest snake in the arena and cut off rivals before they cut you.
-- [Roblox](https://mathclass.uk/game/cdn-roblox): Jump into a huge collection of player-made worlds, from obby courses to hangout maps.
-- [Papa's Pizzeria](https://mathclass.uk/game/game-papas-pizzeria): Run Papa Louie's pizzeria: take orders, top pizzas, bake to perfection, and cut slices.
-- [Bloons Tower Defense 4](https://mathclass.uk/game/game-bloons-td4): Place dart monkeys, tack shooters, and super monkeys to pop incoming bloon waves.
-- [Fancy Pants Adventures](https://mathclass.uk/game/game-fancy-pants-adventures): Sprint, slide, and flip through hand-drawn world stages with smooth parkour momentum.
-- [Henry Stickmin: Escaping the Prison](https://mathclass.uk/game/game-henry-stickmin-prison): Help Henry bust out of prison with crazy gadgets, stealth, and hilarious fail scenes.
-- [Super Mario 63](https://mathclass.uk/game/game-super-mario-63): Masterpiece Flash adventure inspired by Super Mario 64 and Sunshine with the FLUDD water pack.
+- [Minecraft 1.8.8 (WASM)](https://mathclass.uk/game/game-minecraft-1-8-wasm): EaglercraftX 1.8.8 compiled to WebAssembly: build in singleplayer worlds or join multiplayer servers with faster starts and smoother frames.
+- [Minecraft 1.12.2 (Eaglercraft)](https://mathclass.uk/game/game-minecraft-1-12-2): Explore and build in singleplayer worlds or join a server in Eaglercraft 1.12.2, a full Minecraft 1.12.2 port that runs in the browser.
+- [Minecraft Beta](https://mathclass.uk/game/game-minecraft-beta): Mine, craft and build in a browser port of Minecraft Beta 1.3, with offline singleplayer worlds and multiplayer servers to join.
+- [Retro Bowl](https://mathclass.uk/game/game-retro-bowl): Draft players, call the plays and lead your team to the championship in Retro Bowl, a pick-up-and-play retro football management game.
+- [PolyTrack v0.5.0](https://mathclass.uk/game/polytrack-050): Race low-poly cars on custom tracks, chase record times and design your own liveries in PolyTrack v0.5.0, the latest build with new tracks.
+- [BitLife Simulator](https://mathclass.uk/game/game-bitlife): Live a whole life in BitLife: choose a career, manage money, start a family and see where every decision leads in this branching text life sim.
+- [terrio.io](https://mathclass.uk/game/game-openfront): Claim land, build cities, ports and missile silos, and fight or ally with AI nations to conquer the world map in terrio.io, a free online strategy…
+- [Krunker Arena](https://mathclass.uk/game/hf-krunker): Sprint, slide and outgun bots in Krunker Arena, a fast low-poly browser FPS with fan-made maps and quick rounds.
+- [Geometry Dash](https://mathclass.uk/game/game-geometry-dash): Jump and fly through spiky geometry levels in time with the beat. Learn every pattern, unlock new icons and chase a perfect run in Geometry Dash.
+- [Smash Karts](https://mathclass.uk/game/cdn-smash-karts): Drive tiny karts around a 3D arena, grab weapon crates and blast rivals off the map in Smash Karts, a fast free multiplayer kart battle.
+- [1v1lol](https://mathclass.uk/game/hf-1v1lol): Build, hide and shoot in quick 1v1 rounds: capture territory, dodge bullets and take down your opponent first in 1v1lol, a fast free browser shooter.
+- [Paper.io 2](https://mathclass.uk/game/game-paper-io-2): Grow a paint trail, loop back to claim territory and bite rival tails before they bite yours in Paper.io 2, a fast free online area-control game.
+- [Snow Rider 3D](https://mathclass.uk/game/game-snow-rider-3d): Sled down snowy slopes, dodge giant snowballs and yetis, and collect gifts to unlock new sleds in Snow Rider 3D, a free browser sledding game.
+- [Drift Boss](https://mathclass.uk/game/game-drift-boss): Time one-touch drifts around hairpin corners on narrow sky-high roadways without falling off in Drift Boss, a quick free drifting game.
+- [Moto X3M](https://mathclass.uk/game/game-moto-x3m): Race a motorbike through loops, saw blades and explosive stunts. Beat the clock and unlock new bikes in Moto X3M, a free browser stunt racing game.
+- [Cookie Clicker](https://mathclass.uk/game/game-cookie-clicker): Bake cookies, hire grandmas, build factories and grow an astronomical cookie empire in Cookie Clicker, the classic free idle clicker game.
+- [Tiny Fishing](https://mathclass.uk/game/game-tiny-fishing): Cast your hook deep into the lake, catch rare fish and upgrade your gear for bigger catches in Tiny Fishing, a relaxing free fishing idle game.
+- [Basketball Legends](https://mathclass.uk/game/game-basketball-legends): Pick a legend and a team, then play fast 1v1 or 2v2 streetball with dunks, blocks and three-pointers in Basketball Legends, a free browser…
+- [Football Bros](https://mathclass.uk/game/game-football-bros): Call the play, throw deep, stiff-arm tacklers and run a franchise season in Football Bros, a fast free online football game for one or two players.
+- [Baseball Bros](https://mathclass.uk/game/game-baseball-bros): Pitch, bat, dive and steal bases in fast online baseball with a franchise season and wild power-ups in Baseball Bros, a free browser baseball game.
+- [YoHoHo.io](https://mathclass.uk/game/game-yohoho): Fight as a pixel pirate, grab treasure, grow your crew and cut down rival pirates in YoHoHo.io, a fast free online pirate battle royale.
+- [GunSpin](https://mathclass.uk/game/game-gunspin): Spin the revolver and pick your moment to fire: every bullet pushes the gun further down the range in GunSpin, a one-thumb physics shooter.
+- [Real Pool 3D](https://mathclass.uk/game/game-real-pool-3d): Line up the cue, read the angles and sink every ball in Real Pool 3D, a free 3D pool game with realistic physics and quick matches.
+- [Only Up](https://mathclass.uk/game/game-only-up): Climb a towering maze of floating structures, time every jump and try not to look down in Only Up, a free 3D parkour climbing game.
 
 ## Questions people ask
 

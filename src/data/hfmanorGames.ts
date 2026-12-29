@@ -46,8 +46,8 @@ export const HFMANOR_GAMES: GameItem[] = [
     id: "hf-1v1lol",
     name: "1v1lol",
     url: "https://polytrack.sawyerbobk563.workers.dev/api/mp/1v1lol/1v1-lol-3.html",
-    description: "A free browser arcade game that loads right here — no download needed.",
-    tags: ["Arcade"],
+    description: "Build, hide and shoot in quick 1v1 rounds: capture territory, dodge bullets and take down your opponent first in 1v1lol, a fast free browser shooter.",
+    tags: ["Shooter", "Action", "Multiplayer", "2 Player"],
     notMobile: true,
   },
   {
@@ -180,8 +180,8 @@ export const HFMANOR_GAMES: GameItem[] = [
     id: "hf-awesometanks2",
     name: "Awesome Tanks 2",
     url: "/games/at.html",
-    description: "Fast, arcade-style action you can play right here in the browser.",
-    tags: ["Action","Arcade"],
+    description: "Steer a tank through enemy bases, blast turrets and spend scrap on stronger cannons, armor and engines in Awesome Tanks 2, a free tank shooter.",
+    tags: ["Action", "Tanks", "Shooter", "Upgrades"],
   },
   {
     id: "hf-bacon-may-die",
@@ -208,7 +208,7 @@ export const HFMANOR_GAMES: GameItem[] = [
     id: "hf-baldis-basics",
     name: "Baldi's Basics",
     url: "/api/mp/baldis-basics/index.html",
-    description: "Collect seven notebooks, answer Baldi's questions, and escape the school before he catches you.",
+    description: "Collect seven notebooks, answer Baldi's math questions and escape the school before he catches you in Baldi's Basics, a free retro horror game.",
     tags: ["Horror", "Survival", "School", "3D", "Indie"],
   },
   {
@@ -278,8 +278,8 @@ export const HFMANOR_GAMES: GameItem[] = [
     id: "hf-bloons-tower-defense",
     name: "Bloons Tower Defense",
     url: "/api/mp/bloonstd/index.html",
-    description: "A free browser arcade game that loads right here — no download needed.",
-    tags: ["Arcade"],
+    description: "Build a line of dart monkeys, boomerangs and bombs to pop every bloon wave before it escapes in Bloons Tower Defense, the classic free strategy game.",
+    tags: ["Strategy", "Tower Defense", "Arcade", "Monkeys"],
   },
   {
     id: "hf-bloons-tower-defense-2",
@@ -929,7 +929,7 @@ export const HFMANOR_GAMES: GameItem[] = [
     id: "hf-idle-breakout",
     name: "Idle Breakout",
     url: "/games/idle-breakout.html",
-    description: "Smash a wall of bricks, then spend your coins on more balls and stronger upgrades while the game keeps breaking them for you.",
+    description: "Smash a wall of bricks, spend coins on more balls and stronger upgrades, and watch the game keep breaking bricks for you in Idle Breakout.",
     tags: ["Casual","Idle","Clicker","Breakout","Arcade"],
   },
   {
@@ -1023,7 +1023,7 @@ export const HFMANOR_GAMES: GameItem[] = [
     id: "hf-krunker",
     name: "Krunker Arena",
     url: "/games/krunker.html",
-    description: "Low-poly arena shooter: sprint, slide and take down bots, with a fan-made take on Krunker in the browser.",
+    description: "Sprint, slide and outgun bots in Krunker Arena, a fast low-poly browser FPS with fan-made maps and quick rounds.",
     tags: ["Shooter", "Action"],
   },
   {
@@ -1128,7 +1128,7 @@ export const HFMANOR_GAMES: GameItem[] = [
     id: "hf-monkey-mart",
     name: "Monkey Mart",
     url: "/games/monkey-mart.html",
-    description: "Grow bananas, stock the shelves and hire helper monkeys to build a busy little supermarket tycoon.",
+    description: "Grow bananas, stock the shelves and hire helper monkeys to build a busy supermarket in Monkey Mart, a free tycoon management game.",
     tags: ["Arcade", "Tycoon", "Simulation", "Management"],
   },
   {
@@ -1163,7 +1163,7 @@ export const HFMANOR_GAMES: GameItem[] = [
     id: "hf-moto-x3m-winter",
     name: "Moto X3M Winter",
     url: "/games/mx3w.html",
-    description: "Race a motorbike through snowy stunt tracks, loops and saw blades in the winter edition of Moto X3M.",
+    description: "Race a motorbike through snowy stunt tracks, loops and saw blades in Moto X3M Winter, a free festive browser racing game.",
     tags: ["Driving","Stunts","Racing","Arcade","Winter"],
   },
   {

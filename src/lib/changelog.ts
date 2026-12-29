@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.48";
+export const SITE_VERSION = "1.9.49";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,20 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.49",
+    date: "December 2026",
+    title: "A mixed-size game mosaic, a corner box with other sites, and similar game picks",
+    changes: [
+      "Removed the Popular games heading. The top games now fill a mosaic of different-sized cards, with the best games first and the largest tiles.",
+      "The logo, search box, account menu and a new Sites button now sit in one square box at the top right, and the popular game cards wrap around it.",
+      "Added a Sites button that lists the other site addresses and the Google Sites backup, with the address you are on marked.",
+      "OpenFront is now called terrio.io.",
+      "Rewrote the description of every popular game for search results and shared links.",
+      "More games to play on a game page now picks games like the one you are playing, by tags, genre and series.",
+      "While you search or browse a category, the corner box folds into a compact bar above the results.",
+    ],
+  },
   {
     version: "1.9.48",
     date: "December 2026",

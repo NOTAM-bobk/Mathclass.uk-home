@@ -8,7 +8,7 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "polytrack-050",
     name: "PolyTrack v0.5.0",
     url: "/0.5.0/index.html",
-    description: "Latest release with new tracks, realistic physics, and custom liveries.",
+    description: "Race low-poly cars on custom tracks, chase record times and design your own liveries in PolyTrack v0.5.0, the latest build with new tracks.",
     tags: ["Latest", "3D Physics", "Tracks", "Driving", "Customization"],
     featured: true,
     version: "v0.5.0",
@@ -33,7 +33,7 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-retro-bowl",
     name: "Retro Bowl",
     url: "/games/rb.html",
-    description: "Manage your NFL team, draft players, call the plays on offense, and win the championship in this retro football sim.",
+    description: "Draft players, call the plays and lead your team to the championship in Retro Bowl, a pick-up-and-play retro football management game.",
     tags: ["Sports", "Football", "Retro", "Arcade", "Management"],
     editorsPick: true
   },
@@ -41,7 +41,7 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-drive-mad",
     name: "Drive Mad",
     url: "/games/dm.html",
-    description: "Navigate wild 3D obstacle courses balancing throttle, stunts, jumps, and vehicle physics.",
+    description: "Balance the throttle, pull stunts and survive wild obstacle courses in Drive Mad, a free physics driving game with tricky levels.",
     tags: ["Driving", "3D Physics", "Stunts", "Obstacles"],
     editorsPick: true
   },
@@ -49,7 +49,7 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-moto-x3m",
     name: "Moto X3M",
     url: "/games/mx3.html",
-    description: "Race your motorbike through hazardous stunt tracks, loops, saw blades, and explosive obstacles.",
+    description: "Race a motorbike through loops, saw blades and explosive stunts. Beat the clock and unlock new bikes in Moto X3M, a free browser stunt racing game.",
     tags: ["Driving", "Stunts", "Racing", "Arcade"]
   },
   {
@@ -63,7 +63,7 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-drift-boss",
     name: "Drift Boss",
     url: "/games/db.html",
-    description: "Time one-touch drifts around hairpin corners along narrow sky-high roadways without falling off.",
+    description: "Time one-touch drifts around hairpin corners on narrow sky-high roadways without falling off in Drift Boss, a quick free drifting game.",
     tags: ["Driving", "Drift", "Racing", "Skill"]
   },
   {
@@ -77,7 +77,7 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-ovo",
     name: "OvO",
     url: "/games/ov.html",
-    description: "Fast-paced parkour speedrunning platformer: slide, dive, and wall-jump through puzzle stages.",
+    description: "Run, slide and wall-jump through tight parkour levels in OvO, a fast free speedrunning platformer with smooth controls and clever stage design.",
     tags: ["Arcade", "Parkour", "Platformer", "Speedrun"],
     mobile: true
   },
@@ -85,7 +85,7 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-ovo-2",
     name: "OvO 2",
     url: "/games/ovo-2.html",
-    description: "The sequel to OvO: run, slide and wall-jump through fast parkour levels with tight controls.",
+    description: "Sprint, slide and wall-jump through harder parkour stages in OvO 2, the free browser sequel with tighter controls and new obstacles.",
     tags: ["Arcade", "Parkour", "Platformer", "Speedrun"],
     mobile: true
   },
@@ -121,28 +121,28 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-tiny-fishing",
     name: "Tiny Fishing",
     url: "/games/tf.html",
-    description: "Cast your hook deep into the lake, catch rare fish, and upgrade your gear for bigger catches.",
+    description: "Cast your hook deep into the lake, catch rare fish and upgrade your gear for bigger catches in Tiny Fishing, a relaxing free fishing idle game.",
     tags: ["Casual", "Fishing", "Upgrade", "Idle"]
   },
   {
     id: "game-survival-race",
     name: "Survival Race",
     url: "/games/sr.html",
-    description: "Race a car around a collapsing hexagonal arena, dodge the falling tiles, and knock rival drivers into the hazards to be the last one standing.",
+    description: "Race around a collapsing hexagonal arena, dodge falling tiles and knock rivals into hazards to be the last driver standing in Survival Race.",
     tags: ["Driving", "Racing", "Battle", "3D", "Survival"]
   },
   {
     id: "game-bottle-flip",
     name: "Bottle Flip",
     url: "/games/bf.html",
-    description: "Flip a bottle off the table and land it upright: time every tap, clear the platforms, and keep the streak going.",
+    description: "Flip a bottle off the table and land it upright: time every tap, clear the platforms and keep the streak going in Bottle Flip, a free skill game.",
     tags: ["Casual", "Skill", "Physics", "Quick Play"]
   },
   {
     id: "game-cookie-clicker",
     name: "Cookie Clicker",
     url: "/games/cc.html",
-    description: "Bake cookies, hire grandmas, build factories, and construct an astronomical cookie empire.",
+    description: "Bake cookies, hire grandmas, build factories and grow an astronomical cookie empire in Cookie Clicker, the classic free idle clicker game.",
     tags: ["Casual", "Idle", "Clicker", "Management"],
     editorsPick: true
   },
@@ -157,35 +157,35 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-bitlife",
     name: "BitLife Simulator",
     url: "/games/bl.html",
-    description: "A branching text-based life simulator with hundreds of career, relationship, and crime paths.",
+    description: "Live a whole life in BitLife: choose a career, manage money, start a family and see where every decision leads in this branching text life sim.",
     tags: ["Casual", "Simulation", "RPG", "Choice"]
   },
   {
     id: "game-bob-the-robber",
     name: "Bob the Robber",
     url: "/games/bob-the-robber.html",
-    description: "Sneak past guards, pick locks and grab the loot as a gentleman thief who never gets caught.",
+    description: "Sneak past guards, pick locks and grab the loot as a gentleman thief who never gets caught in Bob the Robber, a free stealth puzzle adventure game.",
     tags: ["Puzzle", "Stealth", "Adventure", "Escape"]
   },
   {
     id: "game-impossible-quiz",
     name: "Impossible Quiz",
     url: "/games/the-impossible-quiz.html",
-    description: "110 devious questions with traps, trick answers, and wild logic puzzles.",
+    description: "Face 110 devious questions packed with traps, trick answers and wild logic in The Impossible Quiz, the classic free brain-teaser game.",
     tags: ["Puzzle", "Quiz", "Trivia", "Challenge"]
   },
   {
     id: "game-impossible-quiz-2",
     name: "The Impossible Quiz 2",
     url: "/games/impossible-quiz-2.html",
-    description: "The second batch of trick questions, unfair traps and answers that look right but are not.",
+    description: "Survive a second batch of trick questions, unfair traps and answers that look right but are not in The Impossible Quiz 2, a free quiz game.",
     tags: ["Puzzle", "Quiz", "Trivia", "Challenge"]
   },
   {
     id: "game-run3",
     name: "Run 3",
     url: "/games/r3.html",
-    description: "Jump around space tunnels, rotate gravity, and unlock alien runners across cosmic pathways.",
+    description: "Jump around space tunnels, rotate gravity and unlock alien runners across cosmic pathways in Run 3, a free endless runner platformer.",
     tags: ["Arcade", "Runner", "Platformer", "Space", "Physics"],
     notMobile: true
   },
@@ -193,7 +193,7 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-awsome-tanks",
     name: "Awesome Tanks",
     url: "/games/awesome-tanks.html",
-    description: "Command a tank, blast enemy strongholds, and buy heavy cannon and armor upgrades.",
+    description: "Command a tank, blast enemy strongholds and buy heavy cannon and armor upgrades in Awesome Tanks, a free top-down tank shooter.",
     tags: ["Action", "Tanks", "Shooter", "Upgrades"]
   },
   {
@@ -263,8 +263,8 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-bloons-td4",
     name: "Bloons Tower Defense 4",
     url: "/games/bloons-td4.html",
-    description: "Place dart monkeys, tack shooters, and super monkeys to pop incoming bloon waves.",
-    tags: ["Flash", "Puzzle", "Tower Defense", "Strategy", "Monkeys"]
+    description: "Place dart monkeys, tack shooters and super monkeys to pop wave after wave of bloons in Bloons Tower Defense 4, a classic free tower defense game.",
+    tags: ["Strategy", "Tower Defense", "Puzzle", "Flash", "Monkeys"]
   },
   {
     id: "game-bloons-super-monkey",
@@ -306,8 +306,8 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-age-of-war",
     name: "Age of War",
     url: "/games/age-of-war.html",
-    description: "Wage war across five ages of evolution from primitive cavemen to futuristic cyborgs.",
-    tags: ["Flash", "Puzzle", "Strategy", "Defense", "Evolution"]
+    description: "Wage war across five ages of evolution, from primitive cavemen to futuristic cyborgs, in Age of War, a classic free strategy defense game.",
+    tags: ["Strategy", "Defense", "Flash", "Puzzle", "Evolution"]
   },
   {
     id: "game-duck-life",
@@ -348,21 +348,21 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-monster-track",
     name: "Monster Track",
     url: "/games/mt.html",
-    description: "Take a monster truck through off-road courses.",
+    description: "Take a monster truck through bumpy off-road courses and master the physics in Monster Track, a free 3D driving game.",
     tags: ["Driving", "4x4", "Offroad", "Physics"]
   },
   {
     id: "game-super-liquid-soccer",
     name: "Super Liquid Soccer",
     url: "/games/super-liquid-soccer/index.html",
-    description: "Boot wobbling ragdoll players around a chaotic physics pitch and score wild goals in this two-player soccer brawler.",
+    description: "Boot wobbling ragdoll players around a chaotic physics pitch and score wild goals in Super Liquid Soccer, a funny free 2-player soccer game.",
     tags: ["Sports", "Soccer", "Physics", "2 Player", "Funny"]
   },
   {
     id: "game-geometry-dash",
     name: "Geometry Dash",
     url: "/games/gd.html",
-    description: "Jump, fly, and flip your way through dangerous geometric passages and spiky obstacles to the beat.",
+    description: "Jump and fly through spiky geometry levels in time with the beat. Learn every pattern, unlock new icons and chase a perfect run in Geometry Dash.",
     tags: ["Arcade", "Rhythm", "Platformer", "Skill", "Hard"],
     editorsPick: true
   },
@@ -426,7 +426,7 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-duck-life-5",
     name: "Duck Life 5: Treasure Hunt",
     url: "/games/dl5.html",
-    description: "Set sail for treasure island, train your duck's running, flying, and swimming skills, and race rivals to the loot.",
+    description: "Set sail for treasure island, train your duck's running, flying and swimming skills, and race rivals to the loot in Duck Life 5: Treasure Hunt.",
     tags: ["Flash", "Casual", "Training", "Racing", "Pets", "Adventure"]
   },
   {
@@ -440,28 +440,28 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-paper-io-2",
     name: "Paper.io 2",
     url: "/games/paper-io-2.html",
-    description: "Grow your paint trail, loop back to claim territory, and bite enemy tails before they bite yours.",
+    description: "Grow a paint trail, loop back to claim territory and bite rival tails before they bite yours in Paper.io 2, a fast free online area-control game.",
     tags: ["Arcade", "Io", "Area Control", "Skill", "Reflex"]
   },
   {
     id: "game-dune-dash",
     name: "Dune Dash",
     url: "/games/dune-dash.html",
-    description: "Tear across the dunes, dodge the obstacles in your path, and keep your run alive in this 3D dash.",
+    description: "Tear across the dunes, dodge obstacles and keep your run alive in Dune Dash, a free 3D desert dash game built for quick reflex runs.",
     tags: ["Driving", "3D", "Racing", "Obstacles", "Reflex"]
   },
   {
     id: "game-real-pool-3d",
     name: "Real Pool 3D",
     url: "/games/real-pool-3d.html",
-    description: "Line up your cue, read the angles, and sink every ball on the table in this 3D pool sim.",
+    description: "Line up the cue, read the angles and sink every ball in Real Pool 3D, a free 3D pool game with realistic physics and quick matches.",
     tags: ["Sports", "Billiards", "3D", "Physics", "Skill"]
   },
   {
     id: "game-snow-rider-3d",
     name: "Snow Rider 3D",
     url: "/games/snow-rider.html",
-    description: "Sled down snowy slopes, dodge giant snowballs and yetis, and collect gifts to unlock new sleds.",
+    description: "Sled down snowy slopes, dodge giant snowballs and yetis, and collect gifts to unlock new sleds in Snow Rider 3D, a free browser sledding game.",
     tags: ["Driving", "3D", "Winter", "Obstacles", "Skill"],
     notMobile: true
   },
@@ -469,7 +469,7 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-only-up",
     name: "Only Up",
     url: "/games/only-up.html",
-    description: "Climb a towering maze of floating structures, time every jump, and try not to look down.",
+    description: "Climb a towering maze of floating structures, time every jump and try not to look down in Only Up, a free 3D parkour climbing game.",
     tags: ["Arcade", "Parkour", "3D", "Climbing", "Hard"]
   },
   {
@@ -483,21 +483,21 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-basketball-legends",
     name: "Basketball Legends",
     url: "/games/basketball-legends/index.html",
-    description: "Pick a legend, pick a team, and play fast 1v1 or 2v2 streetball with dunks, blocks, and three-pointers.",
+    description: "Pick a legend and a team, then play fast 1v1 or 2v2 streetball with dunks, blocks and three-pointers in Basketball Legends, a free browser basketball game.",
     tags: ["Sports", "Basketball", "2 Player", "Physics", "Arcade"]
   },
   {
     id: "game-baseball-bros",
     name: "Baseball Bros",
     url: "/games/baseball-bros.html",
-    description: "Pitch, bat, dive, and steal bases in fast online baseball with a full franchise season and wild hijinks.",
+    description: "Pitch, bat, dive and steal bases in fast online baseball with a franchise season and wild power-ups in Baseball Bros, a free browser baseball game.",
     tags: ["Sports", "Baseball", "Multiplayer", "Arcade", "Physics"]
   },
   {
     id: "game-football-bros",
     name: "Football Bros",
     url: "/games/football-bros.html",
-    description: "Call the play, throw deep, stiff-arm tacklers, and run a franchise season in fast online football.",
+    description: "Call the play, throw deep, stiff-arm tacklers and run a franchise season in Football Bros, a fast free online football game for one or two players.",
     tags: ["Sports", "Football", "Multiplayer", "Arcade", "Physics"]
   },
   {
@@ -532,14 +532,14 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-krillion",
     name: "Krillion",
     url: "/games/krillion.html",
-    description: "Seven prompts, 25 seconds each: answer with the rarest thing you can think of and sink deeper than everyone else in this daily word game.",
+    description: "Seven prompts, 25 seconds each: answer with the rarest thing you can think of and outsmart everyone in Krillion, a daily free word game.",
     tags: ["Word", "Daily", "Quiz", "Trivia", "Casual"]
   },
   {
     id: "game-five-nights-at-epstein",
     name: "Five Nights at Epstein's",
     url: "/games/five-nights-at-epstein/index.html",
-    description: "Watch the cameras, lure the night's visitor away with sound and keep the power on until 6 AM in this fan-made horror game.",
+    description: "Survive the night shift: watch the security cameras, lure the visitor away with sound and keep the power on until 6 AM in this free fan-made horror game.",
     tags: ["Horror", "Survival", "Point and Click", "Strategy"]
   },
   {
@@ -579,14 +579,14 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-chess",
     name: "Chess!",
     url: "/games/chess.html",
-    description: "Play white against a random-move opponent, or tick both Auto boxes and watch the whole game play itself at up to 20 moves a second.",
+    description: "Play white against a random-move opponent or tick both Auto boxes to watch a full chess game play out at speed in Chess!, a free browser chess board.",
     tags: ["Board", "Chess", "Strategy", "Classic", "Quick Play"]
   },
   {
     id: "game-minecraft-beta",
     name: "Minecraft Beta",
     url: "/games/minecraft.html",
-    description: "Mine, craft and build in this browser port of Minecraft Beta 1.3, with offline singleplayer worlds and multiplayer servers.",
+    description: "Mine, craft and build in a browser port of Minecraft Beta 1.3, with offline singleplayer worlds and multiplayer servers to join.",
     tags: ["Sandbox", "Building", "Survival", "Minecraft", "Classic"]
   },
   {
@@ -600,7 +600,7 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-minecraft-1-8-wasm",
     name: "Minecraft 1.8.8 (WASM)",
     url: "/games/minecraft-1-8-wasm.html",
-    description: "The same EaglercraftX 1.8.8 client compiled to WebAssembly: singleplayer worlds and multiplayer servers, but it starts faster and keeps a smoother frame rate than the JavaScript build.",
+    description: "EaglercraftX 1.8.8 compiled to WebAssembly: build in singleplayer worlds or join multiplayer servers with faster starts and smoother frames.",
     tags: ["Sandbox", "Building", "Survival", "Minecraft", "WebAssembly", "Multiplayer"],
     mobile: true
   },
@@ -608,21 +608,21 @@ export const DEFAULT_GAMES: GameItem[] = [
     id: "game-minecraft-1-12-2",
     name: "Minecraft 1.12.2 (Eaglercraft)",
     url: "/games/minecraft-1-12-2.html",
-    description: "Eaglercraft 1.12.2, the Minecraft 1.12.2 port running entirely in the browser: explore and build in singleplayer worlds or join a server, no install needed.",
+    description: "Explore and build in singleplayer worlds or join a server in Eaglercraft 1.12.2, a full Minecraft 1.12.2 port that runs in the browser.",
     tags: ["Sandbox", "Building", "Survival", "Minecraft", "Arcade", "Multiplayer"]
   },
   {
     id: "game-yohoho",
     name: "YoHoHo.io",
     url: "/games/yo-ho-ho-io.html",
-    description: "Fight as a pixel pirate: grab the treasure, grow your crew, and cut down rival pirates in this fast battle royale.",
+    description: "Fight as a pixel pirate, grab treasure, grow your crew and cut down rival pirates in YoHoHo.io, a fast free online pirate battle royale.",
     tags: ["Action", "Battle Royale", "Pirates", "Multiplayer", "Arcade"]
   },
   {
     id: "game-gunspin",
     name: "GunSpin",
     url: "/games/gunspin.html",
-    description: "Spin the revolver, pick your moment and fire: every bullet pushes the gun further down the range in this one-thumb physics shooter.",
+    description: "Spin the revolver and pick your moment to fire: every bullet pushes the gun further down the range in GunSpin, a one-thumb physics shooter.",
     tags: ["Shooter", "Physics", "Arcade", "Skill", "Casual"]
   },
   {
@@ -635,9 +635,9 @@ export const DEFAULT_GAMES: GameItem[] = [
   },
   {
     id: "game-openfront",
-    name: "OpenFront",
+    name: "terrio.io",
     url: "/games/openfront/index.html",
-    description: "World conquest against AI nations: spawn anywhere on the map, grab land, build cities, ports and missile silos, and make alliances you may later break. Runs fully from this site.",
+    description: "Claim land, build cities, ports and missile silos, and fight or ally with AI nations to conquer the world map in terrio.io, a free online strategy game.",
     tags: ["Strategy", "Conquest", "io", "Singleplayer", "Map"]
   },
 ];

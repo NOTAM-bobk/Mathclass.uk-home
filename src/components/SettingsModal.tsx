@@ -38,6 +38,7 @@ import {
   type PlayStats,
 } from "@/lib/playStats";
 import { hardResetSite } from "@/lib/hardReset";
+import { SITE_MIRRORS } from "@/lib/siteMeta";
 import { canInstall, isInstalled, isIos, onInstallAvailabilityChange, promptInstall } from "@/lib/pwaInstall";
 
 const HOVER_QUERY = "(hover: hover) and (pointer: fine)";
@@ -64,15 +65,6 @@ const PANIC_PRESETS = [
   { name: "Google Classroom", url: "https://classroom.google.com/" },
   { name: "Google Docs", url: "https://docs.google.com/" },
   { name: "Canvas", url: "https://canvas.instructure.com/" }
-];
-
-const SITE_MIRRORS = [
-  { name: "games.mathclass.uk", url: "https://games.mathclass.uk/", timeoutMs: 10000 },
-  { name: "poly2.benlaunches.icu", url: "https://poly2.benlaunches.icu/", timeoutMs: 10000 },
-  { name: "polytrack.sawyerbobk563.deno.net", url: "https://polytrack.sawyerbobk563.deno.net/", timeoutMs: 10000 },
-  { name: "polytrack.sawyerbobk563.workers.dev", url: "https://polytrack.sawyerbobk563.workers.dev/", timeoutMs: 10000 },
-  // This one can take a minute to wake up.
-  { name: "basket-random-1df0d.containers.snapdeploy.app", url: "https://basket-random-1df0d.containers.snapdeploy.app/", timeoutMs: 65000 },
 ];
 
 type ProxyCheckStatus = "idle" | "checking" | "reachable" | "blocked";

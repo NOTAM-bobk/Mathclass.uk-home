@@ -14,6 +14,33 @@ export const BUG_REPORT_FORM_URL = "https://forms.gle/VwegAyC9aj9rFTkq8";
 // Where visitors can find the games if this site gets blocked.
 export const BACKUP_SITE_URL = "https://sites.google.com/view/mathclasshw/home";
 
+// Every address this site answers on. Settings uses the list to check which
+// mirrors load from the current network, and the Sites button in the corner
+// box links to them so a visitor can switch when one address is blocked.
+export interface SiteMirror {
+  name: string;
+  url: string;
+  note: string;
+  timeoutMs: number;
+}
+
+export const SITE_MIRRORS: SiteMirror[] = [
+  { name: "mathclass.uk", url: "https://mathclass.uk/", note: "Main site", timeoutMs: 10000 },
+  { name: "games.mathclass.uk", url: "https://games.mathclass.uk/", note: "Primary mirror; may not resolve", timeoutMs: 10000 },
+  { name: "poly2.benlaunches.icu", url: "https://poly2.benlaunches.icu/", note: "Cloudflare mirror", timeoutMs: 10000 },
+  { name: "polytrack.sawyerbobk563.workers.dev", url: "https://polytrack.sawyerbobk563.workers.dev/", note: "Cloudflare mirror", timeoutMs: 10000 },
+  { name: "polytrack.sawyerbobk563.deno.net", url: "https://polytrack.sawyerbobk563.deno.net/", note: "May lag behind updates", timeoutMs: 10000 },
+  // This one can take a minute to wake up.
+  { name: "basket-random-1df0d.containers.snapdeploy.app", url: "https://basket-random-1df0d.containers.snapdeploy.app/", note: "May take a minute to start", timeoutMs: 65000 },
+  { name: "vh-prod-math-class-main-6f638f-09230ec8.livemy.site", url: "https://vh-prod-math-class-main-6f638f-09230ec8.livemy.site/", note: "May lag behind updates", timeoutMs: 10000 },
+];
+
+// The Sites button lists the mirrors above plus the Google Sites backup page.
+export const OTHER_SITE_LINKS: { name: string; url: string; note: string }[] = [
+  ...SITE_MIRRORS.map(({ name, url, note }) => ({ name, url, note })),
+  { name: "sites.google.com/view/mathclasshw", url: BACKUP_SITE_URL, note: "Google Sites backup" },
+];
+
 // The report button in the game launcher opens this form straight away, so a
 // broken game can be reported without leaving the game running behind it. The
 // two answers it can prefill are the game that was running and the device it

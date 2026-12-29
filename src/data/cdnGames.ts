@@ -205,7 +205,7 @@ export const CDN_GAMES: GameItem[] = [
     id: "cdn-smash-karts",
     name: "Smash Karts",
     url: "/games/sk.html",
-    description: "Tear around a 3D arena in tiny karts, grab the weapon crates and blast everyone else off the map.",
+    description: "Drive tiny karts around a 3D arena, grab weapon crates and blast rivals off the map in Smash Karts, a fast free multiplayer kart battle.",
     tags: ["Action", "3D", "Multiplayer"],
   },
   {

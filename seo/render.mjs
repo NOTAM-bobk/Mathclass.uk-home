@@ -357,6 +357,15 @@ export function gameGenre(game) {
   const tags = (Array.isArray(game.tags) ? game.tags : []).map((tag) =>
     String(tag).toLowerCase(),
   );
+  // A tag that names a genre outright files the game there first, so a game
+  // tagged "Strategy" is not pulled into another shelf that also lists that
+  // tag (the puzzle shelf accepts strategy games too).
+  for (const tag of tags) {
+    const exact = GENRES.find(
+      (entry) => entry.slug === tag || entry.label.toLowerCase() === tag,
+    );
+    if (exact && matchesGenre(game, exact.slug)) return exact;
+  }
   for (const tag of tags) {
     const genre = GENRES.find((entry) => entry.tags.includes(tag));
     if (genre && matchesGenre(game, genre.slug)) return genre;
@@ -962,23 +971,105 @@ export function pickPopular(games, ids = [], limit = POPULAR_LIMIT) {
   return picks;
 }
 
-/** Six same-genre games (falling back to catalog order) for a game page. */
+// Tags that say how a game plays rather than what it is; sharing one is a
+// weak hint next to a rare tag such as "Minecraft" or "Tower Defense".
+const RELATED_GENERIC_TAGS = new Set([
+  "2d", "2 player", "3d", "3d physics", "action", "arcade", "battle", "casual",
+  "challenge", "classic", "fun", "funny", "game", "games", "html5", "io",
+  "management", "multiplayer", "online", "physics", "puzzle", "quick play",
+  "reflex", "retro", "runner", "simulation", "singleplayer", "skill", "tycoon",
+  "upgrades", "web",
+]);
+const RELATED_BROAD_GENRES = new Set(["action", "arcade", "casual"]);
+const RELATED_NAME_NOISE = new Set([
+  "a", "an", "and", "at", "deluxe", "edition", "for", "game", "games", "hd",
+  "hunt", "in", "land", "new", "of", "on", "online", "party", "pool",
+  "remastered", "spooky", "summer", "the", "to", "treasure", "unblocked",
+  "winter", "world",
+]);
+
+function relatedSeriesKey(name) {
+  return String(name ?? "")
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\bv?\d+(?:\.\d+)*\b/g, " ")
+    .split(" ")
+    .filter((word) => word && !RELATED_NAME_NOISE.has(word))
+    .join(" ")
+    .trim();
+}
+
+/** Games like the current one (shared rare tags, same genre or same series). */
 export function selectRelated(games, game, count = 6) {
+  const nonGameTags = new Set(["tools", "movies", "streaming"]);
   const pool = (games || []).filter(
-    (entry) => entry && entry.id !== game?.id && !entry.disabled && entry.url,
+    (entry) =>
+      entry &&
+      entry.id !== game?.id &&
+      !entry.disabled &&
+      entry.url &&
+      !(Array.isArray(entry.tags) ? entry.tags : []).some((tag) =>
+        nonGameTags.has(String(tag).trim().toLowerCase()),
+      ),
   );
-  const tags = Array.isArray(game?.tags) ? game.tags : [];
-  const sameGenre = tags.length
-    ? pool.filter((entry) => Array.isArray(entry.tags) && entry.tags.includes(tags[0]))
-    : [];
-  const picks = [];
-  const seen = new Set();
-  for (const entry of [...sameGenre, ...pool]) {
-    if (picks.length >= count) break;
-    if (seen.has(entry.id)) continue;
-    seen.add(entry.id);
-    picks.push(entry);
+  if (pool.length === 0 || count <= 0) return [];
+
+  const tagList = (entry) =>
+    Array.isArray(entry.tags)
+      ? [...new Set(entry.tags.map((tag) => String(tag).trim().toLowerCase()).filter(Boolean))]
+      : [];
+  const tagCounts = new Map();
+  for (const entry of pool) {
+    for (const tag of tagList(entry)) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
   }
+  const currentTags = new Set(tagList(game || {}));
+  const currentSeries = relatedSeriesKey(game?.name);
+  const currentGenre = gameGenre(game)?.slug ?? "";
+
+  const scored = pool.map((entry, index) => {
+    let score = 0;
+    for (const tag of tagList(entry)) {
+      if (!currentTags.has(tag)) continue;
+      const seen = tagCounts.get(tag) || 1;
+      score += Math.log(1 + pool.length / seen) * (RELATED_GENERIC_TAGS.has(tag) ? 0.35 : 1.5);
+    }
+    if (currentGenre && gameGenre(entry)?.slug === currentGenre) {
+      score += RELATED_BROAD_GENRES.has(currentGenre) ? 0.5 : 1.5;
+    }
+    const series = relatedSeriesKey(entry.name);
+    if (
+      currentSeries.length >= 4 &&
+      series.length >= 4 &&
+      (currentSeries === series ||
+        currentSeries.startsWith(`${series} `) ||
+        series.startsWith(`${currentSeries} `))
+    ) {
+      score += 7;
+    }
+    return { entry, score, index };
+  });
+
+  scored.sort((a, b) => b.score - a.score || a.index - b.index);
+  const picks = scored
+    .filter((item) => item.score >= 1.5)
+    .slice(0, count)
+    .map((item) => item.entry);
+
+  if (picks.length < count) {
+    const seen = new Set(picks.map((entry) => entry.id));
+    const add = (list) => {
+      for (const entry of list) {
+        if (picks.length >= count) return;
+        if (seen.has(entry.id)) continue;
+        seen.add(entry.id);
+        picks.push(entry);
+      }
+    };
+    if (currentGenre) add(pool.filter((entry) => gameGenre(entry)?.slug === currentGenre));
+    add(pool);
+  }
+
   return picks;
 }
 
