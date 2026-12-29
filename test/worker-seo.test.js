@@ -40,8 +40,11 @@ function mockEnv() {
             headers: { "content-type": TYPES[path.extname(file)] || "application/octet-stream" },
           });
         }
-        // The real binding's SPA fallback: any unknown path gets index.html.
-        return new Response(fs.readFileSync(path.join(root, "index.html")), {
+        // Like the deployed Worker's not_found_handling: "404-page": a path
+        // with no file behind it answers with the custom 404 document, not the
+        // app shell. The Worker has to ask for /index.html on its own routes.
+        return new Response(fs.readFileSync(path.join(root, "404.html")), {
+          status: 404,
           headers: { "content-type": "text/html; charset=utf-8" },
         });
       },

@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.49";
+export const SITE_VERSION = "1.9.50";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.50",
+    date: "December 2026",
+    title: "Direct game and genre links load on the Cloudflare mirror",
+    changes: [
+      "Fixed /game/<id>, /genre/<slug>, /settings and the other app routes on poly2.benlaunches.icu, where the Cloudflare mirror answered them with the 404 page instead of the app.",
+      "Going back from a game that was opened by a direct link now returns to the home list instead of the game address.",
+    ],
+  },
   {
     version: "1.9.49",
     date: "December 2026",

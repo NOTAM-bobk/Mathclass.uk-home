@@ -96,21 +96,33 @@ async function notFoundResponse(request, env) {
   return new Response(await response.text(), { status: 404, headers });
 }
 
-// Every SPA route is the same index.html. A made-up path that comes back as
-// that shell answers 404 instead of a 200 copy of the homepage.
-async function htmlAsset(request, env) {
-  const response = await env.ASSETS.fetch(request);
-  const type = response.headers.get("content-type") || "";
-  if (request.method !== "GET" || response.status !== 200 || !/text\/html/i.test(type)) {
-    return response;
-  }
-  const raw = await response.text();
-  const { pathname } = new URL(request.url);
-  const appRoute =
+function isAppRoute(pathname) {
+  return (
     APP_ROUTES.has(pathname) ||
     pathname === "/game" ||
     pathname.startsWith("/game/") ||
-    pathname.startsWith("/genre/");
+    pathname.startsWith("/genre/")
+  );
+}
+
+// Every SPA route is the same index.html. A made-up path that comes back as
+// that shell answers 404 instead of a 200 copy of the homepage.
+async function htmlAsset(request, env) {
+  const { pathname } = new URL(request.url);
+  const appRoute = isAppRoute(pathname);
+  let response = await env.ASSETS.fetch(request);
+  const type = response.headers.get("content-type") || "";
+  // The asset store's not_found_handling: "404-page" answers a route with no
+  // file behind it with the 404 document, so the app's own routes ask for the
+  // shell by name instead of trusting the binding to fall back to it.
+  if (request.method === "GET" && appRoute && (response.status !== 200 || !/text\/html/i.test(type))) {
+    response = await env.ASSETS.fetch(new Request(new URL("/index.html", request.url)));
+  }
+  const finalType = response.headers.get("content-type") || "";
+  if (request.method !== "GET" || response.status !== 200 || !/text\/html/i.test(finalType)) {
+    return response;
+  }
+  const raw = await response.text();
   if (!appRoute) {
     const shell = await indexShell(request, env);
     if (shell && raw === shell) return notFoundResponse(request, env);
