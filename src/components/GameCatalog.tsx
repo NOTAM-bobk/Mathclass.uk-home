@@ -161,6 +161,16 @@ function mosaicShape(index: number): "s" | "b" {
   return MOSAIC_SHAPES[index % MOSAIC_SHAPES.length];
 }
 
+// The All games, Jump back in and search mosaics use the same square tiles as
+// the popular mosaic, with fewer big tiles so long lists stay easy to scan.
+const ALL_GAME_SHAPES = "bsbsssssbsssssbssssssbsssssbsssssbssssssbsssss".split("") as Array<
+  "s" | "b"
+>;
+
+function allGameShape(index: number): "s" | "b" {
+  return ALL_GAME_SHAPES[index % ALL_GAME_SHAPES.length];
+}
+
 // Cover sizes for the two square tile sizes of the mosaic (see --tile in
 // tailwind.css), so a small tile does not download a big cover.
 const MOSAIC_BIG_SIZES =
@@ -1418,7 +1428,7 @@ export function GameCatalog({
     (cat) => !["hidden", "trending", "fresh", "quality", "offline", "editors", "buggy", "blocked"].includes(cat.id)
   );
 
-  const GRID_CLASS = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6";
+  const GAME_MOSAIC_CLASS = "hub-mosaic hub-mosaic-games";
 
   const selectFilter = (id: CategoryId) => {
     onSelectCategory(id);
@@ -1431,15 +1441,21 @@ export function GameCatalog({
       ? "All games"
       : CATEGORY_NAMES[selectedCategory];
 
-  const renderTile = (game: GameItem, index: number) => (
-    <GameTile
-      key={game.id}
-      game={game}
-      plays={fakePlays(game.id)}
-      eager={index < 4}
-      onPlay={playGame}
-    />
-  );
+  const renderTile = (game: GameItem, index: number, offset = 0) => {
+    const shape = allGameShape(index + offset);
+    return (
+      <GameTile
+        key={game.id}
+        game={game}
+        plays={fakePlays(game.id)}
+        eager={index + offset < 4}
+        fill
+        sizes={shape === "b" ? MOSAIC_BIG_SIZES : MOSAIC_SMALL_SIZES}
+        className={`hub-tile hub-tile-${shape}`}
+        onPlay={playGame}
+      />
+    );
+  };
 
   const visibleGridGames = gridGames.slice(0, allGamesLimit);
 
@@ -1539,13 +1555,16 @@ export function GameCatalog({
               {catalogLoading && games.length === 0 && (
                 <section aria-label="Loading games" role="status">
                   <SectionHeading id="hub-loading-heading" title="Loading games…" />
-                  <div className={GRID_CLASS} aria-hidden="true">
-                    {Array.from({ length: 12 }).map((_, index) => (
-                      <div
-                        key={index}
-                        className="aspect-[4/3] animate-pulse rounded-[18px] border-[3px] border-white/70 bg-white/35"
-                      />
-                    ))}
+                  <div className={GAME_MOSAIC_CLASS} aria-hidden="true">
+                    {Array.from({ length: 14 }).map((_, index) => {
+                      const shape = allGameShape(index);
+                      return (
+                        <div
+                          key={index}
+                          className={`hub-tile hub-tile-${shape} animate-pulse rounded-[18px] border-[3px] border-white/70 bg-white/35`}
+                        />
+                      );
+                    })}
                   </div>
                 </section>
               )}
@@ -1554,17 +1573,21 @@ export function GameCatalog({
               {showingHome && recentGameItems.length > 0 && (
                 <section aria-labelledby="hub-recent-heading">
                   <SectionHeading id="hub-recent-heading" title="Jump back in" count={recentGameItems.length} />
-                  <div className={GRID_CLASS}>
-                    {recentGameItems.slice(0, 6).map((game, index) => (
-                      <GameTile
-                        key={game.id}
-                        game={game}
-                        plays={fakePlays(game.id)}
-                        onPlay={playGame}
-                        sizes="(min-width: 1536px) 16rem, (min-width: 1280px) 20vw, (min-width: 768px) 25vw, 50vw"
-                        eager={index === 0 && false}
-                      />
-                    ))}
+                  <div className={GAME_MOSAIC_CLASS}>
+                    {recentGameItems.slice(0, 6).map((game, index) => {
+                      const shape = mosaicShape(index);
+                      return (
+                        <GameTile
+                          key={game.id}
+                          game={game}
+                          plays={fakePlays(game.id)}
+                          onPlay={playGame}
+                          fill
+                          sizes={shape === "b" ? MOSAIC_BIG_SIZES : MOSAIC_SMALL_SIZES}
+                          className={`hub-tile hub-tile-${shape}`}
+                        />
+                      );
+                    })}
                   </div>
                 </section>
               )}
@@ -1585,7 +1608,7 @@ export function GameCatalog({
                         type="button"
                         onClick={() => selectFilter(cat.id as CategoryId)}
                         aria-pressed={active}
-                        className={`inline-flex h-9 shrink-0 cursor-pointer items-center rounded-xl border-2 px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12351f] ${
+                        className={`inline-flex h-9 shrink-0 cursor-pointer items-center rounded-xl border-2 px-3 text-xs font-bold transition-[background-color,border-color,transform,box-shadow] duration-150 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12351f] ${
                           active
                             ? "border-[#1f5a33] bg-[#ffd43b] text-[#1a1404] shadow-[0_3px_0_0_rgba(20,74,38,0.35)]"
                             : "border-white/80 bg-white/90 text-[#1c4a2c] shadow-[0_2px_0_0_rgba(20,74,38,0.2)] hover:border-white hover:bg-white"
@@ -1599,15 +1622,19 @@ export function GameCatalog({
 
                 {visibleGridGames.length > 0 && (
                   <>
-                    <div className={GRID_CLASS}>
+                    <div className={GAME_MOSAIC_CLASS}>
                       {!adFree ? (
                         <>
-                          {visibleGridGames.slice(0, NATIVE_AD_AFTER_CARD).map(renderTile)}
-                          <NativeAdCard framed className="self-stretch" />
-                          {visibleGridGames.slice(NATIVE_AD_AFTER_CARD).map(renderTile)}
+                          {visibleGridGames
+                            .slice(0, NATIVE_AD_AFTER_CARD)
+                            .map((game, index) => renderTile(game, index))}
+                          <NativeAdCard framed className="hub-tile hub-tile-b" />
+                          {visibleGridGames
+                            .slice(NATIVE_AD_AFTER_CARD)
+                            .map((game, index) => renderTile(game, index + NATIVE_AD_AFTER_CARD))}
                         </>
                       ) : (
-                        visibleGridGames.map(renderTile)
+                        visibleGridGames.map((game, index) => renderTile(game, index))
                       )}
                     </div>
                     {/* Pages the grid in as the reader nears the end. */}

@@ -56,7 +56,7 @@ export function GameTile({
           className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-black/45 to-transparent"
         />
         <span
-          className="pointer-events-none absolute left-1.5 top-1.5 z-10 inline-flex items-center gap-0.5 rounded-full border border-white/20 bg-black/65 px-1.5 py-[3px] text-[9px] font-bold leading-none tabular-nums text-white sm:gap-1 sm:px-2 sm:text-[10px]"
+          className="tile-plays pointer-events-none absolute left-1.5 top-1.5 z-10 inline-flex items-center gap-0.5 rounded-full border border-white/20 bg-black/65 px-1.5 py-[3px] text-[9px] font-bold leading-none tabular-nums text-white sm:gap-1 sm:px-2 sm:text-[10px]"
           title={`${plays.toLocaleString()} plays`}
         >
           <Play aria-hidden="true" className="h-2 w-2 fill-[#ffd43b] text-[#ffd43b] sm:h-2.5 sm:w-2.5" />

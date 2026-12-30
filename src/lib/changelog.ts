@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.51";
+export const SITE_VERSION = "1.9.52";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.52",
+    date: "December 2026",
+    title: "A bright Settings dialog, a Discord button, lively animations and one mosaic for every game list",
+    changes: [
+      "Settings now uses the same white and green look as the Sites menu, with light cards, green input boxes and yellow main buttons.",
+      "Added a Discord button to the top-left box beside Sites, Settings and Guest, and to the compact bar above results.",
+      "Added small animations: tiles settle in one after another and zoom on hover, footer icons wiggle, menu rows slide in, quick chips hop and Settings panes fade in.",
+      "All games, Jump back in and search results now use the same mixed-size square tile mosaic as the popular games, with a large sponsor tile after the first six cards.",
+    ],
+  },
   {
     version: "1.9.51",
     date: "December 2026",

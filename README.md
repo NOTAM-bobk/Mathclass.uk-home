@@ -39,7 +39,7 @@ Math Class brings hundreds of browser games and PolyTrack builds together in one
 
 | | |
 | --- | --- |
-| **Home mosaic** | Mixed-size square cover tiles on a bright green Duck Math board, with a top-left box for search, Sites, Settings and account. |
+| **Home mosaic** | Mixed-size square cover tiles on a bright green Duck Math board for the popular games, Jump back in, All games and search results, with a top-left box for search, Sites, Discord, Settings and account. |
 | **Similar games** | Each game page suggests games like the one you are playing, by genre, tags and series. |
 | **Your device, your data** | Favourites and recently played games remain on the current device. |
 | **Detailed stats** | Track session time, launches, games played, and most-played titles locally. |

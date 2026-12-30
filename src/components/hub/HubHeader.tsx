@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 
-import { OTHER_SITE_LINKS } from "@/lib/siteMeta";
+import { DISCORD_URL, OTHER_SITE_LINKS } from "@/lib/siteMeta";
 
 // The top-left box: app logo, search box, quick genre links, a small Settings
 // gear and the Sites and account buttons, all in one white card with a green
@@ -27,6 +27,16 @@ import { OTHER_SITE_LINKS } from "@/lib/siteMeta";
 
 const MENU_ROW =
   "flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-bold text-[#173d26] transition-colors hover:bg-[#e8f6e9] hover:text-[#0d2a18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1f6b3a]";
+
+// The Discord mark is a brand icon; lucide-react does not ship brand marks, so
+// this small inline SVG keeps the button recognizable with no extra package.
+function DiscordIcon({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" focusable="false" className={className}>
+      <path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z" />
+    </svg>
+  );
+}
 
 export type QuickFilter =
   | "action"
@@ -67,17 +77,19 @@ function isCurrentSite(url: string, hostname: string): boolean {
   }
 }
 
-// The three footer cells of the big home box, in the green shades Duck Math
-// uses for its pill (Settings is the site's yellow accent).
+// The four footer cells of the big home box, in the green shades Duck Math
+// uses for its pill (Settings is the site's yellow accent, Discord keeps its
+// brand blue). Icons sit above the label so four buttons fit the square box.
 const BAR_BUTTON =
-  "flex h-11 w-full cursor-pointer items-center justify-center gap-1 border-r-2 border-[#12351f]/15 px-1 text-[10.5px] font-bold leading-none transition-[filter,background-color] last:border-r-0 hover:brightness-105 active:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white sm:h-12 sm:gap-1.5 sm:text-xs";
+  "hub-bar-btn relative flex h-11 w-full cursor-pointer flex-col items-center justify-center gap-1 border-r-2 border-[#12351f]/15 px-0.5 text-[10px] font-bold leading-none transition-[filter,background-color] last:border-r-0 hover:brightness-105 active:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white sm:h-12 sm:text-[11px]";
 const BAR_SITES = "bg-[#3fb683] text-white hover:bg-[#37a676]";
+const BAR_DISCORD = "bg-[#5865f2] text-white hover:bg-[#4a57e0]";
 const BAR_SETTINGS = "bg-[#ffd43b] text-[#1a1404] hover:bg-[#ffe066]";
 const BAR_ACCOUNT = "bg-[#4a9d4f] text-white hover:bg-[#439448]";
 
 // The compact bar buttons shown above search results, categories and lists.
 const PILL_BUTTON =
-  "flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6b3a]";
+  "hub-bar-btn flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6b3a]";
 
 const PANEL =
   "menu-panel-in absolute z-50 overflow-hidden rounded-2xl border-2 border-[#2f6b3c]/30 bg-white text-[#12351f] shadow-[0_22px_44px_-14px_rgba(9,46,22,0.5)]";
@@ -158,7 +170,7 @@ export function HubHeader({
         }`}
       >
         <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[11px] shadow-[0_2px_0_rgba(18,53,31,0.28)]">
-          <img src="/images/hub-icon.svg" alt="" width={36} height={36} className="h-9 w-9 object-cover" />
+          <img src="/images/hub-icon.svg" alt="" width={36} height={36} className="h-9 w-9 object-cover transition-transform duration-200 hover:-rotate-6 hover:scale-105" />
         </span>
         <span className={compact ? "hidden" : "block min-w-0"}>
           <span className="block truncate text-[15px] font-extrabold leading-tight tracking-tight text-[#12351f] sm:text-base">
@@ -203,7 +215,7 @@ export function HubHeader({
           placeholder="Search games"
           autoComplete="off"
           spellCheck={false}
-          className="h-10 w-full appearance-none rounded-xl border-2 border-[#2f6b3c]/20 bg-[#eef8ee] pl-9 pr-9 text-sm font-semibold text-[#12351f] placeholder:font-medium placeholder:text-[#6c8f78] transition-colors hover:border-[#2f6b3c]/35 focus:border-[#2f8b53] focus:bg-white focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
+          className="h-10 w-full appearance-none rounded-xl border-2 border-[#2f6b3c]/20 bg-[#eef8ee] pl-9 pr-9 text-sm font-semibold text-[#12351f] placeholder:font-medium placeholder:text-[#6c8f78] transition-[border-color,background-color,box-shadow] hover:border-[#2f6b3c]/35 focus:border-[#2f8b53] focus:bg-white focus:shadow-[0_0_0_4px_rgba(47,139,83,0.18)] focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
         />
         {searchQuery ? (
           <button
@@ -236,7 +248,7 @@ export function HubHeader({
               key={filter.id}
               type="button"
               onClick={() => onQuickFilter?.(filter.id)}
-              className="inline-flex h-7 shrink-0 cursor-pointer items-center rounded-lg border border-[#2f6b3c]/20 bg-[#f2faf2] px-1 text-[10px] font-bold text-[#1c4a2c] transition-colors hover:border-[#2f6b3c]/45 hover:bg-[#e2f4e4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6b3a]"
+              className="hub-chip inline-flex h-7 shrink-0 cursor-pointer items-center rounded-lg border border-[#2f6b3c]/20 bg-[#f2faf2] px-1 text-[10px] font-bold text-[#1c4a2c] transition-colors hover:border-[#2f6b3c]/45 hover:bg-[#e2f4e4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6b3a]"
             >
               {filter.label}
             </button>
@@ -244,7 +256,7 @@ export function HubHeader({
           <button
             type="button"
             onClick={onRandom}
-            className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-[#ffd43b] px-1 text-[10px] font-bold text-[#1a1404] transition-colors hover:bg-[#ffe066] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6b3a]"
+            className="hub-chip inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-[#ffd43b] px-1 text-[10px] font-bold text-[#1a1404] transition-colors hover:bg-[#ffe066] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6b3a]"
           >
             <Shuffle aria-hidden="true" className="h-3 w-3" />
             Surprise me
@@ -258,7 +270,7 @@ export function HubHeader({
         className={
           compact
             ? "relative order-2 ml-auto flex shrink-0 items-center gap-1.5 sm:order-3 sm:ml-0"
-            : "relative order-4 grid w-full shrink-0 grid-cols-3 overflow-hidden rounded-b-[20px] border-t-2 border-[#2f6b3c]"
+            : "relative order-4 grid w-full shrink-0 grid-cols-4 overflow-hidden rounded-b-[20px] border-t-2 border-[#2f6b3c]"
         }
       >
         <button
@@ -276,9 +288,25 @@ export function HubHeader({
               : `${BAR_BUTTON} ${BAR_SITES}`
           }
         >
-          <Globe2 aria-hidden="true" className="h-4 w-4 shrink-0" />
+          <Globe2 aria-hidden="true" className="hub-bar-icon h-4 w-4 shrink-0" />
           <span className={compact ? "hidden sm:inline" : ""}>Sites</span>
         </button>
+
+        <a
+          href={DISCORD_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Join our Discord"
+          title="Join our Discord"
+          className={
+            compact
+              ? `${PILL_BUTTON} w-10 px-0 sm:w-auto sm:px-2.5 ${BAR_DISCORD}`
+              : `${BAR_BUTTON} ${BAR_DISCORD}`
+          }
+        >
+          <DiscordIcon className="hub-bar-icon h-4 w-4 shrink-0" />
+          <span className={compact ? "hidden sm:inline" : ""}>Discord</span>
+        </a>
 
         <button
           type="button"
@@ -291,7 +319,7 @@ export function HubHeader({
               : `${BAR_BUTTON} ${BAR_SETTINGS}`
           }
         >
-          <Settings aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.4} />
+          <Settings aria-hidden="true" className="hub-bar-icon hub-gear h-4 w-4 shrink-0" strokeWidth={2.4} />
           {!compact && <span>Settings</span>}
         </button>
 
@@ -308,14 +336,16 @@ export function HubHeader({
               : `${BAR_BUTTON} ${BAR_ACCOUNT}`
           }
         >
-          <UserRound aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2.4} />
+          <UserRound aria-hidden="true" className="hub-bar-icon h-4 w-4 shrink-0" strokeWidth={2.4} />
           <span className={compact ? "hidden sm:inline" : ""}>Guest</span>
-          <ChevronDown
-            aria-hidden="true"
-            className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 ${
-              openMenu === "account" ? "rotate-180" : ""
-            }`}
-          />
+          {compact && (
+            <ChevronDown
+              aria-hidden="true"
+              className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 ${
+                openMenu === "account" ? "rotate-180" : ""
+              }`}
+            />
+          )}
         </button>
       </div>
 

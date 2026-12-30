@@ -64,6 +64,31 @@
   }
 }
 
+/* Small motions for the board: tiles settle in one after another, and a
+   Settings pane slides up when its tab opens. Both use only transform and
+   opacity so they stay cheap and stop for reduced-motion visitors. */
+@keyframes tile-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes settings-pane-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .network-pop {
   animation: network-pop 320ms cubic-bezier(0.2, 0, 0, 1) both;
 }
@@ -105,9 +130,32 @@
   .network-pop,
   .menu-panel-in,
   .menu-item-in,
+  .tile-in,
+  .game-tile,
+  .settings-shell section,
   .network-icon:hover::after,
   .network-icon:focus-visible::after {
     animation: none;
+  }
+
+  .game-tile,
+  .game-tile:hover,
+  .game-tile:active,
+  .game-tile img,
+  .game-tile:hover img,
+  .tile-plays,
+  .game-tile:hover .tile-plays,
+  .hub-chip,
+  .hub-chip:hover,
+  .hub-chip:active,
+  .hub-bar-btn,
+  .hub-bar-btn:hover .hub-bar-icon,
+  .hub-bar-btn:hover .hub-gear,
+  .settings-shell *,
+  .settings-close,
+  .settings-close:hover {
+    transition: none !important;
+    transform: none !important;
   }
 
   .network-icon::after {
@@ -227,27 +275,42 @@ html.game-running #root {
   grid-column: span 2;
   grid-row: span 2;
 }
-.hub-mosaic .group img {
+.game-tile img {
   transition:
-    transform 220ms ease-out,
+    transform 260ms ease-out,
     opacity 200ms ease-out;
 }
-.hub-mosaic .group:hover img,
-.hub-mosaic .group:focus-visible img {
+.game-tile:hover img,
+.game-tile:focus-visible img {
   transform: scale(1.06);
 }
 
 /* Game blocks: a chunky rounded card with a thick ring in the game's genre
-   accent, a short drop shadow and the name always along the bottom. */
+   accent, a short drop shadow and the name always along the bottom. Tiles
+   settle in with a short pop, then lift and zoom their cover on hover. */
 .game-tile {
   border: 3px solid var(--tile-accent, #ffd43b);
   box-shadow:
     0 5px 0 0 rgba(20, 74, 38, 0.32),
     0 12px 20px -12px rgba(8, 44, 22, 0.6);
   transition:
-    transform 160ms ease-out,
-    box-shadow 160ms ease-out;
+    transform 170ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 170ms ease-out;
+  animation: tile-in 300ms cubic-bezier(0.2, 0, 0, 1) backwards;
 }
+.hub-mosaic > .game-tile:nth-child(2) { animation-delay: 20ms; }
+.hub-mosaic > .game-tile:nth-child(3) { animation-delay: 40ms; }
+.hub-mosaic > .game-tile:nth-child(4) { animation-delay: 60ms; }
+.hub-mosaic > .game-tile:nth-child(5) { animation-delay: 80ms; }
+.hub-mosaic > .game-tile:nth-child(6) { animation-delay: 100ms; }
+.hub-mosaic > .game-tile:nth-child(7) { animation-delay: 120ms; }
+.hub-mosaic > .game-tile:nth-child(8) { animation-delay: 140ms; }
+.hub-mosaic > .game-tile:nth-child(9) { animation-delay: 160ms; }
+.hub-mosaic > .game-tile:nth-child(10) { animation-delay: 180ms; }
+.hub-mosaic > .game-tile:nth-child(11) { animation-delay: 200ms; }
+.hub-mosaic > .game-tile:nth-child(12) { animation-delay: 220ms; }
+.hub-mosaic > .game-tile:nth-child(13) { animation-delay: 240ms; }
+.hub-mosaic > .game-tile:nth-child(14) { animation-delay: 260ms; }
 @media (hover: hover) and (pointer: fine) {
   .game-tile:hover {
     transform: translateY(-3px);
@@ -257,7 +320,16 @@ html.game-running #root {
   }
 }
 .game-tile:active {
-  transform: translateY(0);
+  transform: translateY(0) scale(0.98);
+}
+.tile-plays {
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .game-tile:hover .tile-plays,
+  .game-tile:focus-visible .tile-plays {
+    transform: translateY(-1px) scale(1.08);
+  }
 }
 .tile-caption-title {
   font-size: 11.5px;
@@ -285,14 +357,110 @@ html.game-running #root {
     0 18px 30px -18px rgba(8, 44, 22, 0.55);
 }
 
+/* Quick chips: a small hop on hover and a press on click. */
+.hub-chip {
+  transition:
+    transform 150ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hub-chip:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 3px 0 0 rgba(20, 74, 38, 0.2);
+  }
+}
+.hub-chip:active {
+  transform: translateY(0) scale(0.95);
+}
+
+/* Footer buttons of the box: icons wiggle on hover, the gear turns, and a
+   press pushes the button down a touch. */
+.hub-bar-btn {
+  transition:
+    transform 140ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 150ms ease,
+    filter 150ms ease;
+}
+.hub-bar-btn:active {
+  transform: translateY(1px) scale(0.97);
+}
+.hub-bar-icon,
+.hub-gear {
+  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .hub-bar-btn:hover .hub-bar-icon {
+    transform: translateY(-1px) rotate(-8deg) scale(1.12);
+  }
+  .hub-bar-btn:hover .hub-gear {
+    transform: rotate(38deg) scale(1.1);
+  }
+}
+
+/* Menu rows slide in one after another under the box. */
+.menu-panel-in a,
+.menu-panel-in button {
+  animation: menu-item-in 180ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+.menu-panel-in a:nth-child(2),
+.menu-panel-in button:nth-child(2) { animation-delay: 25ms; }
+.menu-panel-in a:nth-child(3),
+.menu-panel-in button:nth-child(3) { animation-delay: 50ms; }
+.menu-panel-in a:nth-child(4),
+.menu-panel-in button:nth-child(4) { animation-delay: 75ms; }
+.menu-panel-in a:nth-child(5),
+.menu-panel-in button:nth-child(5) { animation-delay: 100ms; }
+.menu-panel-in a:nth-child(6),
+.menu-panel-in button:nth-child(6) { animation-delay: 125ms; }
+.menu-panel-in a:nth-child(7),
+.menu-panel-in button:nth-child(7) { animation-delay: 150ms; }
+
+/* Settings dialog: white and green like the Sites menu. Panes slide in when
+   a tab opens, buttons press down a touch, the close X turns on hover, and
+   the scrollbar matches the light card. */
+.settings-shell {
+  color: #12351f;
+  scrollbar-color: rgba(47, 107, 60, 0.35) transparent;
+  scrollbar-width: thin;
+}
+.settings-shell section {
+  animation: settings-pane-in 220ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+.settings-shell button:not(:disabled):active {
+  scale: 0.985;
+}
+.settings-shell [role="switch"] span {
+  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.settings-close {
+  transition:
+    transform 180ms ease,
+    background-color 140ms ease,
+    color 140ms ease;
+}
+.settings-close:hover {
+  transform: rotate(90deg);
+}
+.settings-shell ::-webkit-scrollbar-thumb {
+  background: rgba(47, 107, 60, 0.28);
+}
+.settings-shell ::-webkit-scrollbar-thumb:hover {
+  background: rgba(47, 107, 60, 0.45);
+}
+
+/* The pieces above are declared after the first reduced-motion block, so stop
+   their motion here as well. Without this, the later rules would win. */
 @media (prefers-reduced-motion: reduce) {
-  .hub-mosaic .group img,
-  .hub-mosaic .group:hover img,
-  .hub-mosaic .group:focus-visible img,
   .game-tile,
-  .game-tile:hover {
-    transition: none;
-    transform: none;
+  .menu-panel-in a,
+  .menu-panel-in button,
+  .settings-shell section {
+    animation: none !important;
+  }
+  .settings-shell button:not(:disabled):active {
+    scale: none;
   }
 }
 

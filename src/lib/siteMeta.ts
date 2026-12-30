@@ -35,6 +35,10 @@ export const SITE_MIRRORS: SiteMirror[] = [
   { name: "vh-prod-math-class-main-6f638f-09230ec8.livemy.site", url: "https://vh-prod-math-class-main-6f638f-09230ec8.livemy.site/", note: "May lag behind updates", timeoutMs: 10000 },
 ];
 
+// Community Discord invite for the top-left box button. Replace this link when
+// the site has its own server invite.
+export const DISCORD_URL = "https://discord.gg/mathclass";
+
 // The Sites button lists the mirrors above plus the Google Sites backup page.
 export const OTHER_SITE_LINKS: { name: string; url: string; note: string }[] = [
   ...SITE_MIRRORS.map(({ name, url, note }) => ({ name, url, note })),

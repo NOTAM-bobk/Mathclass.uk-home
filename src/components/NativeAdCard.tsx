@@ -1,9 +1,9 @@
 import * as React from "react";
 
-// The network's native banner (300x250 or wider), shown as one card inside the
-// game catalog. It is built like a game card: the same square rounded frame,
-// the same chunky ring, and a small Sponsored pill in the corner, so it reads
-// as part of the board instead of a box glued on top of the games.
+// The network's native banner (300x250 or wider), shown as one big 2x2 tile
+// inside the All games mosaic, after the first six games. It uses the same
+// game-tile ring, lift and shadow, with a small Sponsored pill in the corner,
+// so it reads as part of the board instead of a box glued on top of the games.
 //
 // The network's code needs a container with a fixed id in its own document. The
 // first card renders that container in the page and loads the script once. A
@@ -84,7 +84,8 @@ export function NativeAdCard({
   return (
     <article
       aria-label="Sponsored"
-      className={`native-ad-card group relative aspect-[4/3] w-full overflow-hidden rounded-[18px] border-[3px] border-white/80 bg-white shadow-[0_5px_0_0_rgba(20,74,38,0.3),0_12px_20px_-12px_rgba(8,44,22,0.55)] ${className}`}
+      style={{ "--tile-accent": "#ffd43b" } as React.CSSProperties}
+      className={`native-ad-card game-tile group relative h-full w-full overflow-hidden rounded-[18px] bg-white ${className}`}
     >
       <div className="native-ad-card__slot absolute inset-0 flex items-center justify-center overflow-hidden bg-white">
         {framed ? (
