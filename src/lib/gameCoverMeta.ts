@@ -37,3 +37,8 @@ export function loadGameCoverMeta(): Promise<Record<string, GameCoverMeta>> {
 export function gameCoverMeta(id: string): GameCoverMeta | null {
   return meta?.[id] ?? null;
 }
+
+/** True once the cover size list has arrived (or its request failed). */
+export function coverMetaLoaded(): boolean {
+  return meta !== null;
+}

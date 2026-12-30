@@ -37,7 +37,6 @@ export interface GameDetailProps {
   genreHref: string | null;
   isFavorite: boolean;
   loading: boolean;
-  slow: boolean;
   closing: boolean;
   issueDetail: string | null;
   iframeRef: React.RefObject<HTMLIFrameElement | null>;
@@ -72,7 +71,6 @@ export function GameDetail({
   genreHref,
   isFavorite,
   loading,
-  slow,
   closing,
   issueDetail,
   iframeRef,
@@ -136,7 +134,7 @@ export function GameDetail({
       <p role="status" aria-live="polite" className="sr-only">
         Now playing {game.name}
       </p>
-      <div className="mx-auto w-full max-w-[104rem] px-3 py-3 sm:px-5 sm:py-4">
+      <div className="mx-auto w-full max-w-[104rem] px-2 py-2 sm:px-5 sm:py-4">
         <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_23rem]">
           <div className="flex min-w-0 flex-col gap-3">
             {/* Stage: the game, its bar, and the notices that belong to it. */}
@@ -256,19 +254,6 @@ export function GameDetail({
                         Keep visible
                       </button>
                     </span>
-                  </div>
-                )}
-                {slow && !loading && (
-                  <div className="absolute inset-x-3 bottom-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#171717]/95 px-3 py-2 text-[11px] text-zinc-300 shadow-lg">
-                    <span>This game is taking a while, or it may not allow embedding.</span>
-                    <a
-                      href={game.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-semibold text-[#ffd43b] underline decoration-[#ffd43b]/40 underline-offset-2"
-                    >
-                      Open in a new tab
-                    </a>
                   </div>
                 )}
               </div>

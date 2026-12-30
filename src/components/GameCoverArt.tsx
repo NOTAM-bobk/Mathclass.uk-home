@@ -1,5 +1,5 @@
 import * as React from "react";
-import { gameCoverMeta, loadGameCoverMeta } from "@/lib/gameCoverMeta";
+import { coverMetaLoaded, gameCoverMeta, loadGameCoverMeta } from "@/lib/gameCoverMeta";
 import { SITE_VERSION } from "@/lib/changelog";
 
 // The same cover is used by the catalog cards, the recently played row and the
@@ -100,21 +100,32 @@ export function GameCoverArt({
   // card uses /covers/<id>.webp directly, so all the fetch adds is the srcset
   // variants.
   const [meta, setMeta] = React.useState(() => gameCoverMeta(game.id));
+  const [metaReady, setMetaReady] = React.useState(coverMetaLoaded);
   React.useEffect(() => {
-    if (gameCoverMeta(game.id)) return;
+    if (coverMetaLoaded()) {
+      setMeta(gameCoverMeta(game.id));
+      setMetaReady(true);
+      return;
+    }
     let active = true;
-    loadGameCoverMeta().then(() => {
-      if (active) setMeta(gameCoverMeta(game.id));
+    loadGameCoverMeta().then((map) => {
+      if (!active) return;
+      setMeta(map[game.id] ?? null);
+      setMetaReady(true);
     });
     return () => {
       active = false;
     };
   }, [game.id]);
+  // A local cover loads straight away. Other covers wait for the size list so
+  // the card asks for the right file once, instead of loading the big cover
+  // and then swapping to a smaller one when the list arrives.
+  const localCover = LOCAL_GAME_COVERS[game.id] || "";
   const coverUrl =
-    meta?.src ||
-    (game.cover ? `/covers/${game.id}.webp?v=${SITE_VERSION}` : "") ||
-    LOCAL_GAME_COVERS[game.id] ||
-    "";
+    localCover ||
+    (metaReady
+      ? meta?.src || (game.cover ? `/covers/${game.id}.webp?v=${SITE_VERSION}` : "")
+      : "");
   const srcSet = meta?.srcset || undefined;
   const showCover = !!coverUrl && failedCover !== coverUrl;
   const activeSource = showCover ? coverUrl : "";
@@ -173,9 +184,9 @@ export function GameCoverArt({
           onError={() => setFailedCover(coverUrl)}
           className={`${imageClass} ${loaded ? "opacity-100" : "opacity-0"}`}
         />
-      ) : (
+      ) : metaReady || !game.cover ? (
         <GeneratedCover name={game.name} accent={accent} icon={icon} compact={compact} />
-      )}
+      ) : null}
     </div>
   );
 }

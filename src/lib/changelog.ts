@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.52";
+export const SITE_VERSION = "1.9.53";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,18 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.53",
+    date: "December 2026",
+    title: "A full-width phone board, slimmer Settings and a faster hub",
+    changes: [
+      "The phone board now uses the full width: three columns of square tiles edge to edge, a larger top-left box and a single scrolling row of category chips.",
+      "Settings no longer shows the General, Notifications or Referrals sections, and the Proxies & mirrors pane no longer shows the FreeToGame credit.",
+      "Removed the \"This game is taking a while\" notice from the game launcher.",
+      "Added a soft blurred fade along the bottom edge of the board.",
+      "Made the site faster: returning visitors see the last catalog at once, each cover loads once at the right size, off-screen tiles skip rendering, the catalog and cover list start loading earlier, and the scroll position saves after scrolling pauses instead of on every frame.",
+    ],
+  },
   {
     version: "1.9.52",
     date: "December 2026",

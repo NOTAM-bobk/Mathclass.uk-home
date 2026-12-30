@@ -43,7 +43,6 @@ import {
 } from "lucide-react";
 import { applyTabCloak, loadTabCloakSettings, saveTabCloakSettings, type TabCloakSettings } from "./lib/tabCloak";
 import { BUG_REPORT_FORM_URL } from "./lib/siteMeta";
-import { maybeNotifyNewGames, notifySiteUpdate } from "./lib/gameNotifications";
 import { canInstall, onInstallAvailabilityChange, promptInstall } from "./lib/pwaInstall";
 import { finalizePlaySession, startPlayStatsClock } from "./lib/playStats";
 import { loadCatalog } from "./lib/catalog";
@@ -143,8 +142,11 @@ export function App() {
         const res = await checkForUpdate();
         if (isMounted && res.hasUpdate) {
           setUpdateReady(true);
-          // Reach the OS too, even when this tab is the one on screen.
-          void notifySiteUpdate(res.latestVersion, res.latestBuildIso);
+          // Reach the OS too, even when this tab is the one on screen. The
+          // notification code loads only when an update is actually found.
+          void import("./lib/gameNotifications")
+            .then(({ notifySiteUpdate }) => notifySiteUpdate(res.latestVersion, res.latestBuildIso))
+            .catch(() => {});
         }
       } catch {}
     };
@@ -204,9 +206,17 @@ export function App() {
   const handleInstallApp = React.useCallback(() => promptInstall(), []);
 
   // Visitors who allowed notifications hear about games that were actually added.
+  // Only those visitors download the notification code.
   React.useEffect(() => {
+    let alertsOn = false;
+    try {
+      alertsOn = localStorage.getItem("polytrack_notifications") === "on";
+    } catch {}
+    if (!alertsOn) return;
     loadCatalog()
-      .then((games) => maybeNotifyNewGames(games))
+      .then((games) =>
+        import("./lib/gameNotifications").then(({ maybeNotifyNewGames }) => maybeNotifyNewGames(games))
+      )
       .catch(() => {});
   }, []);
 
@@ -563,7 +573,7 @@ export function App() {
         <main
           id="main"
           tabIndex={-1}
-          className="relative flex min-h-0 flex-1 flex-col px-3 pb-3 pt-2.5 focus:outline-none sm:px-5 sm:pb-4 sm:pt-3"
+          className="relative flex min-h-0 flex-1 flex-col px-0 pb-0 pt-0 focus:outline-none sm:px-5 sm:pb-4 sm:pt-3"
         >
           <GameCatalog
             header={
@@ -595,8 +605,6 @@ export function App() {
         <React.Suspense fallback={null}>
           <SettingsModal
             isOpen={settingsOpen}
-            updateReady={updateReady}
-            onUpdateReadyChange={setUpdateReady}
             onClose={closeSettings}
             onLockNow={() => setIsUnlocked(false)}
             onReportBug={() => {

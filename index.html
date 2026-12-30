@@ -72,10 +72,14 @@
          so no third-party font host is needed. The faces are declared in
          dist/styles.css; this preload starts the one the page always uses. -->
     <link rel="preload" href="/fonts/AlloVariableFriendly.woff2" as="font" type="font/woff2" crossorigin>
+    <!-- Start the catalog and cover size list with the bundle instead of
+         waiting for the app to boot and ask for them. -->
+    <link rel="preload" href="/catalog.json" as="fetch" crossorigin="anonymous">
+    <link rel="preload" href="/covers/meta.json" as="fetch" crossorigin="anonymous">
 
     <!-- Prebuilt Tailwind CSS (npm run build:css) -->
     <link rel="stylesheet" href="/dist/styles.css">
-    <link rel="modulepreload" href="/dist/home.bundle-2C7WOKFJ.js">
+    <link rel="modulepreload" href="/dist/home.bundle-L64DI6BO.js">
 
     <style>
       * {
@@ -318,7 +322,9 @@
     </style>
 </head>
 <body class="bg-zinc-950 text-zinc-100 antialiased selection:bg-zinc-700 selection:text-white">
-    <div id="boot-loader" aria-hidden="true" style="position:fixed;inset:0;z-index:999;background:#09090b;"></div>
+    <div id="boot-loader" aria-hidden="true" style="position:fixed;inset:0;z-index:999;background:#86da83;display:flex;align-items:center;justify-content:center;">
+      <img src="/images/hub-icon.svg" alt="" width="56" height="56" style="width:56px;height:56px;border-radius:14px;box-shadow:0 4px 0 rgba(20,74,38,.28);">
+    </div>
     <div id="root">
       <!-- seo:prerender:start -->
 <div id="seo-prerender">
@@ -420,7 +426,7 @@
 
     <!-- Pre-compiled application bundle. It is an ES module so the settings
          and change log dialogs load as separate chunks on first use. -->
-    <script type="module" src="/dist/home.bundle-2C7WOKFJ.js"></script>
+    <script type="module" src="/dist/home.bundle-L64DI6BO.js"></script>
 
     <!-- No page-level click-handling ad scripts are loaded. The networks'
          clickunder and popunder units used to sit here: they opened a tab on

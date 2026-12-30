@@ -32,7 +32,7 @@ import { SHARE_EVENT } from "./ShareButton";
 import { NativeAdCard } from "./NativeAdCard";
 import { useAdFreeActive } from "@/lib/adFree";
 import { RANDOM_GAME_EVENT } from "./RandomGameButton";
-import { loadCatalog } from "@/lib/catalog";
+import { cachedCatalog, loadCatalog } from "@/lib/catalog";
 import { isProxiedFreetogameUrl, proxiedFreetogameUrl } from "@/lib/freetogame";
 import { loadDownloadedPackIds, onDownloadedPacksChange } from "@/lib/gamePacks";
 import type { GameItem } from "@/data/gameItem";
@@ -654,7 +654,9 @@ export function GameCatalog({
   // tile in the home mosaic and a compact bar above filtered results.
   header?: React.ReactNode;
 }) {
-  const [games, setGames] = React.useState<GameItem[]>([]);
+  // Returning visitors start from the last catalog this browser saved, so the
+  // board paints at once while the fresh copy loads in the background.
+  const [games, setGames] = React.useState<GameItem[]>(() => withProxiedGameUrls(cachedCatalog()));
   const [catalogLoading, setCatalogLoading] = React.useState(true);
   const [catalogError, setCatalogError] = React.useState("");
   // The grid pages in, so a big category does not mount hundreds of cards at once.
@@ -663,7 +665,6 @@ export function GameCatalog({
   const [launcherNonce, setLauncherNonce] = React.useState(0);
   const launcherReloadedRef = React.useRef(false);
   const [launcherLoaded, setLauncherLoaded] = React.useState(false);
-  const [launcherSlow, setLauncherSlow] = React.useState(false);
   const launcherIframeRef = React.useRef<HTMLIFrameElement>(null);
   const [launcherIssue, setLauncherIssue] = React.useState<{ reason: HiddenGameReason; detail: string } | null>(null);
   // Minecraft 1.8 asks how to play before it starts. The choice is shown first,
@@ -784,11 +785,26 @@ export function GameCatalog({
     } catch {}
   }, []);
 
-  const handleCatalogScroll = React.useCallback(
-    (event: React.UIEvent<HTMLDivElement>) => {
-      rememberCatalogScroll(event.currentTarget.scrollTop);
+  const scrollSaveTimerRef = React.useRef<number | null>(null);
+  const handleCatalogScroll = React.useCallback((event: React.UIEvent<HTMLDivElement>) => {
+    // Keep the position in memory at once, but write to session storage only
+    // after scrolling pauses: a storage write on every scroll frame stutters.
+    const value = Math.max(0, Math.round(event.currentTarget.scrollTop));
+    savedCatalogScrollRef.current = value;
+    if (scrollSaveTimerRef.current) window.clearTimeout(scrollSaveTimerRef.current);
+    scrollSaveTimerRef.current = window.setTimeout(() => {
+      scrollSaveTimerRef.current = null;
+      try {
+        sessionStorage.setItem(CATALOG_SCROLL_KEY, String(savedCatalogScrollRef.current));
+      } catch {}
+    }, 150);
+  }, []);
+
+  React.useEffect(
+    () => () => {
+      if (scrollSaveTimerRef.current) window.clearTimeout(scrollSaveTimerRef.current);
     },
-    [rememberCatalogScroll]
+    []
   );
 
   const markCatalogScrollTouched = React.useCallback(() => {
@@ -930,7 +946,6 @@ export function GameCatalog({
       setLauncherNonce((value) => value + 1);
       launcherReloadedRef.current = false;
       setLauncherLoaded(false);
-      setLauncherSlow(false);
       setLauncherIssue(null);
     },
     [],
@@ -977,7 +992,6 @@ export function GameCatalog({
     launcherCloseTimerRef.current = window.setTimeout(() => {
       launcherCloseTimerRef.current = null;
       setLauncherGame(null);
-      setLauncherSlow(false);
       setLauncherClosing(false);
     }, 180);
   }, []);
@@ -1207,12 +1221,10 @@ export function GameCatalog({
   React.useEffect(() => {
     if (!launcherGame) return;
     document.documentElement.dataset.gameLauncher = "open";
-    const slowTimer = window.setTimeout(() => setLauncherSlow(true), 8000);
     return () => {
       delete document.documentElement.dataset.gameLauncher;
-      window.clearTimeout(slowTimer);
     };
-  }, [launcherGame, launcherNonce]);
+  }, [launcherGame]);
 
   // The how-to-play choice closes with Escape, like the launcher does.
   React.useEffect(() => {
@@ -1235,7 +1247,6 @@ export function GameCatalog({
       if (launcherReloadedRef.current) return;
       launcherReloadedRef.current = true;
       setLauncherLoaded(false);
-      setLauncherSlow(false);
       setLauncherNonce((value) => value + 1);
     };
     document.addEventListener("visibilitychange", reloadOnReturn);
@@ -1461,7 +1472,7 @@ export function GameCatalog({
 
   return (
     <div
-      className={`relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl ${
+      className={`relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-none sm:rounded-3xl ${
         launcherGame ? "border border-white/[0.06] bg-[#0d1118]" : ""
       }`}
     >
@@ -1478,7 +1489,6 @@ export function GameCatalog({
               genreHref={genre ? genrePath(genre.slug) : null}
               isFavorite={favoriteIds.has(launcherGame.id)}
               loading={!launcherLoaded}
-              slow={launcherSlow}
               closing={launcherClosing}
               issueDetail={launcherIssue?.detail ?? null}
               iframeRef={launcherIframeRef}
@@ -1492,7 +1502,6 @@ export function GameCatalog({
               onReport={() => onReportBug?.(launcherGame.name)}
               onReload={() => {
                 setLauncherLoaded(false);
-                setLauncherSlow(false);
                 launcherReloadedRef.current = false;
                 setLauncherNonce((value) => value + 1);
               }}
@@ -1524,7 +1533,7 @@ export function GameCatalog({
             onKeyDown={markCatalogScrollTouched}
             className="min-h-0 flex-1 overflow-y-auto"
           >
-            <div className="mx-auto flex w-full max-w-[110rem] flex-col gap-7 px-1.5 py-2 sm:gap-8 sm:px-3 sm:py-3">
+            <div className="hub-board mx-auto flex w-full max-w-[110rem] flex-col gap-6 px-1 pb-10 pt-1.5 sm:gap-8 sm:px-3 sm:pb-8 sm:pt-3">
               {catalogError && (
                 <p role="alert" className="rounded-2xl border-2 border-red-700/30 bg-white/95 px-3.5 py-3 text-xs font-semibold text-red-700">
                   {catalogError}
@@ -1598,7 +1607,7 @@ export function GameCatalog({
                 <div
                   role="group"
                   aria-label="Filter games by category"
-                  className="mb-4 flex flex-wrap gap-1.5"
+                  className="no-scrollbar -mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
                 >
                   {hubFilters.map((cat) => {
                     const active = selectedCategory === cat.id;
@@ -1683,6 +1692,7 @@ export function GameCatalog({
               )}
             </div>
           </div>
+          <div aria-hidden="true" className="bottom-edge-blur" />
         </>
       )}
 

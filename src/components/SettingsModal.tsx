@@ -1,21 +1,7 @@
-import { checkForUpdate, applyUpdate, type CheckUpdateResult } from "@/lib/updateChecker";
 import * as React from "react";
-import { X, ArrowLeft, ChevronRight, Lock, ShieldAlert, Check, Key, ShieldCheck, Eye, EyeOff, Bell, Globe, Download, Trash2, Bug, BarChart3, Timer, MousePointerClick, Gamepad2, Trophy, Search, LayoutGrid, WifiOff, EyeOff as CloakIcon, Siren, Link2, Mail, RotateCcw, Gift, ExternalLink, Keyboard, RefreshCw, CheckCircle2, Share2 } from "lucide-react";
-import { loadReferrals, type ReferralLink } from "@/lib/referrals";
-import { SITE_VERSION } from "@/lib/changelog";
+import { X, ArrowLeft, ChevronRight, Lock, ShieldAlert, Check, Key, ShieldCheck, Eye, EyeOff, Globe, Download, Trash2, Bug, BarChart3, Timer, MousePointerClick, Gamepad2, Trophy, Search, WifiOff, EyeOff as CloakIcon, Siren, Link2, Mail, Keyboard, Share2 } from "lucide-react";
 import { useDialogFocus } from "@/lib/dialogFocus";
 import { testFrameLoad } from "@/lib/frameReachability";
-
-import {
-  isNotificationsEnabled,
-  notificationsSupported,
-  notificationPermission,
-  requestNotificationPermission,
-  setNotificationsEnabled,
-  showNewGameNotification,
-  startBackgroundNotifications,
-  stopBackgroundNotifications,
-} from "@/lib/gameNotifications";
 import type { TabCloakSettings } from "@/lib/tabCloak";
 import { formatLastUpdated, LAST_UPDATED_ISO } from "@/lib/lastUpdated";
 import {
@@ -37,7 +23,6 @@ import {
   subscribePlayStats,
   type PlayStats,
 } from "@/lib/playStats";
-import { hardResetSite } from "@/lib/hardReset";
 import { SITE_MIRRORS } from "@/lib/siteMeta";
 import { canInstall, isInstalled, isIos, onInstallAvailabilityChange, promptInstall } from "@/lib/pwaInstall";
 
@@ -56,8 +41,6 @@ interface SettingsModalProps {
   onConfigChange?: (enabled: boolean, password: string) => void;
   tabCloakSettings: TabCloakSettings;
   onTabCloakChange: (settings: TabCloakSettings) => void;
-  updateReady?: boolean;
-  onUpdateReadyChange?: (ready: boolean) => void;
 }
 
 const PANIC_PRESETS = [
@@ -69,14 +52,12 @@ const PANIC_PRESETS = [
 
 type ProxyCheckStatus = "idle" | "checking" | "reachable" | "blocked";
 
-type DesktopTab = "general" | "install" | "shortcuts" | "stats" | "security" | "notifications" | "cloak" | "panic" | "referrals" | "support" | "offline" | "proxies";
+type DesktopTab = "install" | "shortcuts" | "stats" | "security" | "cloak" | "panic" | "support" | "offline" | "proxies";
 
 const DESKTOP_NAV: { heading: string; items: { id: DesktopTab; label: string; icon: React.ComponentType<{ className?: string }>; keywords: string }[] }[] = [
-  { heading: "General", items: [
-    { id: "general", label: "General", icon: LayoutGrid, keywords: "general layout startup updates version check for update update now" },
+  { heading: "App", items: [
     { id: "install", label: "Install app", icon: Download, keywords: "install app pwa home screen desktop standalone add to home screen" },
     { id: "shortcuts", label: "Keyboard shortcuts", icon: Keyboard, keywords: "keyboard shortcuts hotkeys keys command palette ctrl k meta k search panic escape enter" },
-    { id: "notifications", label: "Notifications", icon: Bell, keywords: "notifications new games alerts" },
   ] },
   { heading: "Privacy & safety", items: [
     { id: "security", label: "Site lock", icon: Lock, keywords: "password lock security site" },
@@ -89,7 +70,6 @@ const DESKTOP_NAV: { heading: string; items: { id: DesktopTab; label: string; ic
   ] },
   { heading: "About & links", items: [
     { id: "proxies", label: "Proxies & mirrors", icon: Link2, keywords: "proxies mirrors" },
-    { id: "referrals", label: "Referrals", icon: Gift, keywords: "referral referrals reward rewards links partners support exclusive" },
     { id: "support", label: "Support", icon: Mail, keywords: "support contact email help games@mathclass.uk bug report message" },
   ] },
 ];
@@ -161,8 +141,6 @@ export function SettingsModal({
   onConfigChange,
   tabCloakSettings,
   onTabCloakChange,
-  updateReady = false,
-  onUpdateReadyChange
 }: SettingsModalProps) {
   const [isDesktop, setIsDesktop] = React.useState(
     () => typeof window !== "undefined" && window.matchMedia(DESKTOP_LAYOUT_QUERY).matches
@@ -174,7 +152,7 @@ export function SettingsModal({
     mq.addEventListener("change", update);
     return () => mq.removeEventListener("change", update);
   }, []);
-  const [desktopTab, setDesktopTab] = React.useState<DesktopTab>("general");
+  const [desktopTab, setDesktopTab] = React.useState<DesktopTab>("install");
   // Touch-only devices have no keyboard, so the shortcut reference would list
   // keys the visitor cannot press.
   const [hasKeyboard, setHasKeyboard] = React.useState(canHoverPointer);
@@ -232,44 +210,17 @@ export function SettingsModal({
     [hasKeyboard, installed]
   );
 
+  const availableTabIds = React.useMemo(
+    () => navGroups.flatMap((group) => group.items.map((item) => item.id)),
+    [navGroups]
+  );
+
   React.useEffect(() => {
-    if (desktopTab === "shortcuts" && !hasKeyboard) setDesktopTab("general");
-    if (desktopTab === "install" && installed) setDesktopTab("general");
-    if (mobileSection === "shortcuts" && !hasKeyboard) setMobileSection(null);
-    if (mobileSection === "install" && installed) setMobileSection(null);
-  }, [hasKeyboard, installed, desktopTab, mobileSection]);
-
-  const [checkingUpdate, setCheckingUpdate] = React.useState(false);
-  const [updateCheckResult, setUpdateCheckResult] = React.useState<CheckUpdateResult | null>(null);
-  const [updatingNow, setUpdatingNow] = React.useState(false);
-
-  const hasUpdate = Boolean(updateReady || updateCheckResult?.hasUpdate);
-
-  const handleCheckForUpdates = async () => {
-    if (checkingUpdate) return;
-    setCheckingUpdate(true);
-    try {
-      const result = await checkForUpdate();
-      setUpdateCheckResult(result);
-      if (result.hasUpdate) {
-        onUpdateReadyChange?.(true);
-      }
-    } catch (err) {
-      console.warn("Update check failed:", err);
-    } finally {
-      setCheckingUpdate(false);
+    if (!availableTabIds.includes(desktopTab)) {
+      setDesktopTab(availableTabIds[0] ?? "security");
     }
-  };
-
-  const handleUpdateNow = async () => {
-    if (updatingNow) return;
-    setUpdatingNow(true);
-    try {
-      await applyUpdate();
-    } catch {
-      window.location.reload();
-    }
-  };
+    if (mobileSection && !availableTabIds.includes(mobileSection)) setMobileSection(null);
+  }, [availableTabIds, desktopTab, mobileSection]);
 
   const activeTab: DesktopTab | null = isDesktop ? desktopTab : mobileSection;
   const paneStyle = (tab: DesktopTab): React.CSSProperties => ({
@@ -284,26 +235,11 @@ export function SettingsModal({
   );
   React.useEffect(() => {
     if (!isOpen) return;
-    setDesktopTab("general");
+    setDesktopTab(availableTabIds[0] ?? "security");
     setMobileSection(null);
+    // Only reset when the dialog opens; browsing sections must not jump back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
-
-  // Referral cards come from referrals.json; load them the first time the dialog
-  // opens instead of on every page load.
-  const [referrals, setReferrals] = React.useState<ReferralLink[]>([]);
-  const [referralsLoaded, setReferralsLoaded] = React.useState(false);
-  React.useEffect(() => {
-    if (!isOpen || referralsLoaded) return;
-    let cancelled = false;
-    void loadReferrals().then((links) => {
-      if (cancelled) return;
-      setReferrals(links);
-      setReferralsLoaded(true);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen, referralsLoaded]);
 
   // Site Lock states
   const [siteLockEnabled, setSiteLockEnabled] = React.useState(() => {
@@ -320,17 +256,6 @@ export function SettingsModal({
   const [playStats, setPlayStats] = React.useState<PlayStats>(loadPlayStats);
   const [statsEnabled, setStatsEnabled] = React.useState(isPlayStatsEnabled);
 
-  // Hard reset asks once before wiping everything this browser kept for the site.
-  const [resetConfirming, setResetConfirming] = React.useState(false);
-  const [resetting, setResetting] = React.useState(false);
-  const resetConfirmTimer = React.useRef<number | null>(null);
-
-  React.useEffect(() => {
-    return () => {
-      if (resetConfirmTimer.current) window.clearTimeout(resetConfirmTimer.current);
-    };
-  }, []);
-
   // Proxy reachability, checked only once the mirrors scroll into view
   const [proxyStatus, setProxyStatus] = React.useState<Record<string, ProxyCheckStatus>>({});
   const proxySectionRef = React.useRef<HTMLDivElement>(null);
@@ -343,12 +268,6 @@ export function SettingsModal({
   const [packProgress, setPackProgress] = React.useState<GamePackProgress | null>(null);
   const [packNotice, setPackNotice] = React.useState("");
   const [packError, setPackError] = React.useState("");
-
-  // New game notifications
-  const [notificationsOn, setNotificationsOn] = React.useState(isNotificationsEnabled);
-  const [notificationNotice, setNotificationNotice] = React.useState("");
-  const [notificationError, setNotificationError] = React.useState("");
-  const [permission, setPermission] = React.useState(notificationPermission);
 
   // Panic redirect states
   const [panicUrl, setPanicUrl] = React.useState(() => {
@@ -502,47 +421,6 @@ export function SettingsModal({
     setTimeout(() => setLockSaved(false), 2200);
   };
 
-  const handleToggleNotifications = async () => {
-    if (notificationsOn) {
-      setNotificationsEnabled(false);
-      setNotificationsOn(false);
-      void stopBackgroundNotifications();
-      setNotificationError("");
-      setNotificationNotice("New game alerts turned off for this browser.");
-      return;
-    }
-
-    if (!notificationsSupported()) {
-      setNotificationError("This browser does not support notifications.");
-      return;
-    }
-
-    // Called straight from the click so the browser shows its permission prompt.
-    const result = await requestNotificationPermission();
-    setPermission(notificationPermission());
-
-    if (result === "granted") {
-      setNotificationsEnabled(true);
-      setNotificationsOn(true);
-      // The background check reaches the visitor with the hub closed too.
-      void startBackgroundNotifications();
-      setNotificationError("");
-      const sent = await showNewGameNotification();
-      setNotificationNotice(
-        sent ? "Enabled — check for your new game alert." : "Enabled. Alerts are on for this browser."
-      );
-      return;
-    }
-
-    setNotificationsOn(false);
-    setNotificationNotice("");
-    setNotificationError(
-      result === "denied"
-        ? "Notifications are blocked for this site. Allow them in your browser's site settings, then try again."
-        : "The permission prompt was dismissed. Turn this on again to retry."
-    );
-  };
-
   const mostPlayed = [...playStats.games]
     .sort((a, b) => b.playMs - a.playMs || b.clicks - a.clicks || b.lastPlayedAt - a.lastPlayedAt)
     .slice(0, 5);
@@ -630,14 +508,6 @@ export function SettingsModal({
     if (list.scrollHeight - list.scrollTop - list.clientHeight > 48) return;
     loadMoreGamePacks();
   };
-
-  const notificationStatusLabel = !notificationsSupported()
-    ? "Unsupported"
-    : permission === "denied"
-      ? "Blocked"
-      : notificationsOn
-        ? "On"
-        : "Off";
 
   const handleDownloadPack = async (pack: GamePack) => {
     if (packBusyId) return;
@@ -730,20 +600,6 @@ export function SettingsModal({
     localStorage.setItem("polytrack_panic_url", finalUrl);
     setPanicSaved(true);
     setTimeout(() => setPanicSaved(false), 2200);
-  };
-
-  const handleHardReset = () => {
-    if (resetting) return;
-    if (!resetConfirming) {
-      setResetConfirming(true);
-      if (resetConfirmTimer.current) window.clearTimeout(resetConfirmTimer.current);
-      resetConfirmTimer.current = window.setTimeout(() => setResetConfirming(false), 6000);
-      return;
-    }
-    if (resetConfirmTimer.current) window.clearTimeout(resetConfirmTimer.current);
-    setResetConfirming(false);
-    setResetting(true);
-    void hardResetSite();
   };
 
   return (
@@ -930,111 +786,6 @@ export function SettingsModal({
             )}
           </nav>
         )}
-
-        <div style={paneStyle("general")}>
-        <section className="flex flex-col gap-3 border-t border-[#2f6b3c]/15 pt-3" aria-labelledby="layout-controls-title">
-          {/* Check for updates card */}
-          <div style={CARD_STYLE} className="flex flex-col gap-2.5 p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-2.5">
-                <div style={ICON_TILE} className="mt-0.5 shrink-0 p-1.5 text-[#1f7a44]">
-                  <RefreshCw aria-hidden="true" className={`h-4 w-4 ${checkingUpdate ? "animate-spin" : ""}`} />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-medium text-[#12351f]">Updates</span>
-                    <span style={CHIP_STYLE} className="px-2 py-0.5 font-mono text-[11px] text-[#4a7357]">
-                      v{SITE_VERSION}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-[#4a7357]">
-                    See whether a newer build exists.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {hasUpdate ? (
-              <div className="flex items-start gap-2.5 rounded-lg border border-[#2f6b3c]/15 bg-[#f2faf2] p-3 text-xs">
-                <Download aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#4a7357]" />
-                <div className="min-w-0 flex-1">
-                  <div className="font-medium text-[#12351f]">
-                    Update available {updateCheckResult?.latestVersion ? `(v${updateCheckResult.latestVersion})` : ""}
-                  </div>
-                  <div className="mt-0.5 text-[11px] text-[#4a7357]">
-                    Reloads the page. Saves and progress stay.
-                  </div>
-                </div>
-              </div>
-            ) : updateCheckResult ? (
-              <div className="flex items-center gap-2 rounded-lg border border-[#2f6b3c]/15 bg-[#f7fcf7] px-3 py-2 text-xs text-[#4a7357]">
-                <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-[#1f7a44]" />
-                <span>Latest version, v{SITE_VERSION}.</span>
-              </div>
-            ) : null}
-
-            {updateCheckResult?.error && (
-              <p className="text-[11px] text-red-600">{updateCheckResult.error}</p>
-            )}
-
-            <div className="flex flex-wrap items-center gap-2 pt-0.5">
-              <button
-                type="button"
-                onClick={handleCheckForUpdates}
-                disabled={checkingUpdate || updatingNow}
-                style={CHIP_STYLE}
-                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-[#1c4a2c] transition-colors hover:bg-[#dff2e1] hover:text-[#12351f] disabled:opacity-60"
-              >
-                <RefreshCw aria-hidden="true" className={`h-3.5 w-3.5 ${checkingUpdate ? "animate-spin text-[#2a5a3a]" : "text-[#4a7357]"}`} />
-                <span>{checkingUpdate ? "Checking…" : updateCheckResult ? "Check again" : "Check for updates"}</span>
-              </button>
-
-              {hasUpdate && (
-                <button
-                  type="button"
-                  onClick={handleUpdateNow}
-                  disabled={updatingNow}
-                  className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-[#1f5a33] bg-[#ffd43b] px-3.5 py-2 text-xs font-bold text-[#1a1404] shadow-[0_2px_0_0_rgba(20,74,38,0.35)] transition hover:bg-[#ffe066] active:translate-y-[2px] active:shadow-none disabled:cursor-wait"
-                >
-                  <Download aria-hidden="true" className="h-3.5 w-3.5" />
-                  <span>{updatingNow ? "Updating…" : "Update now"}</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div style={CARD_SOFT_STYLE} className="flex flex-col gap-2.5 p-4">
-            <div className="flex items-start gap-2">
-              <RotateCcw aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#5a7d66]" />
-              <div className="min-w-0">
-                <div className="text-sm font-medium text-[#1c4a2c]">Hard reset</div>
-                <div className="text-xs text-[#5a7d66]">
-                  Clears this site’s cache, local storage, cookies and offline copy, then reloads. Saved settings,
-                  favourites and progress on this device are erased.
-                </div>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleHardReset}
-              disabled={resetting}
-              className={`inline-flex cursor-pointer items-center justify-center gap-1.5 self-start rounded-xl border-2 px-3 py-2 text-xs font-bold transition-colors disabled:cursor-wait ${
-                resetConfirming
-                  ? "border-red-400 bg-red-50 text-red-700"
-                  : "border-red-200 bg-white text-red-600 hover:bg-red-50"
-              }`}
-            >
-              <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-              <span>{resetting ? "Resetting…" : resetConfirming ? "Click again to erase everything" : "Hard reset and reload"}</span>
-            </button>
-            <p role="status" className="text-[11px] leading-relaxed text-[#5a7d66]">
-              {resetConfirming
-                ? "This cannot be undone. Click again within a few seconds."
-                : "Use this when an update seems stuck on an old version."}
-            </p>
-          </div>
-        </section>
-        </div>
 
         {/* Install as an app: the button uses the browser's own PWA prompt. */}
         <div style={paneStyle("install")}>
@@ -1438,94 +1189,6 @@ export function SettingsModal({
         </section>
         </div>
 
-        {/* Notifications: new games */}
-        <div style={paneStyle("notifications")}>
-        <section className="flex flex-col gap-3 border-t border-[#2f6b3c]/15 pt-3" aria-labelledby="notifications-title">
-          <div className="flex items-center gap-2">
-            <div
-              style={ICON_TILE}
-              className="p-1.5 text-[#2a5a3a]"
-            >
-              <Bell
-                aria-hidden="true"
-                className={`w-4 h-4 ${notificationsOn ? "text-[#1f7a44]" : "text-[#4a7357]"}`}
-              />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 text-base font-medium text-[#12351f]">
-                <span id="notifications-title">Notification settings</span>
-              </div>
-              <div className="text-xs text-[#4a7357]">
-                Alerts for new games.
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-2 rounded-lg border border-[#2f6b3c]/15 bg-[#f7fcf7] px-3 py-2 text-xs text-[#4a7357]">
-            <ShieldAlert aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5a7d66]" />
-            Install the app first. Notifications need it.
-          </div>
-
-          {/* Option: New game notifications */}
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-[#2f6b3c]/15 bg-[#f7fcf7] p-3">
-            <div>
-              <div className="flex items-center gap-2 text-sm font-medium text-[#1c4a2c]">
-                <span>New game notifications</span>
-                <span
-                  className={`font-mono text-[11px] ${
-                    notificationsOn
-                      ? "text-[#1f7a44]"
-                      : permission === "denied"
-                        ? "text-red-600"
-                        : "text-[#5a7d66]"
-                  }`}
-                >
-                  {notificationStatusLabel}
-                </span>
-              </div>
-              <div className="text-xs text-[#4a7357]">
-                Get an alert when a new game drops
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleToggleNotifications}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-150 ease-out ease-out ${
-                notificationsOn ? "bg-[#2f8b53]" : "bg-[#c3d8c9]"
-              }`}
-              role="switch"
-              aria-checked={notificationsOn}
-              aria-label="New game notifications"
-            >
-              <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition-transform duration-150 ease-out ease-out ${
-                  notificationsOn ? "translate-x-5" : "translate-x-0"
-                }`}
-              />
-            </button>
-          </div>
-
-          {notificationError && (
-            <p role="alert" className="text-xs font-medium text-red-600">
-              {notificationError}
-            </p>
-          )}
-
-          {!notificationError && notificationNotice && (
-            <p role="status" className="text-xs font-medium text-[#1f7a44]">
-              {notificationNotice}
-            </p>
-          )}
-
-          <p className="text-[11px] leading-normal text-[#5a7d66]">
-            {permission === "denied"
-              ? "Your browser is blocking notifications for this site. Re-allow them in the site settings next to the address bar."
-              : "Alerts are sent once per new version of the site. Install the hub to keep getting them while it is closed; settings stay on this device."}
-          </p>
-        </section>
-        </div>
-
         {/* Offline: per-game packs */}
         <div style={paneStyle("offline")}>
         <section className="flex flex-col gap-3 border-t border-[#2f6b3c]/15 pt-3" aria-labelledby="offline-title">
@@ -1880,9 +1543,9 @@ export function SettingsModal({
         </section>
         </div>
 
-        {/* About: proxy links, mirror list and game data credits */}
+        {/* About: proxy links and mirror list */}
         <div style={paneStyle("proxies")}>
-        <section aria-label="Proxies and game data" className="flex flex-col gap-3 border-t border-[#2f6b3c]/15 pt-3">
+        <section aria-label="Proxies and mirrors" className="flex flex-col gap-3 border-t border-[#2f6b3c]/15 pt-3">
           <div style={CARD_STYLE} className="flex flex-col gap-1.5 p-3">
             <div className="flex items-center gap-2 text-sm font-medium text-[#12351f]">
               <Globe aria-hidden="true" className="h-3.5 w-3.5 text-[#5a7d66]" />
@@ -1947,25 +1610,6 @@ export function SettingsModal({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="text-sm font-medium text-[#12351f]">Game data</div>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-[#5a7d66]">
-                Some of the free-to-play browser games in the catalog come from the FreeToGame database.
-              </p>
-            </div>
-            <a
-              href="https://www.freetogame.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={CHIP_STYLE}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#2a5a3a] transition-colors hover:bg-[#dff2e1] hover:text-[#12351f]"
-            >
-              <Globe aria-hidden="true" className="h-3.5 w-3.5 text-[#4a7357]" />
-              <span>FreeToGame</span>
-            </a>
-          </div>
-
           <p className="text-[11px] text-[#5a7d66]" title={`Build ${LAST_UPDATED_ISO}`}>
             Last updated {formatLastUpdated()}
           </p>
@@ -2016,70 +1660,6 @@ export function SettingsModal({
         </section>
         </div>
 
-        {/* Referrals: add or edit links in referrals.json; this pane reads that file. */}
-        <div style={paneStyle("referrals")}>
-        <section
-          aria-labelledby="referrals-title"
-          className="flex flex-col gap-3 border-t border-[#2f6b3c]/15 pt-3"
-        >
-          <div className="flex items-center gap-2 text-base font-medium text-[#12351f]">
-            <Gift aria-hidden="true" className="h-4 w-4 text-[#4a7357]" />
-            <h3 id="referrals-title">Referrals</h3>
-          </div>
-          <p className="text-xs leading-relaxed text-[#4a7357]">
-            Hand-picked links that can earn you a reward and help keep math_games free.
-          </p>
-
-          {!referralsLoaded && (
-            <p role="status" className="rounded-xl border border-[#2f6b3c]/15 bg-[#f7fcf7] px-3 py-2 text-[11px] text-[#5a7d66]">
-              Loading links…
-            </p>
-          )}
-
-          {referralsLoaded && referrals.length === 0 && (
-            <p className="rounded-xl border border-dashed border-[#2f6b3c]/25 bg-[#f7fcf7] px-3 py-2.5 text-[11px] leading-relaxed text-[#5a7d66]">
-              No referral links yet. Add them to referrals.json and they will appear here.
-            </p>
-          )}
-
-          {referrals.length > 0 && (
-            <ul className="flex flex-col gap-2">
-              {referrals.map((referral) => (
-                <li key={referral.id}>
-                  <a
-                    href={referral.url}
-                    target="_blank"
-                    rel="noopener sponsored nofollow"
-                    className="group flex items-start justify-between gap-3 rounded-xl border border-[#2f6b3c]/15 bg-[#f7fcf7] p-4 transition-colors hover:border-[#2f6b3c]/45 hover:bg-[#e8f6e9]"
-                  >
-                    <span className="min-w-0">
-                      <span className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-medium text-[#12351f]">{referral.title}</span>
-                        {referral.badge && (
-                          <span className="font-mono text-[11px] text-[#5a7d66]">{referral.badge}</span>
-                        )}
-                      </span>
-                      {referral.description && (
-                        <span className="mt-1 block text-xs leading-relaxed text-[#4a7357]">
-                          {referral.description}
-                        </span>
-                      )}
-                    </span>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[#5a7d66] transition-colors group-hover:text-[#12351f]">
-                      {referral.cta || "Open"}
-                      <ExternalLink aria-hidden="true" className="h-3 w-3" />
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <p className="text-[11px] leading-relaxed text-[#5a7d66]">
-            Some links are referrals: using them may earn math_games a reward at no extra cost to you.
-          </p>
-        </section>
-        </div>
         </div>
       </div>
     </div>
