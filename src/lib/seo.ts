@@ -182,9 +182,10 @@ export function applyGenreSeo(slug: string, games?: GameItem[]) {
     canonical: renderGenreUrl(genre.slug),
     keywords: [
       `${genre.label} games`,
-      `unblocked ${genre.label.toLowerCase()} games`,
-      `${genre.label.toLowerCase()} games at school`,
-      "unblocked games",
+      `fun ${genre.label.toLowerCase()} games`,
+      `${genre.label.toLowerCase()} puzzle games`,
+      "fun math puzzle games",
+      "brain games",
     ].join(", "),
   });
   setPageJsonLd(renderGenreJsonLd(genre, genreGames(games || [], genre.slug)));
@@ -196,7 +197,12 @@ export function applyGameSeo(game: GameItem) {
     title: renderGameTitle(game),
     description: renderGameDescription(game),
     canonical: gameUrl(game.id),
-    keywords: [plainText(game.name), `${plainText(game.name)} unblocked`, ...(game.tags || [])]
+    keywords: [
+      plainText(game.name),
+      `play ${plainText(game.name)} online`,
+      `fun ${plainText(game.name)} puzzle game`,
+      ...(game.tags || []),
+    ]
       .slice(0, 6)
       .join(", ")
       .toLowerCase(),

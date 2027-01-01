@@ -1,19 +1,19 @@
-# mathclass.uk — Unblocked Games at School
+# mathclass.uk — Play Fun Math Puzzle Games to Boost Your Knowledge
 
-> mathclass.uk is a free browser game hub with 700+ unblocked-style games for school breaks: arcade, puzzle, driving, multiplayer and classroom favourites such as Slope, BitLife and Retro Bowl. Every game opens in the browser with no downloads, no accounts and no installs.
+> mathclass.uk is a free browser puzzle and brain-game hub with 700+ games for quick breaks at school: number puzzles, logic challenges, brain teasers, arcade rounds and classroom favourites such as 2048, Slope, BitLife and Retro Bowl. Every game opens in the browser with no downloads, no accounts and no installs.
 
 Canonical site: https://mathclass.uk/
 
 ## Main pages
 
-- [Unblocked games at school](https://mathclass.uk/): the full catalog, searchable and filterable by genre.
+- [Fun math puzzle games](https://mathclass.uk/): the full catalog, searchable and filterable by genre.
 - [Sitemap](https://mathclass.uk/sitemap.xml): the home page, every genre page and every indexable game page.
 - [Catalog JSON](https://mathclass.uk/catalog.json): machine-readable list of every game (id, name, description, tags, url).
-- [About](https://mathclass.uk/about): Who runs mathclass.uk, how the games are chosen, how the site is paid for and how to reach us. An independent browser game hub for school breaks.
+- [About](https://mathclass.uk/about): Who runs mathclass.uk, how the games are chosen, how the site is paid for and how to reach us. A free browser puzzle hub for school breaks.
 - [Privacy and ads](https://mathclass.uk/privacy): What mathclass.uk stores on your device, what the ads and analytics see, and how to clear it. No account is needed and favourites stay in your browser.
 - [Terms](https://mathclass.uk/terms): The rules for using mathclass.uk: the content disclaimer, copyright and takedown, ads, and the limits of what this site promises.
 - [Device guide](https://mathclass.uk/compatibility): Which devices play mathclass.uk games: Chromebook, Windows and Mac laptop, iPad, Android and iPhone. Plus school filter, keyboard and offline tips.
-- [Compare sites](https://mathclass.uk/alternatives): How mathclass.uk compares with Poki, CrazyGames, Coolmath Games and classic unblocked lists on accounts, installs, ads and school fit.
+- [Compare sites](https://mathclass.uk/alternatives): How mathclass.uk compares with Poki, CrazyGames, Coolmath Games and classic game lists on accounts, installs, ads and school fit.
 
 ## Browse by genre
 
@@ -59,14 +59,15 @@ Canonical site: https://mathclass.uk/
 
 ## Questions people ask
 
-- What are unblocked games? Unblocked games are browser games you can open in a normal tab without installing anything. mathclass.uk keeps more than 700 HTML5 games on one page, so a quick round fits inside a school break and nothing has to be added to the computer.
-- Can I play these games at school? Every game here runs in the browser, so there is nothing for a school laptop or Chromebook to install. Whether a particular title loads depends on your school's network filter — if one game is blocked, open another from the catalog or search for a different title.
+- What are fun math puzzle games? Fun math puzzle games are browser games that make you think while you play: number puzzles, logic grids, brain teasers and quick challenges that open in a tab with nothing to install. mathclass.uk keeps more than 700 games on one page, so a short brain break fits between lessons.
+- How do puzzle games boost your knowledge? Puzzle and logic games practise pattern spotting, memory, planning and problem solving. A quick round can wake up your brain before a lesson, and harder levels give you something new to work out each time you play.
+- Can I play these games at school? Every game runs in the browser, so there is nothing for a school laptop or Chromebook to install. Open the site in a normal tab, pick a puzzle or a quick game, and close the tab when the lesson starts.
 - Do I need to download or install anything? No. Games open in the page, and there is no installer, no extension and no app store step. A few heavier 3D titles take longer to load the first time, so give them a moment on a slow school connection.
 - Do the games work on a Chromebook or a phone? Most do. HTML5 and touch-friendly games work on Chromebooks, Windows laptops, iPads and phones. Games that need a keyboard or mouse are marked in their description, so you can pick something that fits the device you are on.
 - Are the games free? Yes. Every game on mathclass.uk is free to play and the site is supported by ads. There are no accounts, no purchases and no paywalls.
 - Who runs mathclass.uk, and is it safe to use at school? mathclass.uk is an independent, ad-funded project. Play needs no sign-up and no personal details, and favourites stay on your device. The about page and the privacy and ads policy explain the funding, the ads and the data in plain terms.
 - Where are the terms and the content disclaimer? The terms page holds the content disclaimer, the copyright and takedown process, the advertising rules and the limits of what the site promises. The privacy and ads policy explains what data the site uses.
-- How do I find a specific game? Use the search box in the header for a game name, or browse by genre such as action, puzzle, driving or multiplayer. Favourites and recently played games stay on your own device, so you can jump back into the same game next time.
+- How do I find a specific game? Use the search box in the header for a game name, or browse by genre such as puzzle, action, driving or multiplayer. Favourites and recently played games stay on your own device, so you can jump back into the same game next time.
 
 ## Notes
 

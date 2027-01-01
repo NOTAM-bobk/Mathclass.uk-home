@@ -34,11 +34,11 @@ export const POPULAR_LIMIT = 24;
 export const ROBOTS_INDEX =
   "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";
 
-export const HOME_TITLE = "Unblocked Games at School – Play Free Online | mathclass.uk";
+export const HOME_TITLE = "Play Fun Math Puzzle Games to Boost Your Knowledge";
 export const HOME_DESCRIPTION =
-  "Play 700+ free unblocked games at school — action, puzzles, driving and classics like Minecraft and BitLife. No downloads, no sign-in, Chromebook-ready.";
+  "Play fun math puzzle games to boost your knowledge. Solve number puzzles, logic challenges and brain teasers in your browser. Free, with no downloads.";
 export const HOME_KEYWORDS =
-  "unblocked games, unblocked games at school, unblocked games 66, free browser games, school games, chromebook games, play games at school, unblocked games for school";
+  "fun math puzzle games, math puzzle games, math games, brain teaser games, logic puzzle games, number puzzle games, educational games, knowledge games, free browser games";
 
 export const HEAD_START = "<!-- seo:head:start -->";
 export const HEAD_END = "<!-- seo:head:end -->";
@@ -152,7 +152,7 @@ export const GENRES = [
     label: "Action",
     note: "fast rounds of shooting, fighting and dodging",
     description:
-      "Play free unblocked action games at school — arena fights, brawls, tank duels and shooters in your browser, no download and no sign-in.",
+      "Play fun action games to boost your knowledge — fast rounds of shooting, fighting and dodging, free in your browser with no download or sign-in.",
     tags: ["action", "combat", "3d combat", "arena", "brawler", "shooter", "tanks", "fighting", "crossover"],
     names: ["smash", "brawl", "tank", "shootout", "snout", "happy wheels"],
     play: "A round here is short: fight, get hit and start again, so nothing carries over between attempts.",
@@ -166,7 +166,7 @@ export const GENRES = [
     label: "Puzzle",
     note: "logic, brain teasers and block puzzlers",
     description:
-      "Play free unblocked puzzle games at school — logic grids, brain teasers, escape rooms and tile matchers that open in your browser with nothing to install.",
+      "Play fun puzzle games to boost your knowledge — logic, brain teasers and block puzzlers, free in your browser with no download or sign-in.",
     tags: ["puzzle", "logic", "quiz", "trivia", "brain", "challenge", "escape", "strategy", "tower defense", "math"],
     names: ["quiz", "portal", "school", "bloxorz", "2048", "bloons", "rope", "cut the rope"],
     play: "The level waits while you think, so you can plan a move and come back to it.",
@@ -180,7 +180,7 @@ export const GENRES = [
     label: "Arcade",
     note: "one-more-go classics and endless runners",
     description:
-      "Play free unblocked arcade games at school — quick classics, retro rounds and endless runners that load right in the browser, with no install and no sign-in.",
+      "Play fun arcade games to boost your knowledge — one-more-go classics and endless runners, free in your browser with no download or sign-in.",
     tags: ["arcade", "retro", "classic", "runner", "platformer", "skill", "speedrun", "parkour", "jumper", "rhythm"],
     names: ["jump", "bird", "run", "ovo", "hook", "geometry", "ice-cream", "vex"],
     play: "Press start, run as far as you can, and restart in one click; the score is the only thing that carries over.",
@@ -194,7 +194,7 @@ export const GENRES = [
     label: "Driving",
     note: "racing, drifting, parking and stunt tracks",
     description:
-      "Play free unblocked driving games at school — racing, drifting, parking and stunt tracks that open in your browser with no download and no sign-in.",
+      "Play fun driving games to boost your knowledge — racing, drifting, parking and stunt tracks, free in your browser with no download or sign-in.",
     tags: ["driving", "racing", "tracks", "stunts", "drift", "4x4", "offroad", "cars", "sci-fi"],
     names: ["drive", "moto", "drift", "hexgl", "polytrack"],
     play: "Arrow keys or WASD drive the vehicle, and a restart button puts you back at the start of the track.",
@@ -208,7 +208,7 @@ export const GENRES = [
     label: "Multiplayer",
     note: "two-player and online matches",
     description:
-      "Play free unblocked multiplayer games at school — shared-keyboard two-player titles and online rooms that load in the browser with no account.",
+      "Play fun multiplayer games to boost your knowledge — two-player and online matches, free in your browser with no download or sign-in.",
     tags: ["multiplayer", "2 player", "battle", "co-op", "online", "pvp", "io"],
     names: ["multiplayer", "2 player"],
     play: "Two players share one keyboard: one takes WASD while the other uses the arrow keys.",
@@ -222,7 +222,7 @@ export const GENRES = [
     label: "Shooting",
     note: "first-person and arena shooters",
     description:
-      "Play free unblocked shooting games at school — arena shooters, sniper rounds and tank battles that run in the browser with no download or sign-in.",
+      "Play fun shooting games to boost your knowledge — arena shooters, sniper rounds and tank battles, free in your browser with no download or sign-in.",
     tags: ["shooting", "shooter", "fps", "gun", "sniper", "tanks"],
     names: ["shoot", "sniper", "gun", "war"],
     play: "The mouse aims and fires, WASD moves, and a round ends when the match or the wave does.",
@@ -236,7 +236,7 @@ export const GENRES = [
     label: "Sports",
     note: "football, basketball, soccer and pool",
     description:
-      "Play free unblocked sports games at school — football, basketball, soccer and pool titles that open right in the browser with nothing to install.",
+      "Play fun sports games to boost your knowledge — football, basketball, soccer and pool, free in your browser with no download or sign-in.",
     tags: ["sports", "football", "basketball", "soccer"],
     names: ["bowl", "basket"],
     play: "One match at a time: pick a team or take a shot and play until the whistle.",
@@ -250,7 +250,7 @@ export const GENRES = [
     label: "Platformer",
     note: "jumping, running and precision levels",
     description:
-      "Play free unblocked platformer games at school — jumping, running and parkour levels that load in your browser with nothing to install.",
+      "Play fun platformer games to boost your knowledge — jumping, running and precision levels, free in your browser with no download or sign-in.",
     tags: ["platformer", "parkour", "jumper", "runner", "speedrun", "obstacles", "reflex"],
     names: ["jump", "run"],
     play: "Space or the up arrow jumps, and a failed attempt restarts at the last checkpoint.",
@@ -264,7 +264,7 @@ export const GENRES = [
     label: "Adventure",
     note: "story quests and exploration",
     description:
-      "Play free unblocked adventure games at school — story quests, escape rooms and survival rounds that open in your browser, with no download or account.",
+      "Play fun adventure games to boost your knowledge — story quests, escape rooms and survival rounds, free in your browser with no download or sign-in.",
     tags: ["adventure", "escape", "rpg", "quest", "survival", "space"],
     names: ["adventure", "quest"],
     play: "Progress carries between screens, so read the opening instructions before closing the tab.",
@@ -278,7 +278,7 @@ export const GENRES = [
     label: "Casual",
     note: "relaxed pick-up-and-play titles",
     description:
-      "Play free unblocked casual games at school — relaxed, pick-up-and-play titles that load in the browser with no downloads, no account and no install.",
+      "Play fun casual games to boost your knowledge — relaxed pick-up-and-play titles, free in your browser with no download or sign-in.",
     tags: ["casual", "idle", "clicker", "simulation", "cooking", "rpg", "pets", "training", "management", "fishing"],
     names: ["cookie", "fishing", "papa", "duck", "bitlife", "behold"],
     play: "A few clicks are enough to start, and the game explains the rest as you go.",
@@ -292,7 +292,7 @@ export const GENRES = [
     label: "Strategy",
     note: "tower defence, tactics and planning",
     description:
-      "Play free unblocked strategy games at school — tower defence, tactics and management titles that run in your browser, with no install and no sign-in.",
+      "Play fun strategy games to boost your knowledge — tower defence, tactics and management titles, free in your browser with no download or sign-in.",
     tags: ["strategy", "tower defense", "tycoon", "management", "defense", "card", "rts"],
     names: ["tower", "tycoon", "defense"],
     play: "Plan a wave or a purchase, then let it run and adjust; nothing here depends on fast reflexes.",
@@ -306,7 +306,7 @@ export const GENRES = [
     label: "Idle",
     note: "clickers and games that play themselves",
     description:
-      "Play free unblocked idle games at school — clickers, simulators and incremental titles that keep running in your browser, with no download or sign-in.",
+      "Play fun idle games to boost your knowledge — clickers, simulators and incremental titles, free in your browser with no download or sign-in.",
     tags: ["idle", "clicker", "incremental", "upgrade", "simulation", "farming"],
     names: ["idle", "clicker", "tycoon"],
     play: "Click to earn, buy the next upgrade, and let the counter run while you do something else.",
@@ -404,9 +404,9 @@ export const INFO_PAGES = [
     slug: "about",
     label: "About",
     schemaType: "AboutPage",
-    title: "About mathclass.uk – Free Unblocked Games for School",
+    title: "About mathclass.uk – Fun Math Puzzle Games",
     description:
-      "Who runs mathclass.uk, how the games are chosen, how the site is paid for and how to reach us. An independent browser game hub for school breaks.",
+      "Who runs mathclass.uk, how the games are chosen, how the site is paid for and how to reach us. A free browser puzzle hub for school breaks.",
     eyebrow: "Independent · free · no accounts",
     h1: "About mathclass.uk",
     lede: "mathclass.uk is a free browser game hub. This page says who makes it, how the catalog is built, and how the site pays for itself.",
@@ -422,7 +422,7 @@ export const INFO_PAGES = [
         paragraphs: [
           "The name is about the time, not the subject. It is the class you get a break from.",
           "The catalog is games, not maths lessons. If you do want number and logic games, the puzzle shelf has 2048, brain teasers, escape rooms and tower defence.",
-          "The name can look confusing in a search result, so every page title and description says what the site is: free unblocked games in the browser.",
+          "The name can look confusing in a search result, so every page title and description says what the site is: fun math puzzle and brain games in the browser.",
         ],
       },
       {
@@ -793,12 +793,12 @@ export const INFO_PAGES = [
     slug: "alternatives",
     label: "Compare sites",
     schemaType: "CollectionPage",
-    title: "Unblocked Games Alternatives – Compare Sites | mathclass.uk",
+    title: "Math Puzzle Game Sites – Compare Sites | mathclass.uk",
     description:
-      "How mathclass.uk compares with Poki, CrazyGames, Coolmath Games and classic unblocked lists on accounts, installs, ads and school fit.",
+      "How mathclass.uk compares with Poki, CrazyGames, Coolmath Games and classic game lists on accounts, installs, ads and school fit.",
     eyebrow: "Comparison · honest limits · school fit",
-    h1: "How other unblocked game sites compare",
-    lede: "This page compares this hub with the sites people usually name when they search for unblocked games. Other sites change often, so check them before you rely on one.",
+    h1: "How other math puzzle game sites compare",
+    lede: "This page compares this hub with the sites people usually name when they search for fun puzzle and browser games. Other sites change often, so check them before you rely on one.",
     updated: "15 December 2026",
     updatedIso: "2026-12-15",
     intro: [],
@@ -1145,7 +1145,7 @@ function renderHead({
     metaTag(
       "property",
       "og:image:alt",
-      imageAlt || `${SITE_NAME} — unblocked games at school`,
+      imageAlt || `${SITE_NAME} — play fun math puzzle games to boost your knowledge`,
     ),
     metaTag("property", "og:locale", "en_US"),
     metaTag("name", "twitter:card", "summary_large_image"),
@@ -1155,7 +1155,7 @@ function renderHead({
     metaTag(
       "name",
       "twitter:image:alt",
-      imageAlt || `${SITE_NAME} — unblocked games at school`,
+      imageAlt || `${SITE_NAME} — play fun math puzzle games to boost your knowledge`,
     ),
   );
   // The site graph never changes between routes; the page graph does. Keeping
@@ -1172,7 +1172,7 @@ function siteGraph() {
     "@id": `${SITE_URL}/#website`,
     url: `${SITE_URL}/`,
     name: SITE_NAME,
-    alternateName: [SITE_ALTERNATE_NAME, "Unblocked Games at School"],
+    alternateName: [SITE_ALTERNATE_NAME, "Fun Math Puzzle Games"],
     description: HOME_DESCRIPTION,
     inLanguage: "en",
     publisher: { "@id": `${SITE_URL}/#organization` },
@@ -1227,10 +1227,10 @@ export function renderHomeJsonLd({ popular = [], faq = [] } = {}) {
       "@type": "CollectionPage",
       "@id": `${SITE_URL}/#webpage`,
       url: `${SITE_URL}/`,
-      name: "Unblocked Games at School",
+      name: HOME_TITLE,
       description: HOME_DESCRIPTION,
       isPartOf: { "@id": `${SITE_URL}/#website` },
-      about: { "@type": "Thing", name: "Unblocked browser games for school breaks" },
+      about: { "@type": "Thing", name: "Fun math puzzle games and brain teasers for school breaks" },
       inLanguage: "en",
       primaryImageOfPage: {
         "@type": "ImageObject",
@@ -1243,7 +1243,7 @@ export function renderHomeJsonLd({ popular = [], faq = [] } = {}) {
   if (popular.length) {
     graph.push({
       "@type": "ItemList",
-      name: "Popular unblocked games",
+      name: "Popular math puzzle games",
       numberOfItems: popular.length,
       itemListOrder: "https://schema.org/ItemListOrderDescending",
       itemListElement: popular.map((game, index) => listItem(index + 1, game)),
@@ -1275,12 +1275,12 @@ export function renderGenreJsonLd(genre, games = []) {
       "@type": "CollectionPage",
       "@id": `${url}#webpage`,
       url,
-      name: `Unblocked ${entry.label} Games`,
+      name: `Fun ${entry.label} Games to Boost Your Knowledge`,
       description: genreDescription(entry),
       isPartOf: { "@id": `${SITE_URL}/#website` },
       about: {
         "@type": "Thing",
-        name: `Unblocked ${entry.label.toLowerCase()} browser games for school`,
+        name: `Fun ${entry.label.toLowerCase()} games and brain challenges for school breaks`,
       },
       inLanguage: "en",
       primaryImageOfPage: {
@@ -1295,7 +1295,7 @@ export function renderGenreJsonLd(genre, games = []) {
       "@type": "BreadcrumbList",
       "@id": `${url}#breadcrumb`,
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Unblocked games", item: `${SITE_URL}/` },
+        { "@type": "ListItem", position: 1, name: "Fun math puzzle games", item: `${SITE_URL}/` },
         { "@type": "ListItem", position: 2, name: `${entry.label} games`, item: url },
       ],
     },
@@ -1303,7 +1303,7 @@ export function renderGenreJsonLd(genre, games = []) {
   if (listed.length) {
     graph.push({
       "@type": "ItemList",
-      name: `Top ${entry.label.toLowerCase()} games`,
+      name: `Top fun ${entry.label.toLowerCase()} games`,
       numberOfItems: listed.length,
       itemListOrder: "https://schema.org/ItemListOrderDescending",
       itemListElement: listed.map((game, index) => listItem(index + 1, game)),
@@ -1320,7 +1320,7 @@ export function renderGameJsonLd(game) {
   // The site nodes live in their own script on every page (renderSiteJsonLd),
   // so the @id references below always resolve.
   const breadcrumb = [
-    { "@type": "ListItem", position: 1, name: "Unblocked games", item: `${SITE_URL}/` },
+    { "@type": "ListItem", position: 1, name: "Fun math puzzle games", item: `${SITE_URL}/` },
   ];
   if (genre) {
     breadcrumb.push({
@@ -1423,11 +1423,11 @@ export function renderHomePrerender({ content, popular = [], total = 0 }) {
   const intro = Array.isArray(content?.intro) ? content.intro : [];
   const faq = Array.isArray(content?.faq) ? content.faq : [];
   const count = gameCountLabel(total);
-  const inner = `        <p class="seo-eyebrow">${escapeHtml(cleanText(content?.eyebrow || "Unblocked games, free in your browser"))}</p>
-        <h1>${escapeHtml(cleanText(content?.heading || "Unblocked Games at School"))}</h1>
+  const inner = `        <p class="seo-eyebrow">${escapeHtml(cleanText(content?.eyebrow || "Fun math puzzle games · free in your browser"))}</p>
+        <h1>${escapeHtml(cleanText(content?.heading || HOME_TITLE))}</h1>
 ${intro.map((paragraph) => `        <p>${escapeHtml(cleanText(paragraph).replace(/1,500\+/g, count))}</p>`).join("\n")}
-        <nav aria-label="Browse unblocked games by genre">
-          <h2>Browse unblocked games by genre</h2>
+        <nav aria-label="Browse math and puzzle games by genre">
+          <h2>Browse math and puzzle games by genre</h2>
           <ul>
             <li><a href="/">All ${escapeHtml(count)} games</a></li>
 ${GENRES.map(
@@ -1437,13 +1437,13 @@ ${GENRES.map(
           </ul>
         </nav>
         <section aria-labelledby="seo-popular-heading">
-          <h2 id="seo-popular-heading">Popular unblocked games</h2>
+          <h2 id="seo-popular-heading">Popular math puzzle games</h2>
           <ul>
         ${gameLinkList(popular)}
           </ul>
         </section>
         <section aria-labelledby="seo-faq-heading">
-          <h2 id="seo-faq-heading">Unblocked games: frequently asked questions</h2>
+          <h2 id="seo-faq-heading">Fun math puzzle games: frequently asked questions</h2>
 ${faq
   .map(
     (entry) =>
@@ -1471,9 +1471,9 @@ export function renderGenrePrerender(genre, games = []) {
   const listed = genreGames(games, entry.slug, 36);
   const count = genreCount(games, entry.slug);
   const siblings = GENRES.filter((other) => other.slug !== entry.slug);
-  const inner = `        <p class="seo-crumb"><a href="/">Unblocked games</a> › ${escapeHtml(entry.label)}</p>
-        <p class="seo-eyebrow">Unblocked games by genre</p>
-        <h1>Unblocked ${escapeHtml(entry.label)} Games</h1>
+  const inner = `        <p class="seo-crumb"><a href="/">Fun math puzzle games</a> › ${escapeHtml(entry.label)}</p>
+        <p class="seo-eyebrow">Fun brain games by genre</p>
+        <h1>Fun ${escapeHtml(entry.label)} Games to Boost Your Knowledge</h1>
 ${entry.intro.map((paragraph) => `        <p>${escapeHtml(cleanText(paragraph))}</p>`).join("\n")}
         <section aria-labelledby="seo-genre-games-heading">
           <h2 id="seo-genre-games-heading">Top ${escapeHtml(entry.label.toLowerCase())} games</h2>
@@ -1483,9 +1483,9 @@ ${entry.intro.map((paragraph) => `        <p>${escapeHtml(cleanText(paragraph))}
           </ul>
         </section>
         <nav aria-label="Other game genres">
-          <h2>Other unblocked game genres</h2>
+          <h2>Other fun game genres</h2>
           <ul>
-            <li><a href="/">All unblocked games</a></li>
+            <li><a href="/">All fun puzzle games</a></li>
 ${siblings
   .map(
     (other) =>
@@ -1563,7 +1563,7 @@ function infoGenreNav() {
 
 function infoPager(page) {
   const items = [
-    `<li><a href="/">All unblocked games</a></li>`,
+    `<li><a href="/">All fun puzzle games</a></li>`,
     ...INFO_PAGES.filter((other) => other.slug !== page.slug).map(
       (other) => `<li><a href="${infoPagePath(other.slug)}">${escapeHtml(other.label)}</a></li>`,
     ),
@@ -1639,7 +1639,7 @@ export function renderInfoPageJsonLd(page) {
         name: page.h1,
         description: cleanText(page.description),
         isPartOf: { "@id": `${SITE_URL}/#website` },
-        about: { "@type": "Thing", name: `${SITE_NAME} — unblocked games at school` },
+        about: { "@type": "Thing", name: `${SITE_NAME} — fun math puzzle games` },
         inLanguage: "en",
         dateModified: page.updatedIso || undefined,
         primaryImageOfPage: {
@@ -1654,7 +1654,7 @@ export function renderInfoPageJsonLd(page) {
         "@type": "BreadcrumbList",
         "@id": `${url}#breadcrumb`,
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Unblocked games", item: `${SITE_URL}/` },
+          { "@type": "ListItem", position: 1, name: "Fun math puzzle games", item: `${SITE_URL}/` },
           { "@type": "ListItem", position: 2, name: page.label, item: url },
         ],
       },
@@ -1669,8 +1669,9 @@ export function renderInfoPageHead(page) {
     description: page.description,
     keywords: [
       page.label.toLowerCase(),
-      "unblocked games",
-      "unblocked games at school",
+      "fun math puzzle games",
+      "math puzzle games",
+      "brain games",
       "mathclass.uk",
     ].join(", "),
     canonical: infoPageUrl(page.slug),
@@ -1696,7 +1697,7 @@ export function renderInfoPageHtml(page) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     ${renderInfoPageHead(page)}
-    <meta name="application-name" content="Unblocked Games at School">
+    <meta name="application-name" content="Fun Math Puzzle Games">
     <meta name="theme-color" content="#09090b">
     <meta name="color-scheme" content="dark">
     <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -1710,13 +1711,13 @@ ${infoStyles()}
     <a class="skip" href="#main">Skip to content</a>
     <header class="site">
       <div class="wrap">
-        <a class="brand" href="/"><img src="/images/app-icon.svg" alt="" width="26" height="26"><span>${escapeHtml(SITE_NAME)}</span><span class="tag">unblocked games</span></a>
+        <a class="brand" href="/"><img src="/images/app-icon.svg" alt="" width="26" height="26"><span>${escapeHtml(SITE_NAME)}</span><span class="tag">math puzzle games</span></a>
         <a class="play" href="/">Play games</a>
       </div>
     </header>
     <main id="main">
       <div class="wrap">
-        <p class="crumb"><a href="/">Unblocked games</a> › ${escapeHtml(page.label)}</p>
+        <p class="crumb"><a href="/">Fun math puzzle games</a> › ${escapeHtml(page.label)}</p>
         <p class="eyebrow">${escapeHtml(page.eyebrow)}</p>
         <h1>${escapeHtml(page.h1)}</h1>
         <p class="lede">${page.lede}</p>
@@ -1729,7 +1730,7 @@ ${infoStyles()}
     </main>
     <footer class="site">
       <div class="wrap">
-        <p>${escapeHtml(SITE_NAME)} — free games for the break between lessons.</p>
+        <p>${escapeHtml(SITE_NAME)} — fun brain games for the break between lessons.</p>
         <nav aria-label="Site pages">
             ${footerLinks}
             <a href="/bug">Report a bug</a>
@@ -1784,13 +1785,13 @@ export function renderGamePrerender(game, related = []) {
   const genreLabel = genre ? genre.label : "";
   const genreLink = genre
     ? `<a href="${genrePath(genre.slug)}">${escapeHtml(genreLabel.toLowerCase())} games</a>`
-    : `<a href="/">unblocked games</a>`;
+    : `<a href="/">fun math puzzle games</a>`;
   const crumb = genre
-    ? `<p class="seo-crumb"><a href="/">Unblocked games</a> › <a href="${genrePath(genre.slug)}">${escapeHtml(genreLabel)}</a> › ${escapeHtml(name)}</p>`
-    : `<p class="seo-crumb"><a href="/">Unblocked games</a> › ${escapeHtml(name)}</p>`;
+    ? `<p class="seo-crumb"><a href="/">Fun math puzzle games</a> › <a href="${genrePath(genre.slug)}">${escapeHtml(genreLabel)}</a> › ${escapeHtml(name)}</p>`
+    : `<p class="seo-crumb"><a href="/">Fun math puzzle games</a> › ${escapeHtml(name)}</p>`;
   const relatedHeading = genre
     ? `More ${escapeHtml(genreLabel.toLowerCase())} games`
-    : `More unblocked games`;
+    : `More fun brain games`;
 
   // Long names, long catalog copy and long related titles would otherwise push
   // a page past 200 words, while a short one can fall under 150. The sections
@@ -1798,9 +1799,9 @@ export function renderGamePrerender(game, related = []) {
   const build = (relatedLimit, summaryLength, closing) => {
     const summary = trimText(game.description, summaryLength);
     const inner = `        ${crumb}
-        <p class="seo-eyebrow">Unblocked game · ${escapeHtml(genreLabel || "Free in your browser")}</p>
+        <p class="seo-eyebrow">Fun brain game · ${escapeHtml(genreLabel || "Free in your browser")}</p>
         <h1>${escapeHtml(name)}</h1>
-        <p>Play ${escapeHtml(name)} unblocked in your browser — a free ${escapeHtml((genreLabel || "browser").toLowerCase())} game on ${escapeHtml(SITE_NAME)}, with no download and no account.</p>
+        <p>Play ${escapeHtml(name)} in your browser — a free ${escapeHtml((genreLabel || "browser").toLowerCase())} game on ${escapeHtml(SITE_NAME)} that boosts your knowledge while you play, with no download and no account.</p>
         <p>${escapeHtml(summary)}</p>
         <p>${escapeHtml(name)} is listed with the ${genreLink}, tagged ${tags || "in the catalog"}. It opens in the page you are on, so a school laptop or Chromebook has nothing to install.</p>
         <p><a class="seo-play" href="${escapeHtml(playUrl)}">Play ${escapeHtml(name)}</a></p>
@@ -1845,9 +1846,10 @@ export function renderGamePrerender(game, related = []) {
 export function gameTitle(game) {
   const name = cleanText(game?.name);
   const variants = [
-    `${name} – Play Unblocked Games Online | ${SITE_NAME}`,
-    `${name} – Play Unblocked Online | ${SITE_NAME}`,
-    `${name} – Unblocked Games | ${SITE_NAME}`,
+    `${name} – Play Fun Puzzle Game to Boost Knowledge | ${SITE_NAME}`,
+    `${name} – Fun Puzzle Game to Boost Knowledge | ${SITE_NAME}`,
+    `${name} – Fun Puzzle Game | ${SITE_NAME}`,
+    `${name} – Free Brain Game | ${SITE_NAME}`,
     `${name} | ${SITE_NAME}`,
   ];
   for (const title of variants) if (title.length <= TITLE_MAX) return title;
@@ -1859,8 +1861,10 @@ export function gameDescription(game, max = DESCRIPTION_MAX) {
   const name = cleanText(game?.name);
   const description = cleanText(game?.description);
   const genre = gameGenre(game);
-  const kind = genre ? ` A free ${genre.label.toLowerCase()} game.` : " A free browser game.";
-  return trimText(`Play ${name} unblocked in your browser.${kind} ${description}`, max);
+  const kind = genre
+    ? ` A free ${genre.label.toLowerCase()} game that boosts your knowledge.`
+    : " A free browser game that boosts your knowledge.";
+  return trimText(`Play ${name} in your browser.${kind} ${description}`, max);
 }
 
 /** Page title for a genre hub: the target phrase, then the brand. */
@@ -1869,12 +1873,12 @@ export function genreTitle(genre) {
   const entry = genreBySlug(slug);
   if (!entry) return HOME_TITLE;
   const variants = [
-    `Unblocked ${entry.label} Games – Play Free Online at School | ${SITE_NAME}`,
-    `Unblocked ${entry.label} Games – Play Online | ${SITE_NAME}`,
-    `Unblocked ${entry.label} Games | ${SITE_NAME}`,
+    `Fun ${entry.label} Games to Boost Your Knowledge | ${SITE_NAME}`,
+    `Fun ${entry.label} Games for Your Brain | ${SITE_NAME}`,
+    `Fun ${entry.label} Games | ${SITE_NAME}`,
   ];
   for (const title of variants) if (title.length <= TITLE_MAX) return title;
-  return trimText(`Unblocked ${entry.label} Games | ${SITE_NAME}`, TITLE_MAX);
+  return trimText(`Fun ${entry.label} Games | ${SITE_NAME}`, TITLE_MAX);
 }
 
 /** Meta description for a genre hub (at most DESCRIPTION_MAX). */
@@ -1892,7 +1896,7 @@ export function renderHomeHead({ popular = [], faq = [] } = {}) {
     description: HOME_DESCRIPTION,
     keywords: HOME_KEYWORDS,
     canonical: `${SITE_URL}/`,
-    imageAlt: `${SITE_NAME} — free unblocked games at school`,
+    imageAlt: `${SITE_NAME} — play fun math puzzle games to boost your knowledge`,
     jsonLdId: "seo-page-jsonld",
     jsonLd: renderHomeJsonLd({ popular, faq }),
   });
@@ -1909,13 +1913,13 @@ export function renderGenreHead(genre, games = []) {
     description: genreDescription(entry),
     keywords: [
       `${entry.label} games`,
-      `unblocked ${entry.label.toLowerCase()} games`,
-      `${entry.label.toLowerCase()} games at school`,
-      "unblocked games",
-      "free browser games",
+      `fun ${entry.label.toLowerCase()} games`,
+      `${entry.label.toLowerCase()} puzzle games`,
+      "fun math puzzle games",
+      "brain games",
     ].join(", "),
     canonical: genreUrl(entry.slug),
-    imageAlt: `Unblocked ${entry.label} games at school on ${SITE_NAME}`,
+    imageAlt: `Fun ${entry.label} games to boost your knowledge on ${SITE_NAME}`,
     jsonLdId: "seo-page-jsonld",
     jsonLd: renderGenreJsonLd(entry, listed),
   });
@@ -1928,14 +1932,20 @@ export function renderGameHead(game) {
   return renderHead({
     title: gameTitle(game),
     description: gameDescription(game),
-    keywords: [name, `${name} unblocked`, `play ${name} online`, ...tags.slice(0, 5)]
+    keywords: [
+      name,
+      `play ${name} online`,
+      `fun ${name} puzzle game`,
+      `free ${name} brain game`,
+      ...tags.slice(0, 5),
+    ]
       .join(", ")
       .toLowerCase(),
     canonical: gameUrl(game.id),
     // The game's own cover is a better share card (and image-search signal)
     // than the site-wide banner; a game without one keeps the banner.
     image: game.cover ? coverUrl(game.id) : OG_IMAGE,
-    imageAlt: `${name} — play unblocked on ${SITE_NAME}`,
+    imageAlt: `${name} — play a fun puzzle game on ${SITE_NAME}`,
     jsonLdId: "seo-page-jsonld",
     jsonLd: renderGameJsonLd(game),
   });
@@ -2047,15 +2057,15 @@ export function renderLlmsTxt({ content, popular = [], total = 0 }) {
   const count = gameCountLabel(total);
   const faq = Array.isArray(content?.faq) ? content.faq : [];
   const lines = [
-    `# ${SITE_NAME} — Unblocked Games at School`,
+    `# ${SITE_NAME} — ${HOME_TITLE}`,
     "",
-    `> ${SITE_NAME} is a free browser game hub with ${count} unblocked-style games for school breaks: arcade, puzzle, driving, multiplayer and classroom favourites such as Slope, BitLife and Retro Bowl. Every game opens in the browser with no downloads, no accounts and no installs.`,
+    `> ${SITE_NAME} is a free browser puzzle and brain-game hub with ${count} games for quick breaks at school: number puzzles, logic challenges, brain teasers, arcade rounds and classroom favourites such as 2048, Slope, BitLife and Retro Bowl. Every game opens in the browser with no downloads, no accounts and no installs.`,
     "",
     `Canonical site: ${SITE_URL}/`,
     "",
     "## Main pages",
     "",
-    `- [Unblocked games at school](${SITE_URL}/): the full catalog, searchable and filterable by genre.`,
+    `- [Fun math puzzle games](${SITE_URL}/): the full catalog, searchable and filterable by genre.`,
     `- [Sitemap](${SITE_URL}/sitemap.xml): the home page, every genre page and every indexable game page.`,
     `- [Catalog JSON](${SITE_URL}/catalog.json): machine-readable list of every game (id, name, description, tags, url).`,
     ...INFO_PAGES.map(

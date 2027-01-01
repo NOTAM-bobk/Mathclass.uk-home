@@ -14,7 +14,7 @@ import {
 } from "../../seo/render.mjs";
 
 // The readable bottom of the catalog: what this hub is, how to browse it, and
-// the questions people actually ask about unblocked games at school.
+// the questions people actually ask about math puzzle games and brain breaks.
 //
 // The same copy is prerendered into index.html by scripts/build-seo.mjs, so a
 // crawler that does not run JavaScript reads this text in the initial HTML and
@@ -53,7 +53,7 @@ export function SeoContent({ games, onOpenGame }: SeoContentProps) {
 
   return (
     <section
-      id="about-unblocked-games"
+      id="about-math-puzzle-games"
       aria-labelledby="about-games-heading"
       className="mt-1 flex flex-col gap-6 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 sm:p-5"
     >
@@ -71,8 +71,8 @@ export function SeoContent({ games, onOpenGame }: SeoContentProps) {
         ))}
       </div>
 
-      <nav aria-label="Browse unblocked games by genre" className="flex flex-col gap-2">
-        <h3 className="m-0 text-xs font-semibold text-zinc-200">Browse unblocked games by genre</h3>
+      <nav aria-label="Browse math and puzzle games by genre" className="flex flex-col gap-2">
+        <h3 className="m-0 text-xs font-semibold text-zinc-200">Browse math and puzzle games by genre</h3>
         <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
           {GENRES.map((genre) => (
             <li key={genre.slug}>
@@ -89,7 +89,7 @@ export function SeoContent({ games, onOpenGame }: SeoContentProps) {
       </nav>
 
       <div className="flex flex-col gap-2">
-        <h3 className="m-0 text-xs font-semibold text-zinc-200">Popular unblocked games</h3>
+        <h3 className="m-0 text-xs font-semibold text-zinc-200">Popular math puzzle games</h3>
         <ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-1 p-0 sm:grid-cols-3">
           {popular.map((game) => (
             <li key={game.id} className="min-w-0">
@@ -138,7 +138,7 @@ export function SeoContent({ games, onOpenGame }: SeoContentProps) {
 
       <div className="flex flex-col">
         <h3 className="m-0 mb-1 text-xs font-semibold text-zinc-200">
-          Questions about unblocked games
+          Questions about math puzzle games
         </h3>
         <div className="border-t border-white/[0.07]">
           {seoContent.faq.map((entry) => (

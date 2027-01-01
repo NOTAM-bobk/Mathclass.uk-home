@@ -122,7 +122,7 @@ test("index.html is open to crawlers", () => {
   assert.match(html, /<meta property="og:image"/, "og:image");
   assert.match(html, /<meta name="twitter:card" content="summary_large_image"/, "twitter card");
   assert.match(html, /application\/ld\+json/, "structured data");
-  assert.match(html, /<h1>Unblocked Games at School<\/h1>/, "prerendered h1");
+  assert.match(html, /<h1>Play Fun Math Puzzle Games to Boost Your Knowledge<\/h1>/, "prerendered h1");
   assert.match(html, /id="seo-prerender"/, "prerendered body");
   assert.equal((html.match(/<h1[ >]/g) || []).length, 1, "index.html should have one h1");
 });
@@ -267,9 +267,9 @@ test("the about, privacy, terms, device and comparison pages are real indexed pa
 
 test("llms.txt gives AI crawlers a usable map", () => {
   const llms = read("llms.txt");
-  assert.match(llms, /^# mathclass\.uk — Unblocked Games at School/);
+  assert.match(llms, /^# mathclass\.uk — Play Fun Math Puzzle Games to Boost Your Knowledge/);
   assert.match(llms, /^> /m, "summary blockquote");
-  assert.match(llms, /unblocked games at school/i);
+  assert.match(llms, /fun math puzzle games/i);
   assert.ok(llms.includes(`${SITE_URL}/sitemap.xml`), "sitemap link");
   assert.ok((llms.match(/\/game\//g) || []).length >= 10, "popular game links");
   for (const genre of GENRES) {
@@ -336,7 +336,7 @@ test("the home document carries the catalog's SEO and structured data", () => {
   assert.match(output, /"@type":"WebSite"/);
   assert.match(output, /"@type":"FAQPage"/);
   assert.match(output, /"@type":"ItemList"/);
-  assert.match(output, /<h1>Unblocked Games at School<\/h1>/);
+  assert.match(output, /<h1>Play Fun Math Puzzle Games to Boost Your Knowledge<\/h1>/);
   assert.ok(output.includes(gameUrl(games[0].id)));
   assert.match(output, /"SearchAction"/);
   assert.doesNotMatch(output, /games\.mathclass\.uk/);
@@ -451,7 +451,7 @@ test("every genre has its own indexable hub page", () => {
     const doc = renderGenreDocument(FIXTURE, slug, catalog);
     assert.ok(doc, `${slug} should render`);
     assert.equal(canonicalOf(doc), genreUrl(slug), `${slug} canonical should be self-referencing`);
-    assert.ok(doc.includes(`<h1>Unblocked ${genre.label} Games</h1>`), `${slug} h1`);
+    assert.ok(doc.includes(`<h1>Fun ${genre.label} Games to Boost Your Knowledge</h1>`), `${slug} h1`);
     assert.equal((doc.match(/<h1[ >]/g) || []).length, 1, `${slug} has more than one h1`);
     assert.match(doc, /"@type":"CollectionPage"/);
     assert.match(doc, /"@type":"ItemList"/);
@@ -546,7 +546,7 @@ test("the root favicon exists and is linked", () => {
     /<link rel="icon" href="\/favicon\.ico"/,
     "index.html should link the root favicon",
   );
-  assert.match(read("manifest.json"), /"name": "Unblocked Games at School/, "manifest name");
+  assert.match(read("manifest.json"), /"name": "Fun Math Puzzle Games/, "manifest name");
 });
 
 test("a game page shares its own cover image", () => {

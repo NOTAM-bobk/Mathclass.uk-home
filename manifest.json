@@ -1,9 +1,9 @@
 {
   "id": "/",
-  "name": "Unblocked Games at School — mathclass.uk",
-  "short_name": "math_games",
+  "name": "Fun Math Puzzle Games — mathclass.uk",
+  "short_name": "Math Puzzles",
   "lang": "en",
-  "description": "Play 700+ free unblocked games at school in your browser — action, puzzles, driving and classics, with no download and no sign-in.",
+  "description": "Play fun math puzzle games to boost your knowledge. Solve number puzzles, logic challenges and brain teasers in your browser. Free, with no downloads.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

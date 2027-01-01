@@ -91,20 +91,20 @@ test("the home page is indexable and carries both schema graphs", async () => {
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("x-robots-tag"), null);
   const body = await response.text();
-  assert.match(body, /<title>Unblocked Games at School – Play Free Online \| mathclass\.uk<\/title>/);
+  assert.match(body, /<title>Play Fun Math Puzzle Games to Boost Your Knowledge<\/title>/);
   assert.equal(canonicalOf(body), `${ORIGIN}/`);
   assert.doesNotMatch(servedSeo(body), /games\.mathclass\.uk/);
   assert.match(body, /id="seo-site-jsonld"/);
   assert.match(body, /id="seo-page-jsonld"/);
   assert.match(body, /"@type":"FAQPage"/);
-  assert.match(body, /<h1>Unblocked Games at School<\/h1>/);
+  assert.match(body, /<h1>Play Fun Math Puzzle Games to Boost Your Knowledge<\/h1>/);
 });
 
 test("a game page is a real landing page", async () => {
   const response = await fetchPath("/game/game-2048");
   assert.equal(response.status, 200);
   const body = await response.text();
-  assert.match(body, /<title>2048 Puzzle – Play Unblocked Games Online \| mathclass\.uk<\/title>/);
+  assert.match(body, /<title>2048 Puzzle – Fun Puzzle Game \| mathclass\.uk<\/title>/);
   assert.equal(canonicalOf(body), `${ORIGIN}/game/game-2048`);
   assert.match(body, /<h1>2048 Puzzle<\/h1>/);
   assert.match(body, /"@type":"VideoGame"/);
@@ -127,9 +127,9 @@ test("a genre hub is its own indexable page", async () => {
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("x-robots-tag"), null);
   const body = await response.text();
-  assert.match(body, /<title>Unblocked Action Games – Play Online \| mathclass\.uk<\/title>/);
+  assert.match(body, /<title>Fun Action Games to Boost Your Knowledge \| mathclass\.uk<\/title>/);
   assert.equal(canonicalOf(body), `${ORIGIN}/genre/action`);
-  assert.match(body, /<h1>Unblocked Action Games<\/h1>/);
+  assert.match(body, /<h1>Fun Action Games to Boost Your Knowledge<\/h1>/);
   assert.equal((body.match(/<h1[ >]/g) || []).length, 1, "one h1");
   assert.match(body, /"@type":"CollectionPage"/);
   assert.match(body, /"@type":"ItemList"/);

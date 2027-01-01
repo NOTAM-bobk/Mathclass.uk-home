@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.53";
+export const SITE_VERSION = "1.9.54";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.54",
+    date: "January 2027",
+    title: "A new box icon and fun math puzzle SEO",
+    changes: [
+      "The top-left box now uses the same icon as the browser tab.",
+      "The home page title, description, keywords, share tags, structured data and crawlable text now present mathclass.uk as fun math puzzle games that boost your knowledge.",
+      "Game, genre and info page titles and descriptions now use the same math puzzle wording without the words \"unblocked games\".",
+    ],
+  },
   {
     version: "1.9.53",
     date: "December 2026",

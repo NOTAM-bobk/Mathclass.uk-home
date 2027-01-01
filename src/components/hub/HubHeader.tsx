@@ -170,7 +170,7 @@ export function HubHeader({
         }`}
       >
         <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[11px] shadow-[0_2px_0_rgba(18,53,31,0.28)]">
-          <img src="/images/hub-icon.svg" alt="" width={36} height={36} className="h-9 w-9 object-cover transition-transform duration-200 hover:-rotate-6 hover:scale-105" />
+          <img src="/images/app-icon.svg?v=2" alt="" width={36} height={36} className="h-9 w-9 object-cover transition-transform duration-200 hover:-rotate-6 hover:scale-105" />
         </span>
         <span className={compact ? "hidden" : "block min-w-0"}>
           <span className="block truncate text-[15px] font-extrabold leading-tight tracking-tight text-[#12351f] sm:text-base">

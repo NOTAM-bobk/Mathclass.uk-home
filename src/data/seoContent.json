@@ -1,18 +1,22 @@
 {
-  "eyebrow": "Unblocked games · free in your browser",
-  "heading": "Unblocked Games at School",
+  "eyebrow": "Fun math puzzle games · free in your browser",
+  "heading": "Play Fun Math Puzzle Games to Boost Your Knowledge",
   "intro": [
-    "mathclass.uk is a free browser game hub built for short breaks at school. Every game opens right here in the page you are already on: nothing to download, no account to make, and nothing to install on a Chromebook or a shared classroom laptop.",
-    "There are more than 700 games to pick from — quick arcade rounds, puzzles, driving and racing, two-player and multiplayer titles, plus classroom classics like Minecraft, BitLife, Retro Bowl and 2048. Search for a name, browse a genre, or hit shuffle and see what comes up."
+    "mathclass.uk is a free browser puzzle hub built for quick brain breaks between lessons. Every game opens right here in the page you are already on: nothing to download, no account to make, and nothing to install on a Chromebook or a shared classroom laptop.",
+    "There are more than 700 games to pick from — number puzzles, logic challenges, brain teasers, quick arcade rounds and classroom favourites like 2048, Minecraft, BitLife and Retro Bowl. Search for a title, browse by genre, or hit shuffle and see what comes up."
   ],
   "faq": [
     {
-      "q": "What are unblocked games?",
-      "a": "Unblocked games are browser games you can open in a normal tab without installing anything. mathclass.uk keeps more than 700 HTML5 games on one page, so a quick round fits inside a school break and nothing has to be added to the computer."
+      "q": "What are fun math puzzle games?",
+      "a": "Fun math puzzle games are browser games that make you think while you play: number puzzles, logic grids, brain teasers and quick challenges that open in a tab with nothing to install. mathclass.uk keeps more than 700 games on one page, so a short brain break fits between lessons."
+    },
+    {
+      "q": "How do puzzle games boost your knowledge?",
+      "a": "Puzzle and logic games practise pattern spotting, memory, planning and problem solving. A quick round can wake up your brain before a lesson, and harder levels give you something new to work out each time you play."
     },
     {
       "q": "Can I play these games at school?",
-      "a": "Every game here runs in the browser, so there is nothing for a school laptop or Chromebook to install. Whether a particular title loads depends on your school's network filter — if one game is blocked, open another from the catalog or search for a different title."
+      "a": "Every game runs in the browser, so there is nothing for a school laptop or Chromebook to install. Open the site in a normal tab, pick a puzzle or a quick game, and close the tab when the lesson starts."
     },
     {
       "q": "Do I need to download or install anything?",
@@ -36,7 +40,7 @@
     },
     {
       "q": "How do I find a specific game?",
-      "a": "Use the search box in the header for a game name, or browse by genre such as action, puzzle, driving or multiplayer. Favourites and recently played games stay on your own device, so you can jump back into the same game next time."
+      "a": "Use the search box in the header for a game name, or browse by genre such as puzzle, action, driving or multiplayer. Favourites and recently played games stay on your own device, so you can jump back into the same game next time."
     }
   ],
   "popularIds": [
