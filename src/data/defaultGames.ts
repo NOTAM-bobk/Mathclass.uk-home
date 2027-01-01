@@ -20,7 +20,9 @@ export const DEFAULT_GAMES: GameItem[] = [
     name: "Videos",
     url: "https://videos.mathclass.uk",
     description: "Watch videos on videos.mathclass.uk, part of the math_class network.",
-    tags: ["Tools", "Video", "Unblocked"]
+    tags: ["Tools", "Video", "Unblocked"],
+    // Hidden on purpose; kept here so the feed entry can be restored later.
+    disabled: true
   },
   {
     id: "tool-ai",

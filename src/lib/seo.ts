@@ -24,6 +24,7 @@ import {
   cleanText,
   gameDescription as renderGameDescription,
   gamePath as renderGamePath,
+  gameSeoDescription as renderGameSeoDescription,
   gameTitle as renderGameTitle,
   gameUrl as renderGameUrl,
   gameGenre as renderGameGenre,
@@ -60,6 +61,9 @@ export const gameGenre = renderGameGenre;
 
 /** Catalog names carry entities such as &times;; screen text needs the character. */
 export const plainText = cleanText;
+
+/** The longer guide copy for a popular game, or its catalog description. */
+export const gameLongDescription = renderGameSeoDescription;
 
 /** The game id a /game/<id> address points at, if any.
  *

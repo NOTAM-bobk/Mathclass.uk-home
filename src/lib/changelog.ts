@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.54";
+export const SITE_VERSION = "1.9.55";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,19 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.55",
+    date: "January 2027",
+    title: "A better game page, popular game guides and a cleaner board",
+    changes: [
+      "The game page has a new look: a game-coloured stage, a cleaner toolbar, a heart button with a like count, richer About card and footer links to contact and legal pages.",
+      "Added long, unique descriptions for all 50 popular games above Jump back in, in a folded \"Popular game guides\" list and on each game page for search.",
+      "Jump back in covers now all use the same small square size.",
+      "Reaching the bottom of the game list loads more games on its own, with a Load more games button as a fallback.",
+      "Removed the Videos game from the site.",
+      "Added a soft blurred fade along the top edge of the board when you scroll down.",
+    ],
+  },
   {
     version: "1.9.54",
     date: "January 2027",

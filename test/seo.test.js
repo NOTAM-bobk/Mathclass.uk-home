@@ -43,6 +43,7 @@ import {
   selectRelated,
   visibleWords,
 } from "../seo/render.mjs";
+import { POPULAR_DESCRIPTIONS } from "../seo/popularDescriptions.mjs";
 
 // scripts/run-tests.mjs always runs the built test from the repository root.
 const root = process.cwd();
@@ -518,6 +519,45 @@ test("the prerendered popular list matches the rendered one", () => {
   assert.match(component, /GENRES,[\s\S]*?INFO_PAGES,[\s\S]*?POPULAR_LIMIT,[\s\S]*?genrePath,[\s\S]*?infoPagePath,[\s\S]*?pickPopular,/);
   assert.match(component, /INFO_PAGES\.map/, "the home footer links the info pages");
   assert.doesNotMatch(component, /const POPULAR_LIMIT =/, "the app must not redefine the limit");
+});
+
+test("popular games have long, unique guides in the home prerender", () => {
+  const entries = Object.entries(POPULAR_DESCRIPTIONS);
+  assert.equal(entries.length, 50, "expected a guide for all 50 popular games");
+  const source = read("src/components/GameCatalog.tsx");
+  const start = source.indexOf("const QUALITY_GAME_IDS = [");
+  const block = source.slice(start, source.indexOf("] as const;", start));
+  const ids = [...block.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(ids.length, 50, "expected 50 popular game ids in GameCatalog");
+  assert.deepEqual(
+    new Set(entries.map(([id]) => id)),
+    new Set(ids),
+    "guide ids must match the popular game ids",
+  );
+  assert.equal(new Set(entries.map(([, text]) => text)).size, entries.length, "guides must be unique");
+  for (const [id, text] of entries) {
+    assert.ok(text.length >= 200 && text.length <= 320, `${id} guide is ${text.length} characters`);
+    assert.ok(!/[\u0000-\u001f]/.test(text), `${id} guide has control characters`);
+  }
+  const popular = pickPopular(games, seoContent.popularIds);
+  const output = renderHomeDocument(FIXTURE, {
+    content: seoContent,
+    popular,
+    total: games.length,
+  });
+  assert.match(output, /class="seo-guides"/);
+  for (const game of popular) {
+    const guide = POPULAR_DESCRIPTIONS[game.id];
+    assert.ok(guide, `${game.id} is missing a guide`);
+    assert.ok(output.includes(escapeHtml(guide)), `home prerender is missing the ${game.id} guide`);
+  }
+  const first = games.find((game) => game.id === "game-minecraft-1-8-wasm");
+  assert.ok(first, "expected Minecraft 1.8.8");
+  assert.ok(
+    gameDescription(first).startsWith("Minecraft 1.8.8 (WASM)"),
+    "a popular game meta description should use its guide copy",
+  );
+  assert.ok(gameDescription(first).length <= 155);
 });
 
 test("sitemap lastmod is a real content date", () => {

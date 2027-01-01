@@ -2,7 +2,7 @@ import * as React from "react";
 
 import seoContent from "@/data/seoContent.json";
 import type { GameItem } from "@/data/gameItem";
-import { gamePath, plainText } from "@/lib/seo";
+import { gameLongDescription, gamePath, plainText } from "@/lib/seo";
 import { formatPlays, totalPlays } from "@/lib/playCounts";
 import {
   GENRES,
@@ -90,19 +90,22 @@ export function SeoContent({ games, onOpenGame }: SeoContentProps) {
 
       <div className="flex flex-col gap-2">
         <h3 className="m-0 text-xs font-semibold text-zinc-200">Popular math puzzle games</h3>
-        <ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-1 p-0 sm:grid-cols-3">
+        <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2">
           {popular.map((game) => (
-            <li key={game.id} className="min-w-0">
+            <li key={game.id} className="min-w-0 border-t border-white/[0.06] pt-2">
               <a
                 href={gamePath(game.id)}
                 onClick={(event) => {
                   event.preventDefault();
                   onOpenGame(game);
                 }}
-                className="block truncate text-[13px] text-zinc-400 underline decoration-white/10 underline-offset-2 transition-colors hover:text-white hover:decoration-white/40"
+                className="text-[13px] font-semibold text-zinc-200 underline decoration-white/10 underline-offset-2 transition-colors hover:text-white hover:decoration-white/40"
               >
                 {plainText(game.name)}
               </a>
+              <p className="m-0 mt-1 text-[12px] leading-relaxed text-zinc-500">
+                {plainText(gameLongDescription(game))}
+              </p>
             </li>
           ))}
         </ul>

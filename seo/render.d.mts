@@ -50,6 +50,7 @@ export function gamePath(id: string): string;
 export function gameUrl(id: string): string;
 export function coverUrl(id: string): string;
 export function gameDescription(game: SeoGame, max?: number): string;
+export function gameSeoDescription(game: SeoGame): string;
 export function gameTitle(game: SeoGame): string;
 export function gameCountLabel(total: number): string;
 export function indexableGames<Game extends SeoGame>(catalog: Game[]): Game[];

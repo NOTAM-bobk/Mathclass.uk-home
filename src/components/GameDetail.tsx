@@ -3,7 +3,9 @@ import {
   ArrowLeft,
   Bug,
   ExternalLink,
+  Gamepad2,
   Heart,
+  Mail,
   Maximize2,
   Play,
   RotateCcw,
@@ -12,8 +14,10 @@ import {
 
 import type { GameItem } from "@/data/gameItem";
 import { formatPlays } from "@/lib/playCounts";
-import { gamePath, plainText } from "@/lib/seo";
+import { gameLongDescription, gamePath, plainText } from "@/lib/seo";
 import { keepGameKeyboardOpen } from "@/lib/gameKeyboard";
+import { DISCORD_URL } from "@/lib/siteMeta";
+import { INFO_PAGES, infoPagePath } from "../../seo/render.mjs";
 import { GameTile } from "./hub/GameTile";
 import { SponsoredLink } from "./SponsoredLink";
 
@@ -21,17 +25,27 @@ import { SponsoredLink } from "./SponsoredLink";
 // the right suggests other games to play next. The suggestions open on the same
 // page, so the game swaps in place and the address bar follows.
 
-const CARD = "rounded-2xl border border-white/[0.07] bg-[#141821]";
+const CARD =
+  "rounded-2xl border border-white/[0.08] bg-[#121925] shadow-[0_18px_45px_-30px_rgba(0,0,0,0.9)]";
+const ICON_BUTTON =
+  "inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-zinc-300 transition-all hover:border-white/[0.16] hover:bg-white/[0.1] hover:text-white active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd43b]";
+const CHIP =
+  "inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] font-semibold text-zinc-300";
+const FOOTER_LINK =
+  "inline-flex cursor-pointer items-center gap-1 rounded text-zinc-400 underline decoration-white/10 underline-offset-2 transition-colors hover:text-[#ffe066] hover:decoration-[#ffe066]/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd43b]";
 
 export interface DetailGame {
   game: GameItem;
   plays: number;
+  likes: number;
   accent: string;
 }
 
 export interface GameDetailProps {
   game: GameItem;
   plays: number;
+  likes: number;
+  accent: string;
   categoryLabel: string;
   /** The genre hub for this game, when the category is a real genre. */
   genreHref: string | null;
@@ -55,18 +69,25 @@ export interface GameDetailProps {
   onFrameError: () => void;
 }
 
-const ICON_BUTTON =
-  "inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd43b]";
-
 function deviceNote(game: GameItem): string {
   if (game.mobile === true) return "Works with touch on a phone or tablet, and with a mouse and keyboard.";
   if (game.mobile === false) return "Built for a keyboard and mouse, so a laptop or Chromebook fits best.";
   return "Runs in the browser; on a phone, check the controls before you start.";
 }
 
+/** Splits the guide copy after its first sentence for a stronger lead line. */
+function splitLead(text: string): { lead: string; rest: string } {
+  const clean = text.trim();
+  const match = clean.match(/^(.+?[.!?])(?:\s+|$)([\s\S]*)$/);
+  if (!match) return { lead: clean, rest: "" };
+  return { lead: match[1], rest: match[2].trim() };
+}
+
 export function GameDetail({
   game,
   plays,
+  likes,
+  accent,
   categoryLabel,
   genreHref,
   isFavorite,
@@ -118,61 +139,110 @@ export function GameDetail({
     }
   };
 
-  const description = plainText(game.description);
+  const descriptionText =
+    plainText(gameLongDescription(game)) || `${game.name} is ready to play in your browser.`;
+  const { lead, rest } = splitLead(descriptionText);
   const tags = game.tags.filter(Boolean).slice(0, 8);
-  const tagline = description.split(/(?<=\.)\s/)[0] || `${game.name} is ready to play in your browser.`;
+  const likeCount = likes + (isFavorite ? 1 : 0);
+  const year = new Date().getFullYear();
 
   return (
     <div
       ref={rootRef}
       role="region"
       aria-label={`${game.name} game page`}
-      className={`absolute inset-0 z-30 overflow-y-auto bg-[#0c1017] pb-6 transition-opacity duration-150 ease-out ${
+      className={`absolute inset-0 z-30 overflow-y-auto bg-[#080c13] text-zinc-100 transition-opacity duration-150 ease-out ${
         closing ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
+      {/* A soft wash of the game's accent colour behind the stage. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[26rem]"
+        style={{
+          background: `radial-gradient(70% 100% at 50% 0%, ${accent}30 0%, rgba(8, 12, 19, 0) 72%)`,
+        }}
+      />
       <p role="status" aria-live="polite" className="sr-only">
         Now playing {game.name}
       </p>
-      <div className="mx-auto w-full max-w-[104rem] px-2 py-2 sm:px-5 sm:py-4">
-        <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_23rem]">
-          <div className="flex min-w-0 flex-col gap-3">
+
+      <div className="relative mx-auto flex min-h-full w-full max-w-[104rem] flex-col px-2 pb-2 pt-2 sm:px-5 sm:pb-4 sm:pt-4">
+        <div className="grid min-w-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_23rem]">
+          <div className="flex min-w-0 flex-col gap-3.5">
             {/* Stage: the game, its bar, and the notices that belong to it. */}
-            <div ref={stageRef} className={`${CARD} overflow-hidden shadow-[0_18px_50px_-30px_rgba(0,0,0,0.9)]`}>
-              <div className="flex items-center gap-1.5 border-b border-white/[0.07] bg-[#151a23] px-2 py-2 sm:gap-2 sm:px-3">
+            <div
+              ref={stageRef}
+              className={`${CARD} overflow-hidden`}
+              style={{
+                borderColor: `${accent}55`,
+                boxShadow: `0 24px 60px -34px ${accent}66`,
+              }}
+            >
+              <div className="flex items-center gap-1 border-b border-white/[0.08] bg-[#0f1520]/95 px-2 py-2 sm:gap-2 sm:px-3.5 sm:py-2.5">
                 <button
                   ref={backRef}
                   type="button"
                   onClick={onClose}
-                  className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#ffd43b] px-3 text-xs font-semibold text-[#1a1404] transition-colors hover:bg-[#ffe066] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd43b]"
+                  className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#ffd43b] px-2.5 text-xs font-bold text-[#1a1404] shadow-[0_2px_0_0_rgba(0,0,0,0.35)] transition-all hover:bg-[#ffe066] active:translate-y-0.5 active:shadow-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd43b] sm:px-3"
                 >
                   <ArrowLeft aria-hidden="true" className="h-4 w-4" />
                   <span className="hidden sm:inline">All games</span>
+                  <span className="sr-only sm:hidden">Back to all games</span>
                 </button>
-                <h1 className="m-0 min-w-0 flex-1 truncate px-1 text-sm font-semibold text-white sm:text-base">
-                  {game.name}
-                </h1>
-                <span
-                  className="hidden shrink-0 items-center gap-1 rounded-full border border-white/[0.08] bg-black/25 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-zinc-200 sm:inline-flex"
-                  title={`${plays.toLocaleString()} plays`}
-                >
-                  <Play aria-hidden="true" className="h-2.5 w-2.5 fill-[#ffd43b] text-[#ffd43b]" />
-                  {formatPlays(plays)} plays
-                </span>
+                <div className="min-w-0 flex-1 px-1">
+                  <h1 className="m-0 truncate text-sm font-extrabold tracking-tight text-white sm:text-base">
+                    {game.name}
+                  </h1>
+                  <p className="m-0 mt-0.5 hidden truncate text-[11px] font-medium text-zinc-500 sm:block">
+                    {genreHref ? (
+                      <a
+                        href={genreHref}
+                        className="text-zinc-400 transition-colors hover:text-[#ffe066]"
+                      >
+                        {categoryLabel}
+                      </a>
+                    ) : (
+                      categoryLabel
+                    )}
+                    <span aria-hidden="true"> · </span>
+                    Free in your browser
+                  </p>
+                </div>
+
                 <button
                   type="button"
                   onClick={onToggleFavorite}
                   aria-pressed={isFavorite}
                   aria-label={isFavorite ? `Remove ${game.name} from favorites` : `Add ${game.name} to favorites`}
-                  title={isFavorite ? "Remove from favorites" : "Add to favorites"}
-                  className={ICON_BUTTON}
+                  title={
+                    isFavorite
+                      ? `Remove from favorites (${likeCount.toLocaleString()} likes)`
+                      : `Add to favorites (${likeCount.toLocaleString()} likes)`
+                  }
+                  className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold tabular-nums transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd43b] ${
+                    isFavorite
+                      ? "border-[#ffd43b]/45 bg-[#ffd43b]/15 text-[#ffe066] hover:border-[#ffd43b]/70 hover:bg-[#ffd43b]/20"
+                      : "border-white/[0.08] bg-white/[0.04] text-zinc-200 hover:border-[#ffd43b]/35 hover:bg-white/[0.09] hover:text-[#ffe066]"
+                  }`}
                 >
                   <Heart
                     aria-hidden="true"
-                    className={`h-4 w-4 ${isFavorite ? "fill-[#ffd43b] text-[#ffd43b]" : "stroke-[1.75]"}`}
+                    className={`h-4 w-4 transition-transform ${
+                      isFavorite ? "scale-110 fill-[#ffd43b] text-[#ffd43b]" : "stroke-[1.9]"
+                    }`}
                   />
+                  <span>{formatPlays(likeCount)}</span>
+                  <span className="sr-only"> likes</span>
                 </button>
-                <button type="button" onClick={onShare} aria-label={`Share ${game.name}`} title="Share" className={ICON_BUTTON}>
+
+                <button
+                  type="button"
+                  onClick={onShare}
+                  aria-label={`Share ${game.name}`}
+                  title="Share"
+                  className={ICON_BUTTON}
+                >
                   <Share2 aria-hidden="true" className="h-4 w-4" />
                 </button>
                 <button
@@ -205,15 +275,34 @@ export function GameDetail({
                 </a>
               </div>
 
-              <div className="relative aspect-video w-full bg-black">
+              <div className="relative aspect-video w-full overflow-hidden bg-black">
                 {loading && (
-                  <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#0a0e15]">
-                    <div className="flex flex-col items-center gap-3 text-xs text-zinc-400">
+                  <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center overflow-hidden bg-[#0a0e15]">
+                    {game.cover && (
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 scale-110 bg-cover bg-center opacity-25 blur-xl"
+                        style={{ backgroundImage: `url("${game.cover}")` }}
+                      />
+                    )}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0"
+                      style={{
+                        background: `radial-gradient(60% 70% at 50% 45%, ${accent}33 0%, rgba(10, 14, 21, 0.86) 70%)`,
+                      }}
+                    />
+                    <div className="relative flex flex-col items-center gap-3 px-4 text-center">
                       <span
                         aria-hidden="true"
-                        className="h-6 w-6 animate-spin rounded-full border-2 border-white/15 border-t-[#ffd43b]"
+                        className="h-8 w-8 animate-spin rounded-full border-2 border-white/15 border-t-[#ffd43b]"
                       />
-                      Loading {game.name}…
+                      <div>
+                        <p className="m-0 text-sm font-bold text-white">Loading {game.name}…</p>
+                        <p className="m-0 mt-1 text-[11px] font-medium text-zinc-400">
+                          The game will open here in a moment.
+                        </p>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -260,12 +349,19 @@ export function GameDetail({
             </div>
 
             {/* Facts and description under the game. */}
-            <div className={`${CARD} p-4`}>
+            <div className={`${CARD} relative overflow-hidden p-4 sm:p-5`}>
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-1"
+                style={{ background: `linear-gradient(90deg, ${accent}, ${accent}33 55%, transparent)` }}
+              />
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="m-0 text-base font-semibold text-white">About {game.name}</h2>
-                <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-zinc-300">
+                <h2 className="m-0 text-base font-extrabold tracking-tight text-white sm:text-lg">
+                  About {game.name}
+                </h2>
+                <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-semibold text-zinc-300">
                   {genreHref ? (
-                    <a href={genreHref} className="text-zinc-200 hover:text-white">
+                    <a href={genreHref} className="text-zinc-200 transition-colors hover:text-[#ffe066]">
                       {categoryLabel}
                     </a>
                   ) : (
@@ -273,44 +369,66 @@ export function GameDetail({
                   )}
                 </span>
                 {game.mobile === true && (
-                  <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                  <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
                     Plays on phones
                   </span>
                 )}
               </div>
-              <p className="mt-2 max-w-[75ch] text-[13px] leading-relaxed text-zinc-300">{tagline}</p>
-              {description !== tagline && (
-                <p className="mt-2 max-w-[75ch] text-[13px] leading-relaxed text-zinc-400">{description}</p>
+
+              <p className="mt-3 max-w-[78ch] text-sm leading-relaxed text-zinc-200">{lead}</p>
+              {rest && (
+                <p className="mt-2.5 max-w-[78ch] text-[13px] leading-relaxed text-zinc-400">{rest}</p>
               )}
-              <p className="mt-3 text-[12px] leading-relaxed text-zinc-500">{deviceNote(game)}</p>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                <span className={CHIP} title={`${plays.toLocaleString()} plays`}>
+                  <Play aria-hidden="true" className="h-3 w-3 fill-[#ffd43b] text-[#ffd43b]" />
+                  {formatPlays(plays)} plays
+                </span>
+                <span className={CHIP} title={`${likeCount.toLocaleString()} likes`}>
+                  <Heart aria-hidden="true" className="h-3 w-3 fill-[#ff6b81] text-[#ff6b81]" />
+                  {formatPlays(likeCount)} likes
+                </span>
+                <span className={CHIP}>Free in your browser</span>
+              </div>
+
+              <p className="mt-3 flex items-start gap-2 text-[12px] leading-relaxed text-zinc-500">
+                <Gamepad2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
+                <span>{deviceNote(game)}</span>
+              </p>
+
               {tags.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {tags.map((tag) => (
                     <span
                       key={tag}
-                      className="inline-flex rounded-full border border-white/[0.06] bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-zinc-300"
+                      className="inline-flex rounded-full border border-white/[0.06] bg-white/[0.03] px-2 py-0.5 text-[11px] font-medium text-zinc-400"
                     >
                       {tag}
                     </span>
                   ))}
                 </div>
               )}
-              <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-zinc-500">
+
+              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-white/[0.07] pt-3 text-xs">
                 <a
                   href={gamePath(game.id)}
-                  className="text-zinc-400 underline decoration-white/10 underline-offset-2 hover:text-zinc-200"
+                  className="text-zinc-400 underline decoration-white/10 underline-offset-2 transition-colors hover:text-[#ffe066]"
                 >
                   Permanent link to this game
                 </a>
-                <span aria-hidden="true">·</span>
+                <span aria-hidden="true" className="text-zinc-700">
+                  ·
+                </span>
                 <button
                   type="button"
                   onClick={onReport}
-                  className="cursor-pointer text-zinc-400 underline decoration-white/10 underline-offset-2 hover:text-zinc-200"
+                  className="inline-flex cursor-pointer items-center gap-1 text-zinc-400 underline decoration-white/10 underline-offset-2 transition-colors hover:text-[#ffe066]"
                 >
+                  <Bug aria-hidden="true" className="h-3.5 w-3.5" />
                   Report a bug
                 </button>
-              </p>
+              </div>
             </div>
           </div>
 
@@ -319,14 +437,18 @@ export function GameDetail({
             {suggestions.length > 0 && (
               <section className={`${CARD} p-3`} aria-labelledby="detail-suggestions-heading">
                 <div className="mb-2.5 flex items-center gap-2">
-                  <span aria-hidden="true" className="h-4 w-1 rounded-full bg-[#ffd43b]" />
-                  <h2 id="detail-suggestions-heading" className="m-0 text-sm font-semibold text-white">
+                  <span
+                    aria-hidden="true"
+                    className="h-4 w-1 rounded-full"
+                    style={{ backgroundColor: accent }}
+                  />
+                  <h2 id="detail-suggestions-heading" className="m-0 text-sm font-extrabold text-white">
                     More games to play
                   </h2>
                   {genreHref && (
                     <a
                       href={genreHref}
-                      className="ml-auto shrink-0 text-[11px] font-medium text-zinc-400 underline decoration-white/10 underline-offset-2 hover:text-white"
+                      className="ml-auto shrink-0 text-[11px] font-semibold text-zinc-400 underline decoration-white/10 underline-offset-2 transition-colors hover:text-[#ffe066]"
                     >
                       See all
                     </a>
@@ -355,6 +477,60 @@ export function GameDetail({
             </div>
           </aside>
         </div>
+
+        {/* Footer at the bottom of the game page: contact and legal links. */}
+        <footer
+          aria-label="Game page footer"
+          className="mt-6 border-t border-white/[0.08] pt-5 text-xs text-zinc-500"
+        >
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+            <div className="max-w-md">
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-lg text-left text-sm font-extrabold text-white transition-colors hover:text-[#ffe066] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd43b]"
+              >
+                <img
+                  src="/images/app-icon.svg?v=2"
+                  alt=""
+                  width={24}
+                  height={24}
+                  className="h-6 w-6 rounded-lg"
+                />
+                mathclass.uk
+              </button>
+              <p className="mt-2 leading-relaxed">
+                Free browser games for quick brain breaks. Play fairly and follow your school rules.
+              </p>
+              <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <a href="mailto:games@mathclass.uk" className={FOOTER_LINK}>
+                  <Mail aria-hidden="true" className="h-3.5 w-3.5" />
+                  games@mathclass.uk
+                </a>
+                <button type="button" onClick={onReport} className={FOOTER_LINK}>
+                  <Bug aria-hidden="true" className="h-3.5 w-3.5" />
+                  Report a bug
+                </button>
+                <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" className={FOOTER_LINK}>
+                  Discord
+                  <ExternalLink aria-hidden="true" className="h-3 w-3" />
+                </a>
+              </p>
+            </div>
+
+            <nav aria-label="Legal and site links" className="flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold sm:max-w-md lg:justify-end">
+              {INFO_PAGES.map((page) => (
+                <a key={page.slug} href={infoPagePath(page.slug)} className={FOOTER_LINK}>
+                  {page.label}
+                </a>
+              ))}
+            </nav>
+          </div>
+          <p className="mt-5 border-t border-white/[0.06] pt-3 text-[11px] leading-relaxed text-zinc-600">
+            © {year} mathclass.uk. Game names, artwork and trademarks belong to their owners.
+            mathclass.uk is not affiliated with them.
+          </p>
+        </footer>
       </div>
     </div>
   );

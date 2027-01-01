@@ -8,6 +8,8 @@
 // Everything here is pure: no DOM, no filesystem and no network, so it can run
 // in Workers, in Node and in the test runner.
 
+import { POPULAR_DESCRIPTIONS } from "./popularDescriptions.mjs";
+
 // One canonical origin for the whole site. Every canonical link, sitemap URL,
 // llms.txt link and JSON-LD @id is built from it, so the site never points a
 // crawler at another host.
@@ -1392,6 +1394,9 @@ function prerenderStyle() {
       #seo-prerender .seo-eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#a1a1aa;margin:0}
       #seo-prerender .seo-crumb{font-size:.8rem;color:#a1a1aa;margin:.2rem 0 .6rem}
       #seo-prerender ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.35rem 1rem;margin:.25rem 0 0}
+      #seo-prerender .seo-guides{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:.9rem 1.25rem;margin-top:.75rem}
+      #seo-prerender .seo-guides li{padding-top:.7rem;border-top:1px solid rgba(255,255,255,.08);margin:0}
+      #seo-prerender .seo-guides p{margin:.25rem 0 0;font-size:.88rem}
       #seo-prerender details{border-top:1px solid rgba(255,255,255,.08);padding:.7rem 0}
       #seo-prerender summary{cursor:pointer;color:#f4f4f5;font-weight:600;font-size:.95rem}
       #seo-prerender .seo-play{display:inline-block;margin:.5rem 0;padding:.55rem 1.1rem;border-radius:999px;background:#fff;color:#09090b;font-weight:600;text-decoration:none}
@@ -1418,6 +1423,17 @@ function gameLinkList(games) {
     .join("\n        ");
 }
 
+// Long-form guides for the popular games, so the home page and each game's
+// landing page carry unique text about the game rather than only its name.
+function popularGameGuideList(games) {
+  return games
+    .map(
+      (game) =>
+        `<li><a href="${escapeHtml(gamePath(game.id))}">${escapeHtml(cleanText(game.name))}</a><p>${escapeHtml(trimText(gameSeoDescription(game), 360))}</p></li>`,
+    )
+    .join("\n        ");
+}
+
 /** The crawlable version of the home page, served in the initial HTML. */
 export function renderHomePrerender({ content, popular = [], total = 0 }) {
   const intro = Array.isArray(content?.intro) ? content.intro : [];
@@ -1438,8 +1454,8 @@ ${GENRES.map(
         </nav>
         <section aria-labelledby="seo-popular-heading">
           <h2 id="seo-popular-heading">Popular math puzzle games</h2>
-          <ul>
-        ${gameLinkList(popular)}
+          <ul class="seo-guides">
+        ${popularGameGuideList(popular)}
           </ul>
         </section>
         <section aria-labelledby="seo-faq-heading">
@@ -1796,8 +1812,9 @@ export function renderGamePrerender(game, related = []) {
   // Long names, long catalog copy and long related titles would otherwise push
   // a page past 200 words, while a short one can fall under 150. The sections
   // are sized against the real word count, and every visitor sees the result.
+  const summarySource = gameSeoDescription(game);
   const build = (relatedLimit, summaryLength, closing) => {
-    const summary = trimText(game.description, summaryLength);
+    const summary = trimText(summarySource, summaryLength);
     const inner = `        ${crumb}
         <p class="seo-eyebrow">Fun brain game · ${escapeHtml(genreLabel || "Free in your browser")}</p>
         <h1>${escapeHtml(name)}</h1>
@@ -1818,6 +1835,18 @@ export function renderGamePrerender(game, related = []) {
   };
 
   const candidates = [
+    // Try the full popular-game guide first, then shorter summaries when the
+    // word budget needs it.
+    build(6, 320, ""),
+    build(5, 320, ""),
+    build(4, 320, ""),
+    build(3, 320, ""),
+    build(2, 320, ""),
+    build(6, 240, ""),
+    build(5, 240, ""),
+    build(4, 240, ""),
+    build(3, 240, ""),
+    build(2, 240, ""),
     build(6, 160, ""),
     build(5, 160, ""),
     build(4, 160, ""),
@@ -1856,8 +1885,16 @@ export function gameTitle(game) {
   return trimText(name, TITLE_MAX);
 }
 
+/** Longer guide copy for a popular game, or its catalog description. */
+export function gameSeoDescription(game) {
+  const curated = POPULAR_DESCRIPTIONS[game?.id];
+  return cleanText(curated || game?.description || "");
+}
+
 /** Long, unique meta description for a game page (at most DESCRIPTION_MAX). */
 export function gameDescription(game, max = DESCRIPTION_MAX) {
+  const curated = POPULAR_DESCRIPTIONS[game?.id];
+  if (curated) return trimText(cleanText(curated), max);
   const name = cleanText(game?.name);
   const description = cleanText(game?.description);
   const genre = gameGenre(game);

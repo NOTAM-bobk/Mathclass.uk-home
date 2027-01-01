@@ -1,6 +1,6 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Play, Gamepad2, RotateCcw, X, ExternalLink, Boxes } from "lucide-react";
+import { Play, Gamepad2, RotateCcw, X, ExternalLink, Boxes, ChevronDown } from "lucide-react";
 import { loadBuggyGameIds, onBuggyGamesChange } from "@/lib/buggyGames";
 import { loadBlockedGameIds, onBlockedGamesChange } from "@/lib/blockedGames";
 import { recordGameClick } from "@/lib/hubApi";
@@ -15,16 +15,18 @@ import { finalizePlaySession, noteGamePlayed } from "@/lib/playStats";
 import { GameTile } from "./hub/GameTile";
 import { SectionHeading } from "./hub/SectionHeading";
 import { relatedGames } from "@/lib/relatedGames";
-import { fakePlays } from "@/lib/fakePlays";
+import { fakeLikes, fakePlays } from "@/lib/fakePlays";
 import {
   applyGameSeo,
   applyGenreSeo,
   applyHomeSeo,
   gameGenre,
   gameIdFromPath,
+  gameLongDescription,
   gamePath,
   genrePath,
   genreSlugFromPath,
+  plainText,
 } from "@/lib/seo";
 import { SponsoredLink } from "./SponsoredLink";
 import { GameDetail, type DetailGame } from "./GameDetail";
@@ -661,6 +663,8 @@ export function GameCatalog({
   const [catalogError, setCatalogError] = React.useState("");
   // The grid pages in, so a big category does not mount hundreds of cards at once.
   const [allGamesLimit, setAllGamesLimit] = React.useState(ALL_GAMES_PAGE_SIZE);
+  // Shows the frosted fade at the top edge only once the board has scrolled.
+  const [scrolledFromTop, setScrolledFromTop] = React.useState(false);
   const [launcherGame, setLauncherGame] = React.useState<GameItem | null>(null);
   const [launcherNonce, setLauncherNonce] = React.useState(0);
   const launcherReloadedRef = React.useRef(false);
@@ -790,6 +794,7 @@ export function GameCatalog({
     // Keep the position in memory at once, but write to session storage only
     // after scrolling pauses: a storage write on every scroll frame stutters.
     const value = Math.max(0, Math.round(event.currentTarget.scrollTop));
+    setScrolledFromTop(value > 8);
     savedCatalogScrollRef.current = value;
     if (scrollSaveTimerRef.current) window.clearTimeout(scrollSaveTimerRef.current);
     scrollSaveTimerRef.current = window.setTimeout(() => {
@@ -1358,8 +1363,9 @@ export function GameCatalog({
     setAllGamesLimit(ALL_GAMES_PAGE_SIZE);
   }, [searchQuery, selectedCategory]);
 
-  // The full grid pages itself in as the reader reaches the end, so there is no
-  // Load more button to press.
+  // The full grid pages itself in as the reader reaches the end. The button is
+  // a fallback, and closing a game page mounts the list again, so reconnect
+  // the observer whenever the launcher opens or closes.
   React.useEffect(() => {
     if (sortedPlayableGames.length <= allGamesLimit) return;
     const root = catalogScrollRef.current;
@@ -1380,7 +1386,7 @@ export function GameCatalog({
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [allGamesLimit, sortedPlayableGames.length]);
+  }, [allGamesLimit, launcherGame, sortedPlayableGames.length]);
 
   // A game page closed back to the list puts the reader on the row they left.
   React.useEffect(() => {
@@ -1431,6 +1437,7 @@ export function GameCatalog({
     return relatedGames(pool, current, 12).map((game) => ({
       game,
       plays: fakePlays(game.id),
+      likes: fakeLikes(game.id),
       accent: gameAccent(game),
     }));
   }, [games, hiddenGames, launcherGame]);
@@ -1469,6 +1476,8 @@ export function GameCatalog({
   };
 
   const visibleGridGames = gridGames.slice(0, allGamesLimit);
+  const loadMoreGames = () =>
+    setAllGamesLimit((limit) => Math.min(limit + ALL_GAMES_PAGE_SIZE, gridGames.length));
 
   return (
     <div
@@ -1485,6 +1494,8 @@ export function GameCatalog({
             <GameDetail
               game={launcherGame}
               plays={fakePlays(launcherGame.id)}
+              likes={fakeLikes(launcherGame.id)}
+              accent={gameAccent(launcherGame)}
               categoryLabel={categoryLabel}
               genreHref={genre ? genrePath(genre.slug) : null}
               isFavorite={favoriteIds.has(launcherGame.id)}
@@ -1523,7 +1534,7 @@ export function GameCatalog({
         })()
       ) : (
         <>
-          <h1 className="sr-only">Unblocked games at school — free browser games for the break</h1>
+          <h1 className="sr-only">Play fun math puzzle games to boost your knowledge</h1>
           <div
             id="game-catalog-scroll"
             ref={catalogScrollRef}
@@ -1578,25 +1589,55 @@ export function GameCatalog({
                 </section>
               )}
 
-              {/* Jump back in: only when this browser has history. */}
+              {/* Longer guides for every popular game above, folded away until
+                  someone wants the details. The text is in the page for search. */}
+              {showingHome && popularGames.length > 0 && (
+                <details className="hub-guides group rounded-2xl border-2 border-[#2f6b3c]/20 bg-white/70 open:bg-white/85">
+                  <summary className="flex cursor-pointer list-none items-center gap-2.5 rounded-2xl px-3.5 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12351f] [&::-webkit-details-marker]:hidden">
+                    <span className="text-sm font-extrabold text-[#12351f] sm:text-base">Popular game guides</span>
+                    <span className="rounded-full border border-[#2f6b3c]/20 bg-white/80 px-2 py-0.5 text-[11px] font-bold text-[#2f6b3c]">{popularGames.length}</span>
+                    <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-bold text-[#2f6b3c]">
+                      <span className="group-open:hidden">Show descriptions</span>
+                      <span className="hidden group-open:inline">Hide descriptions</span>
+                      <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform group-open:rotate-180" />
+                    </span>
+                  </summary>
+                  <div className="grid gap-2 border-t border-[#2f6b3c]/15 p-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {popularGames.map((game) => (
+                      <article key={game.id} className="rounded-xl border border-[#2f6b3c]/12 bg-white/75 p-3">
+                        <a
+                          href={gamePath(game.id)}
+                          onClick={(event) => playGame(game, event)}
+                          className="text-sm font-extrabold text-[#12351f] underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12351f]"
+                        >
+                          {game.name}
+                        </a>
+                        <p className="mt-1 text-xs leading-relaxed text-[#3f6049]">
+                          {plainText(gameLongDescription(game))}
+                        </p>
+                      </article>
+                    ))}
+                  </div>
+                </details>
+              )}
+
+              {/* Jump back in: only when this browser has history. Every cover
+                  uses the same small square so the row reads as one set. */}
               {showingHome && recentGameItems.length > 0 && (
                 <section aria-labelledby="hub-recent-heading">
                   <SectionHeading id="hub-recent-heading" title="Jump back in" count={recentGameItems.length} />
                   <div className={GAME_MOSAIC_CLASS}>
-                    {recentGameItems.slice(0, 6).map((game, index) => {
-                      const shape = mosaicShape(index);
-                      return (
-                        <GameTile
-                          key={game.id}
-                          game={game}
-                          plays={fakePlays(game.id)}
-                          onPlay={playGame}
-                          fill
-                          sizes={shape === "b" ? MOSAIC_BIG_SIZES : MOSAIC_SMALL_SIZES}
-                          className={`hub-tile hub-tile-${shape}`}
-                        />
-                      );
-                    })}
+                    {recentGameItems.slice(0, 6).map((game) => (
+                      <GameTile
+                        key={game.id}
+                        game={game}
+                        plays={fakePlays(game.id)}
+                        onPlay={playGame}
+                        fill
+                        sizes={MOSAIC_SMALL_SIZES}
+                        className="hub-tile hub-tile-s"
+                      />
+                    ))}
                   </div>
                 </section>
               )}
@@ -1646,9 +1687,22 @@ export function GameCatalog({
                         visibleGridGames.map((game, index) => renderTile(game, index))
                       )}
                     </div>
-                    {/* Pages the grid in as the reader nears the end. */}
+                    {/* Pages the grid in as the reader nears the end. The button
+                        is a fallback when the observer can not run. */}
                     {gridGames.length > allGamesLimit && (
-                      <div ref={allGamesSentinelRef} aria-hidden="true" className="h-px w-full" />
+                      <div ref={allGamesSentinelRef} className="mt-4 flex flex-col items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={loadMoreGames}
+                          className="inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 border-[#1f5a33] bg-[#ffd43b] px-4 py-2.5 text-sm font-extrabold text-[#1a1404] shadow-[0_3px_0_0_rgba(20,74,38,0.35)] transition-[background-color,transform] hover:-translate-y-0.5 hover:bg-[#ffe066] active:translate-y-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12351f]"
+                        >
+                          Load more games
+                          <span className="rounded-full bg-[#1a1404]/10 px-2 py-0.5 text-[11px] font-bold">
+                            {Math.max(0, gridGames.length - allGamesLimit)} left
+                          </span>
+                        </button>
+                        <p className="m-0 text-[11px] font-medium text-[#3f6b4d]">More games also load on their own as you reach the bottom.</p>
+                      </div>
                     )}
                   </>
                 )}
@@ -1692,6 +1746,7 @@ export function GameCatalog({
               )}
             </div>
           </div>
+          <div aria-hidden="true" className={`top-edge-blur ${scrolledFromTop ? "is-visible" : ""}`} />
           <div aria-hidden="true" className="bottom-edge-blur" />
         </>
       )}
