@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.55";
+export const SITE_VERSION = "1.9.56";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,18 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.56",
+    date: "January 2027",
+    title: "Optional accounts with saved progress in popular games",
+    changes: [
+      "Added a Sign in row under the account menu on the home page. It opens a popup where you enter a username and password, or create a free account.",
+      "When you are signed in, your progress in the popular games above Jump back in is saved to the backend and put back when you open the game on any device. Guests can still play without an account.",
+      "Accounts with no play for 35 days are deleted automatically together with their saved progress. You can also sign out or delete your account from the account menu.",
+      "Saving is kept light: progress is read once when a game opens and written only when it changed, which keeps free usage limits low.",
+      "Removed the leftover chat backend, chat routes, GIF search and moderation functions that the site no longer uses.",
+    ],
+  },
   {
     version: "1.9.55",
     date: "January 2027",

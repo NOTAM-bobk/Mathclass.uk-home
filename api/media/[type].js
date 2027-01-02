@@ -1,90 +1,9 @@
 const SHOT_BASE = "https://image.thum.io/get/width/800/crop/800/";
 const MAX_BYTES = 4_000_000;
 
-const GIPHY_API = "https://api.giphy.com/v1/gifs";
-// Filled in with the site's public GIPHY key. A host environment variable with
-// the same name overrides it, so forks can use their own key without editing
-// the source.
-const GIPHY_API_KEY_FALLBACK = "";
-const GIPHY_MEDIA_HOST = /^(?:media\d?|i)\.giphy\.com$/i;
 const FREETOGAME_OPEN = "https://www.freetogame.com/open/";
 const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36";
 const PROXY_TIMEOUT_MS = 20_000;
-const MAX_RESULTS = 24;
-const MAX_QUERY_LENGTH = 50;
-// GIPHY pages by offset; this keeps a caller from walking the whole catalogue.
-const MAX_OFFSET = 480;
-const MAX_GIF_BYTES = 500 * 1024;
-const SEND_RENDITIONS = [
-  "downsized",
-  "fixed_width",
-  "fixed_height",
-  "fixed_width_downsampled",
-  "fixed_width_small",
-];
-
-function rendition(images, name) {
-  const image = images && images[name];
-  if (!image || typeof image.url !== "string" || !image.url) return null;
-  return {
-    url: image.url,
-    width: Number(image.width) || 0,
-    height: Number(image.height) || 0,
-    size: Number(image.size) || 0,
-  };
-}
-
-// Chat shows and downloads every GIF through this site, so a network that
-// blocks GIPHY's media host still gets the pictures. The direct link rides
-// along as a fallback for hosts without this route.
-function gifMediaSrc(url) {
-  return url ? `/api/media/gif?url=${encodeURIComponent(url)}` : "";
-}
-
-function proxyGifMedia(gif) {
-  return {
-    ...gif,
-    previewUrl: gifMediaSrc(gif.previewUrl),
-    directPreviewUrl: gif.previewUrl,
-    candidates: gif.candidates.map((candidate) => ({
-      ...candidate,
-      url: gifMediaSrc(candidate.url),
-      directUrl: candidate.url,
-    })),
-  };
-}
-
-function toGif(item) {
-  const images = item && item.images;
-  const preview =
-    rendition(images, "preview_gif") ||
-    rendition(images, "fixed_width_small") ||
-    rendition(images, "fixed_width") ||
-    rendition(images, "original");
-  if (!preview) return null;
-
-  const candidates = [];
-  for (const name of SEND_RENDITIONS) {
-    const variant = rendition(images, name);
-    if (!variant) continue;
-    if (variant.size && variant.size > MAX_GIF_BYTES) continue;
-    if (candidates.some((candidate) => candidate.url === variant.url)) continue;
-    candidates.push(variant);
-  }
-  if (candidates.length === 0) {
-    const fallback = rendition(images, "fixed_width_small") || rendition(images, "original");
-    if (fallback) candidates.push(fallback);
-  }
-
-  return {
-    id: String(item.id || ""),
-    title: String(item.title || "GIF").slice(0, 120),
-    width: preview.width,
-    height: preview.height,
-    previewUrl: preview.url,
-    candidates,
-  };
-}
 
 function isPublicPage(value) {
   if (!/^https?:\/\//i.test(value)) return false;
@@ -144,114 +63,6 @@ async function serveCover(req, res) {
     return res.status(200).send(bytes);
   } catch {
     return res.status(504).json({ ok: false, error: "The cover service did not answer." });
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function serveGifs(req, res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-
-  if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method !== "GET") {
-    return res.status(405).json({ ok: false, error: "Use GET to search GIFs." });
-  }
-
-  const key = process.env.GIPHY_API_KEY || GIPHY_API_KEY_FALLBACK;
-  if (!key) {
-    res.setHeader("Cache-Control", "no-store");
-    return res.status(503).json({ ok: false, error: "GIF search is not set up yet." });
-  }
-
-  const url = new URL(req.url || "/api/media/gifs", "https://polytrack.local");
-  const query = (url.searchParams.get("q") || "").trim().slice(0, MAX_QUERY_LENGTH);
-  const limit = Math.min(
-    Math.max(Number(url.searchParams.get("limit")) || MAX_RESULTS, 1),
-    MAX_RESULTS,
-  );
-  const offset = Math.min(
-    Math.max(Math.round(Number(url.searchParams.get("offset")) || 0), 0),
-    MAX_OFFSET,
-  );
-
-  const upstreamUrl = new URL(`${GIPHY_API}/${query ? "search" : "trending"}`);
-  upstreamUrl.searchParams.set("api_key", key);
-  upstreamUrl.searchParams.set("limit", String(limit));
-  upstreamUrl.searchParams.set("rating", "pg");
-  if (offset > 0) upstreamUrl.searchParams.set("offset", String(offset));
-  if (query) upstreamUrl.searchParams.set("q", query);
-
-  let upstream;
-  try {
-    upstream = await fetch(upstreamUrl, { headers: { Accept: "application/json" } });
-  } catch {
-    res.setHeader("Cache-Control", "no-store");
-    return res.status(502).json({ ok: false, error: "GIF search is unreachable right now." });
-  }
-
-  const data = await upstream.json().catch(() => null);
-  if (!upstream.ok || !data || !Array.isArray(data.data)) {
-    res.setHeader("Cache-Control", "no-store");
-    if (upstream.status === 429) {
-      return res.status(429).json({ ok: false, error: "GIF search is busy right now. Try again shortly." });
-    }
-    if (upstream.status === 401 || upstream.status === 403) {
-      return res.status(502).json({ ok: false, error: "GIF search is not working right now." });
-    }
-    return res.status(502).json({ ok: false, error: "GIF search is unavailable right now." });
-  }
-
-  const gifs = data.data.map(toGif).filter(Boolean).map(proxyGifMedia);
-  res.setHeader("Cache-Control", "public, max-age=0, s-maxage=600, stale-while-revalidate=3600");
-  // A full page means GIPHY has more behind it; the picker pages with offset.
-  const hasMore = gifs.length >= limit;
-  return res.status(200).json({ ok: true, query, gifs, hasMore, nextOffset: offset + gifs.length });
-}
-
-// One GIPHY picture by URL, restricted to its media hosts so this cannot be
-// used as an open image proxy.
-async function serveGif(req, res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
-  if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method !== "GET" && req.method !== "HEAD") {
-    return res.status(405).json({ ok: false, error: "Use GET for a GIF." });
-  }
-
-  const url = new URL(req.url || "/api/media/gif", "https://polytrack.local");
-  const target = url.searchParams.get("url") || "";
-  let parsed;
-  try {
-    parsed = new URL(target);
-  } catch {
-    parsed = null;
-  }
-  if (!parsed || parsed.protocol !== "https:" || !GIPHY_MEDIA_HOST.test(parsed.hostname)) {
-    return res.status(400).json({ ok: false, error: "A GIPHY media link is required." });
-  }
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), PROXY_TIMEOUT_MS);
-  try {
-    const upstream = await fetch(parsed.toString(), {
-      signal: controller.signal,
-      headers: { "User-Agent": BROWSER_UA, Accept: "image/*,*/*" },
-    });
-    const type = (upstream.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-    if (!upstream.ok || !type.startsWith("image/")) {
-      return res.status(502).json({ ok: false, error: "That GIF could not be loaded." });
-    }
-    const bytes = Buffer.from(await upstream.arrayBuffer());
-    if (bytes.length === 0 || bytes.length > MAX_BYTES) {
-      return res.status(502).json({ ok: false, error: "That GIF was empty or too large." });
-    }
-    res.setHeader("Content-Type", type);
-    res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400");
-    return res.status(200).send(bytes);
-  } catch {
-    return res.status(504).json({ ok: false, error: "The GIF host did not answer." });
   } finally {
     clearTimeout(timer);
   }
@@ -324,8 +135,6 @@ async function serveFreetogame(req, res) {
 module.exports = async function handler(req, res) {
   const type = req.query && req.query.type;
   if (type === "cover") return serveCover(req, res);
-  if (type === "gifs") return serveGifs(req, res);
-  if (type === "gif") return serveGif(req, res);
   if (type === "ftg") return serveFreetogame(req, res);
   return res.status(404).json({ ok: false, error: "Unknown media type." });
 };

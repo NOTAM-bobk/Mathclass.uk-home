@@ -76,52 +76,20 @@ test("media route preserves the cover proxy behavior", async () => {
   }
 });
 
-test("media route proxies a GIPHY picture through this site", async () => {
-  const originalFetch = global.fetch;
-  const target = "https://media.giphy.com/media/abc/giphy.gif";
-  let requestedUrl;
-  global.fetch = async (url) => {
-    requestedUrl = String(url);
-    return {
-      ok: true,
-      headers: { get: () => "image/gif" },
-      arrayBuffer: async () => Uint8Array.from([7, 8, 9]).buffer,
-    };
-  };
-
-  try {
+test("media route no longer serves the old chat GIF routes", async () => {
+  for (const type of ["gifs", "gif"]) {
     const res = mockResponse();
     await handler(
       {
         method: "GET",
-        query: { type: "gif" },
-        url: `/api/media/gif?url=${encodeURIComponent(target)}`,
+        query: { type },
+        url: `/api/media/${type}`,
       },
       res,
     );
-
-    assert.equal(requestedUrl, target);
-    assert.equal(res.statusCode, 200);
-    assert.equal(res.headers["Content-Type"], "image/gif");
-    assert.deepEqual(res.body, Buffer.from([7, 8, 9]));
-  } finally {
-    global.fetch = originalFetch;
+    assert.equal(res.statusCode, 404);
+    assert.equal(res.body.ok, false);
   }
-});
-
-test("media route refuses to proxy other image hosts", async () => {
-  const res = mockResponse();
-  await handler(
-    {
-      method: "GET",
-      query: { type: "gif" },
-      url: "/api/media/gif?url=https%3A%2F%2Fexample.com%2Fsecret.gif",
-    },
-    res,
-  );
-
-  assert.equal(res.statusCode, 400);
-  assert.equal(res.body.ok, false);
 });
 
 test("media route brings the publisher page behind a FreeToGame launch", async () => {
@@ -159,36 +127,3 @@ test("media route brings the publisher page behind a FreeToGame launch", async (
   }
 });
 
-test("media route serves GIF search through the shared function", async () => {
-  const originalFetch = global.fetch;
-  const originalKey = process.env.GIPHY_API_KEY;
-  process.env.GIPHY_API_KEY = "test-key";
-  let requestedUrl;
-  global.fetch = async (url) => {
-    requestedUrl = url;
-    return { ok: true, status: 200, json: async () => ({ data: [] }) };
-  };
-
-  try {
-    const res = mockResponse();
-    await handler(
-      {
-        method: "GET",
-        query: { type: "gifs" },
-        url: "/api/media/gifs?q=cat&limit=3",
-      },
-      res,
-    );
-
-    assert.equal(String(requestedUrl).startsWith("https://api.giphy.com/v1/gifs/search"), true);
-    assert.equal(String(requestedUrl).includes("api_key=test-key"), true);
-    assert.equal(String(requestedUrl).includes("q=cat"), true);
-    assert.equal(String(requestedUrl).includes("rating=pg"), true);
-    assert.equal(res.statusCode, 200);
-    assert.deepEqual(res.body, { ok: true, query: "cat", gifs: [], hasMore: false, nextOffset: 0 });
-  } finally {
-    global.fetch = originalFetch;
-    if (originalKey === undefined) delete process.env.GIPHY_API_KEY;
-    else process.env.GIPHY_API_KEY = originalKey;
-  }
-});

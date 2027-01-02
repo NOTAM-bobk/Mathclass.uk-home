@@ -7,6 +7,7 @@ import { RANDOM_GAME_EVENT } from "./components/RandomGameButton";
 import { CommandPalette, type CommandPaletteItem } from "./components/CommandPalette";
 import { SiteLock } from "./components/SiteLock";
 import { BugReportModal } from "./components/BugReportModal";
+import { AccountModal } from "./components/AccountModal";
 import { SocialAdBar } from "./components/SocialAdBar";
 import { BackupBanner } from "./components/BackupBanner";
 import {
@@ -46,6 +47,13 @@ import { BUG_REPORT_FORM_URL } from "./lib/siteMeta";
 import { canInstall, onInstallAvailabilityChange, promptInstall } from "./lib/pwaInstall";
 import { finalizePlaySession, startPlayStatsClock } from "./lib/playStats";
 import { loadCatalog } from "./lib/catalog";
+import {
+  deleteAccount,
+  loadAccount,
+  signOutAccount,
+  subscribeAccount,
+  type AccountSession,
+} from "./lib/account";
 
 // The settings and change log dialogs are large and most visits never
 // open them, so each one is a separate chunk loaded on first use.
@@ -89,6 +97,9 @@ function settingsOpenFromUrl() {
 
 export function App() {
   const [settingsOpen, setSettingsOpen] = React.useState(settingsOpenFromUrl);
+  // The optional player account. The menu and cloud saves follow this state.
+  const [account, setAccount] = React.useState<AccountSession | null>(() => loadAccount());
+  const [accountModalOpen, setAccountModalOpen] = React.useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = React.useState(false);
   const [installAvailable, setInstallAvailable] = React.useState(canInstall);
   const [bugModalOpen, setBugModalOpen] = React.useState(bugReportOpenFromUrl);
@@ -118,6 +129,14 @@ export function App() {
   React.useEffect(() => {
     document.getElementById("boot-loader")?.remove();
   }, []);
+
+  React.useEffect(() => subscribeAccount(() => setAccount(loadAccount())), []);
+  const openSignIn = React.useCallback(() => setAccountModalOpen(true), []);
+  const closeAccountModal = React.useCallback(() => setAccountModalOpen(false), []);
+  const handleSignOut = React.useCallback(() => {
+    void signOutAccount();
+  }, []);
+  const handleDeleteAccount = React.useCallback(() => deleteAccount(), []);
 
   // A tablet is wider than a phone and its bug reports go to the form.
   const isTabletViewport = React.useMemo(
@@ -589,10 +608,15 @@ export function App() {
                 onReportBug={() => openBugReport()}
                 onRandom={() => window.dispatchEvent(new CustomEvent(RANDOM_GAME_EVENT))}
                 onQuickFilter={openHeaderCategory}
+                accountName={account?.username ?? null}
+                onOpenSignIn={openSignIn}
+                onSignOut={handleSignOut}
+                onDeleteAccount={handleDeleteAccount}
               />
             }
             onReportBug={openBugReport}
             bugReportOpen={bugModalOpen}
+            account={account}
             searchQuery={searchQuery}
             onSearchQueryChange={setSearchQuery}
             selectedCategory={selectedCategory}
@@ -633,6 +657,8 @@ export function App() {
         mode={bugReportMode}
         onClose={closeBugReport}
       />
+
+      <AccountModal isOpen={accountModalOpen} onClose={closeAccountModal} />
 
       <ShareButton showButton={false} />
 

@@ -28,7 +28,7 @@ export interface GameSaveSnapshot {
 }
 
 export type SaveResult =
-  | { ok: true; keys: number }
+  | { ok: true; keys: number; items: Record<string, string> }
   | { ok: false; reason: "blocked" | "empty" | "storage" };
 
 export type RestoreResult =
@@ -167,7 +167,55 @@ export function captureGameSave(gameId: string, frame?: HTMLIFrameElement | null
 
   owned = nextOwned;
   writeOwned(gameId, nextOwned);
-  return { ok: true, keys: Object.keys(items).length };
+  return { ok: true, keys: Object.keys(items).length, items };
+}
+
+/**
+ * Puts a saved copy from outside the browser (the player's cloud save) into the
+ * game's storage before the game starts. With `replace`, keys from the last
+ * local slot that are not in the new copy are removed first, so the cloud copy
+ * is the whole truth. Hub keys are never written. Returns true when at least
+ * one key was applied.
+ */
+export function applyGameSave(
+  gameId: string,
+  items: Record<string, string>,
+  options: { replace?: boolean; savedAt?: number } = {}
+): boolean {
+  const store = gameStorage();
+  if (!store) return false;
+  const clean: Record<string, string> = {};
+  Object.entries(items).forEach(([key, value]) => {
+    if (typeof value === "string" && key && !isHubKey(key)) clean[key] = value;
+  });
+  const keys = Object.keys(clean);
+  if (keys.length === 0) return false;
+  try {
+    if (options.replace) {
+      const known = new Set([...owned, ...readOwned(gameId)]);
+      known.forEach((key) => {
+        if (!(key in clean)) {
+          store.removeItem(key);
+          known.delete(key);
+        }
+      });
+      owned = known;
+    }
+    keys.forEach((key) => store.setItem(key, clean[key]));
+    keys.forEach((key) => owned.add(key));
+    writeOwned(gameId, owned);
+    // Keep the browser's own copy in step with the cloud copy, so a guest
+    // session after signing out still finds the same progress.
+    const snapshot: GameSaveSnapshot = {
+      version: 1,
+      savedAt: options.savedAt ?? Date.now(),
+      items: clean,
+    };
+    store.setItem(SAVE_PREFIX + gameId, JSON.stringify(snapshot));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Puts a saved slot back, so the game reads it when it starts. */

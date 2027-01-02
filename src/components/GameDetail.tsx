@@ -56,6 +56,8 @@ export interface GameDetailProps {
   iframeRef: React.RefObject<HTMLIFrameElement | null>;
   frameKey: string;
   frameSrc: string;
+  /** False while a signed-in player's cloud save is put into storage first. */
+  frameReady?: boolean;
   frameSandbox?: string;
   suggestions: DetailGame[];
   onClose: () => void;
@@ -97,6 +99,7 @@ export function GameDetail({
   iframeRef,
   frameKey,
   frameSrc,
+  frameReady = true,
   frameSandbox,
   suggestions,
   onClose,
@@ -306,21 +309,23 @@ export function GameDetail({
                     </div>
                   </div>
                 )}
-                <iframe
-                  ref={iframeRef}
-                  key={frameKey}
-                  src={frameSrc}
-                  title={game.name}
-                  onLoad={() => {
-                    keepGameKeyboardOpen(iframeRef.current);
-                    onFrameLoad();
-                  }}
-                  onError={onFrameError}
-                  className="h-full w-full border-0 bg-black"
-                  sandbox={frameSandbox}
-                  allow="autoplay; fullscreen; gamepad; clipboard-write; encrypted-media; picture-in-picture"
-                  allowFullScreen
-                />
+                {frameReady && (
+                  <iframe
+                    ref={iframeRef}
+                    key={frameKey}
+                    src={frameSrc}
+                    title={game.name}
+                    onLoad={() => {
+                      keepGameKeyboardOpen(iframeRef.current);
+                      onFrameLoad();
+                    }}
+                    onError={onFrameError}
+                    className="h-full w-full border-0 bg-black"
+                    sandbox={frameSandbox}
+                    allow="autoplay; fullscreen; gamepad; clipboard-write; encrypted-media; picture-in-picture"
+                    allowFullScreen
+                  />
+                )}
                 {issueDetail && (
                   <div className="absolute inset-x-3 top-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/30 bg-[#1c1713]/95 px-3 py-2 text-[11px] text-zinc-200 shadow-lg">
                     <span className="flex min-w-0 items-center gap-1.5">

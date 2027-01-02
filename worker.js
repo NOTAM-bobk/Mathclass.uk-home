@@ -10,14 +10,13 @@ import {
 } from "./seo/render.mjs";
 
 const HUB_ORIGIN = "https://polytrack-hub-api.sawyerbobk563.workers.dev";
-// Chat messages, names and photos live in Supabase behind the polytrack-chat
-// Edge Function. Keep this origin in sync with src/lib/hubApi.ts and vercel.json.
-const SUPABASE_CHAT_ORIGIN = "https://efhwczxmqkhceamczhtx.supabase.co";
-const CHAT_FUNCTION_PATH = "/functions/v1/polytrack-chat";
-const CHAT_IMAGE_PATH = /^\/api\/chat\/images\/([a-zA-Z0-9-]{8,64})$/;
-const CHAT_HOST = "poly2.benlaunches.icu";
-const CHAT_ORIGIN = `https://${CHAT_HOST}`;
-const CHAT_ORIGIN_ERROR = `Chat is only available on ${CHAT_HOST}.`;
+// Player accounts and saved progress in the popular games live behind the
+// Supabase polytrack-player Edge Function. Keep this origin in sync with
+// src/lib/account.ts and the game_accounts migration.
+const SUPABASE_PLAYER_ORIGIN = "https://lcqqynkfmzkbrzipmxxn.supabase.co";
+const PLAYER_FUNCTION_PATH = "/functions/v1/polytrack-player";
+const PLAYER_HOSTS = new Set(["poly2.benlaunches.icu", "games.mathclass.uk"]);
+const PLAYER_ORIGIN_ERROR = "Signing in is only available on mathclass.uk.";
 
 const THUM_BASE = "https://image.thum.io/get/width/800/crop/800/";
 const MAX_COVER_BYTES = 4_000_000;
@@ -178,13 +177,6 @@ async function proxyHub(request, pathname) {
   return fetch(forwardedRequest(request, `${HUB_ORIGIN}/api${suffix}${new URL(request.url).search}`));
 }
 
-const CHAT_CORS_HEADERS = {
-  "Access-Control-Allow-Origin": CHAT_ORIGIN,
-  "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, apikey, authorization, x-client-info",
-  Vary: "Origin",
-};
-
 function refererOrigin(value) {
   try {
     const url = new URL(value);
@@ -194,30 +186,38 @@ function refererOrigin(value) {
   }
 }
 
-function allowedChatOrigin(origin, referer) {
-  const originValue = typeof origin === "string" ? origin.trim() : "";
-  const refererValue = typeof referer === "string" ? referer.trim() : "";
-  if (originValue) {
-    if (originValue !== CHAT_ORIGIN) return false;
-    return !refererValue || refererOrigin(refererValue) === CHAT_ORIGIN;
-  }
-  return Boolean(refererValue) && refererOrigin(refererValue) === CHAT_ORIGIN;
-}
-
-export function isAllowedChatRequest(request) {
+// The browser sends Origin (or, for a plain navigation, Referer). It must name
+// the site host that is serving the request; an account call from another
+// site is refused before anything is forwarded.
+export function isAllowedPlayerRequest(request) {
   let hostname = "";
   try {
     hostname = new URL(request.url).hostname.toLowerCase().replace(/\.$/, "");
   } catch {
     return false;
   }
-  if (hostname !== CHAT_HOST) return false;
-  return allowedChatOrigin(request.headers.get("origin"), request.headers.get("referer"));
+  if (!PLAYER_HOSTS.has(hostname)) return false;
+  const origin = (request.headers.get("origin") || "").trim();
+  const referer = (request.headers.get("referer") || "").trim();
+  const refOrigin = referer ? refererOrigin(referer) : "";
+  const wanted = `https://${hostname}`;
+  if (origin) return origin === wanted && (!refOrigin || refOrigin === wanted);
+  return refOrigin === wanted;
 }
 
-function chatOriginDenied() {
+function playerCorsHeaders(origin) {
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, apikey, authorization",
+    "Access-Control-Max-Age": "86400",
+    Vary: "Origin",
+  };
+}
+
+function playerOriginDenied() {
   return new Response(
-    JSON.stringify({ ok: false, error: CHAT_ORIGIN_ERROR, code: "origin_not_allowed" }),
+    JSON.stringify({ ok: false, error: PLAYER_ORIGIN_ERROR, code: "origin_not_allowed" }),
     {
       status: 403,
       headers: {
@@ -229,70 +229,41 @@ function chatOriginDenied() {
   );
 }
 
-function withChatCors(response) {
-  const headers = new Headers(response.headers);
-  for (const [name, value] of Object.entries(CHAT_CORS_HEADERS)) headers.set(name, value);
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
-}
-
-function chatJsonError(error, status, extra = {}) {
-  return new Response(JSON.stringify({ ok: false, error, ...extra }), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-      "Access-Control-Allow-Origin": CHAT_ORIGIN,
-      Vary: "Origin",
-    },
-  });
-}
-
-// Same-origin front door for the Supabase chat backend. School networks that
-// block supabase.co still reach chat through the site that served the page.
-async function proxyChat(request, pathname, env = {}) {
-  const image = pathname.match(CHAT_IMAGE_PATH);
-  if (image) {
-    if (request.method !== "GET" && request.method !== "HEAD") {
-      return chatJsonError("Use GET for a chat photo.", 405);
-    }
-    try {
-      const upstream = await fetch(
-        `${SUPABASE_CHAT_ORIGIN}/storage/v1/object/public/chat-photos/${image[1]}`,
-        { method: request.method }
-      );
-      if (!upstream.ok) return chatJsonError("That photo is gone.", 404);
-      const headers = new Headers(upstream.headers);
-      headers.set("Cache-Control", "public, max-age=31536000, immutable");
-      headers.set("Access-Control-Allow-Origin", CHAT_ORIGIN);
-      headers.set("Vary", "Origin");
-      return new Response(request.method === "HEAD" ? null : upstream.body, {
-        status: upstream.status,
-        headers,
-      });
-    } catch {
-      return chatJsonError("The chat service is unavailable right now.", 502);
-    }
-  }
-
-  const suffix = pathname.slice("/api/chat".length) || "/";
-  const isMessagePost = request.method === "POST" && (suffix === "/messages" || suffix === "/messages/");
-  const extraHeaders = {};
-  if (isMessagePost) {
-    const geminiKey = String(env?.GEMINI_API_KEY || "").trim();
-    if (!geminiKey) {
-      return chatJsonError("Unable to send messages.", 503, { code: "moderation_unavailable" });
-    }
-    extraHeaders["x-chat-gemini-key"] = geminiKey;
-  }
-  const target = `${SUPABASE_CHAT_ORIGIN}${CHAT_FUNCTION_PATH}${suffix}${new URL(request.url).search}`;
+// Same-origin front door for the Supabase account backend. School networks
+// that block supabase.co still sign in and save progress through the site that
+// served the page. Only sign-up and sign-in are rate limited by visitor IP, so
+// the address travels in its own header and is hashed inside the function.
+async function proxyPlayer(request, pathname, url) {
+  const origin = url.origin;
+  const suffix = pathname.slice("/api/account".length) || "/";
+  const target = `${SUPABASE_PLAYER_ORIGIN}${PLAYER_FUNCTION_PATH}${suffix}${url.search}`;
+  const ip =
+    request.headers.get("cf-connecting-ip") ||
+    (request.headers.get("x-forwarded-for") || "").split(",")[0].trim();
+  const extraHeaders = ip ? { "x-player-ip": ip } : {};
   try {
-    return withChatCors(await fetch(forwardedRequest(request, target, extraHeaders)));
+    const response = await fetch(forwardedRequest(request, target, extraHeaders));
+    const headers = new Headers(response.headers);
+    headers.delete("content-encoding");
+    headers.delete("content-length");
+    for (const [name, value] of Object.entries(playerCorsHeaders(origin))) headers.set(name, value);
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
   } catch {
-    return chatJsonError("The chat service is unavailable right now.", 502);
+    return new Response(
+      JSON.stringify({ ok: false, error: "The account service is unavailable right now. Try again." }),
+      {
+        status: 502,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          ...playerCorsHeaders(origin),
+        },
+      }
+    );
   }
 }
 
@@ -601,10 +572,12 @@ async function handleRequest(request, env) {
     const siteApi = await handleSiteApi(request, url, env);
     if (siteApi) return siteApi;
 
-    if (pathname === "/api/chat" || pathname.startsWith("/api/chat/")) {
-      if (!isAllowedChatRequest(request)) return chatOriginDenied();
-      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CHAT_CORS_HEADERS });
-      return proxyChat(request, pathname, env);
+    if (pathname === "/api/account" || pathname.startsWith("/api/account/")) {
+      if (!isAllowedPlayerRequest(request)) return playerOriginDenied();
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: playerCorsHeaders(url.origin) });
+      }
+      return proxyPlayer(request, pathname, url);
     }
     if (pathname.startsWith("/api/hub/")) {
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" } });

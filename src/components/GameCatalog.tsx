@@ -38,7 +38,19 @@ import { cachedCatalog, loadCatalog } from "@/lib/catalog";
 import { isProxiedFreetogameUrl, proxiedFreetogameUrl } from "@/lib/freetogame";
 import { loadDownloadedPackIds, onDownloadedPacksChange } from "@/lib/gamePacks";
 import type { GameItem } from "@/data/gameItem";
-import { beginGameSaveSession, restoreGameSave } from "@/lib/gameSave";
+import {
+  applyGameSave,
+  beginGameSaveSession,
+  canSaveGame,
+  captureGameSave,
+  restoreGameSave,
+} from "@/lib/gameSave";
+import {
+  loadCloudSave,
+  rememberCloudSave,
+  storeCloudSave,
+  type AccountSession,
+} from "@/lib/account";
 
 export type { GameItem } from "@/data/gameItem";
 
@@ -93,6 +105,15 @@ export const CATEGORY_FILTERS = [
 ] as const;
 
 const ALL_GAMES_PAGE_SIZE = 60;
+
+// How often progress in a running game is checked for cloud saving.
+const CLOUD_AUTOSAVE_MS = 45_000;
+
+// Only the popular games above Jump back in keep cloud saves, and only when
+// the game runs from this site so its browser storage can be read and written.
+function canCloudSaveGame(game: GameItem): boolean {
+  return QUALITY_GAME_ID_SET.has(game.id) && canSaveGame(game.url) && !isProxiedFreetogameUrl(game.url);
+}
 
 // The hand-picked top list, best first. The home mosaic reads this order:
 // the strongest games sit highest and get the biggest square tiles. The box in
@@ -643,6 +664,7 @@ export function GameCatalog({
   selectedCategory,
   onSelectCategory,
   header,
+  account = null,
 }: {
   onReportBug?: (gameName?: string) => void;
   // While the report form is up it owns focus, not the game launcher.
@@ -655,6 +677,9 @@ export function GameCatalog({
   // The top-left box (logo, search, Sites, Settings gear and account): a 2x2
   // tile in the home mosaic and a compact bar above filtered results.
   header?: React.ReactNode;
+  // The signed-in player, when there is one. Popular games read and save their
+  // progress through this account.
+  account?: AccountSession | null;
 }) {
   // Returning visitors start from the last catalog this browser saved, so the
   // board paints at once while the fresh copy loads in the background.
@@ -670,6 +695,14 @@ export function GameCatalog({
   const launcherReloadedRef = React.useRef(false);
   const [launcherLoaded, setLauncherLoaded] = React.useState(false);
   const launcherIframeRef = React.useRef<HTMLIFrameElement>(null);
+  // False for the moment a signed-in player's cloud save is fetched and put
+  // into storage, before the game frame is allowed to mount.
+  const [launcherFrameReady, setLauncherFrameReady] = React.useState(true);
+  // Each game open gets a number so a late cloud-save answer cannot touch a
+  // game that opened after it.
+  const openSeqRef = React.useRef(0);
+  const accountRef = React.useRef<AccountSession | null>(account);
+  accountRef.current = account;
   const [launcherIssue, setLauncherIssue] = React.useState<{ reason: HiddenGameReason; detail: string } | null>(null);
   // Minecraft 1.8 asks how to play before it starts. The choice is shown first,
   // and only then does the game open in the launcher.
@@ -924,12 +957,45 @@ export function GameCatalog({
       .catch(() => {});
   }, []);
 
+  // Copies the game's current stored keys and uploads them when they changed
+  // since the last cloud read or write. Guests and other games skip this, and
+  // a game that writes nothing sends nothing.
+  const flushLauncherSave = React.useCallback((game: GameItem | null, keepalive = false) => {
+    if (!game || !accountRef.current || !canCloudSaveGame(game)) return;
+    const frame = launcherGameRef.current?.id === game.id ? launcherIframeRef.current : null;
+    const result = captureGameSave(game.id, frame);
+    if (!result.ok) return;
+    void storeCloudSave(game.id, result.items, { keepalive }).catch(() => {});
+  }, []);
+
+  const prepareCloudSave = React.useCallback(async (gameId: string, seq: number, token: string) => {
+    // Never hold a game for long: on a slow or blocked network the game starts
+    // with the progress this browser already has.
+    let timedOut = false;
+    const fallback = new Promise<null>((resolve) => {
+      window.setTimeout(() => {
+        timedOut = true;
+        resolve(null);
+      }, 2500);
+    });
+    const cloud = await Promise.race([loadCloudSave(gameId).catch(() => null), fallback]);
+    if (openSeqRef.current !== seq) return;
+    if (!timedOut && cloud && accountRef.current?.token === token) {
+      applyGameSave(gameId, cloud.data, { replace: true });
+      rememberCloudSave(gameId, cloud.data);
+    }
+    setLauncherFrameReady(true);
+  }, []);
+
   const openLauncher = React.useCallback(
     (game: GameItem) => {
       if (launcherCloseTimerRef.current) {
         window.clearTimeout(launcherCloseTimerRef.current);
         launcherCloseTimerRef.current = null;
       }
+      const previous = launcherGameRef.current;
+      // A suggestion swaps the game in place: save the one being left first.
+      if (previous && previous.id !== game.id) flushLauncherSave(previous);
       if (!launcherGameRef.current) {
         // Keep the element that opened the game page; a suggestion switches
         // inside the page and must not overwrite it.
@@ -947,13 +1013,23 @@ export function GameCatalog({
       if (isSameOriginGame(game.url) && !isProxiedFreetogameUrl(game.url)) {
         restoreGameSave(game.id);
       }
+      const currentAccount = accountRef.current;
+      const syncCloud = Boolean(currentAccount) && canCloudSaveGame(game);
+      const seq = openSeqRef.current + 1;
+      openSeqRef.current = seq;
+      // Hold the frame for a moment while the cloud copy is fetched and put
+      // into storage, so the game reads it as it starts.
+      setLauncherFrameReady(!syncCloud);
       setLauncherGame(game);
       setLauncherNonce((value) => value + 1);
       launcherReloadedRef.current = false;
       setLauncherLoaded(false);
       setLauncherIssue(null);
+      if (syncCloud && currentAccount) {
+        void prepareCloudSave(game.id, seq, currentAccount.token);
+      }
     },
-    [],
+    [flushLauncherSave, prepareCloudSave],
   );
 
   // A game that fails inside the launcher shows a small notice for this
@@ -992,6 +1068,8 @@ export function GameCatalog({
   );
 
   const dismissLauncher = React.useCallback(() => {
+    // Capture the game's progress while its frame is still on screen.
+    flushLauncherSave(launcherGameRef.current);
     setLauncherClosing(true);
     if (launcherCloseTimerRef.current) window.clearTimeout(launcherCloseTimerRef.current);
     launcherCloseTimerRef.current = window.setTimeout(() => {
@@ -999,7 +1077,7 @@ export function GameCatalog({
       setLauncherGame(null);
       setLauncherClosing(false);
     }, 180);
-  }, []);
+  }, [flushLauncherSave]);
 
   const adFree = useAdFreeActive();
 
@@ -1007,6 +1085,26 @@ export function GameCatalog({
     finalizePlaySession();
     dismissLauncher();
   }, [dismissLauncher]);
+
+  // Autosave for a signed-in player in a popular game: check for changed
+  // progress every 45 seconds, and when the tab is hidden or unloaded. The
+  // account module skips the request when nothing changed.
+  React.useEffect(() => {
+    if (!launcherGame || !account || !launcherFrameReady || !canCloudSaveGame(launcherGame)) return;
+    const game = launcherGame;
+    const timer = window.setInterval(() => flushLauncherSave(game), CLOUD_AUTOSAVE_MS);
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flushLauncherSave(game);
+    };
+    const onPageHide = () => flushLauncherSave(game, true);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", onPageHide);
+    };
+  }, [launcherGame, account, launcherFrameReady, flushLauncherSave]);
 
   // The browser history steps in and out of a game page like any other page.
   const gamesRef = React.useRef(games);
@@ -1505,6 +1603,7 @@ export function GameCatalog({
               iframeRef={launcherIframeRef}
               frameKey={`${launcherGame.id}-${launcherNonce}`}
               frameSrc={launcherGame.url}
+              frameReady={launcherFrameReady}
               frameSandbox={gameFrameSandbox(launcherGame.url)}
               suggestions={detailSuggestions}
               onClose={closeLauncher}
@@ -1512,6 +1611,7 @@ export function GameCatalog({
               onShare={() => window.dispatchEvent(new Event(SHARE_EVENT))}
               onReport={() => onReportBug?.(launcherGame.name)}
               onReload={() => {
+                flushLauncherSave(launcherGame);
                 setLauncherLoaded(false);
                 launcherReloadedRef.current = false;
                 setLauncherNonce((value) => value + 1);

@@ -41,7 +41,8 @@ Math Class brings hundreds of browser games and PolyTrack builds together in one
 | --- | --- |
 | **Home mosaic** | Mixed-size square cover tiles on a bright green Duck Math board for the popular games, Jump back in, All games and search results, with a top-left box for search, Sites, Discord, Settings and account. |
 | **Similar games** | Each game page suggests games like the one you are playing, by genre, tags and series. |
-| **Your device, your data** | Favourites and recently played games remain on the current device. |
+| **Optional account** | Sign in from the account menu to save progress in the popular games across devices. Accounts with no play for 35 days are deleted with their saves. |
+| **Your device, your data** | Favourites, recently played games and guest progress remain on the current device. |
 | **Detailed stats** | Track session time, launches, games played, and most-played titles locally. |
 | **Privacy controls** | Set a tab cloak, panic redirect, Site Lock password, and blocked-search behavior. |
 | **Offline ready** | Download the hub and selected games for cache-first play during a schedule. |
@@ -61,7 +62,7 @@ Math Class brings hundreds of browser games and PolyTrack builds together in one
 
 ## Google Sites backup embeds
 
-Ready-to-paste embed codes for the ten most-played games and one hub block that lists all ten are in [embeds/google-sites/README.md](embeds/google-sites/README.md). Each game block is self-contained and tries the mirrors in order on its own, so it keeps working when `poly2.benlaunches.icu` or another host is blocked. The game list, mirror order and generated files live in `scripts/build-google-sites-embeds.mjs`; run `npm run build:embeds` after changing it. The Google Sites chat embed was removed: chat only runs on `poly2.benlaunches.icu`.
+Ready-to-paste embed codes for the ten most-played games and one hub block that lists all ten are in [embeds/google-sites/README.md](embeds/google-sites/README.md). Each game block is self-contained and tries the mirrors in order on its own, so it keeps working when `poly2.benlaunches.icu` or another host is blocked. The game list, mirror order and generated files live in `scripts/build-google-sites-embeds.mjs`; run `npm run build:embeds` after changing it. The Google Sites chat embed was removed: the site has no chat.
 
 ## Quick start
 
@@ -81,7 +82,7 @@ npm run build
   <a href="https://render.com/deploy?repo=https://github.com/NOTAM-bobk/math_class"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render"></a>
 </p>
 
-Each button creates a fresh copy in your account and deploys from `main`. Cloudflare runs the full application and API. Vercel serves only the plain white off page in `vercel-off/`. Netlify and Render serve the static front end and proxy `/api/*` to the primary Cloudflare deployment at `games.mathclass.uk`, so chat, game and hub routes work through the same backend; GIF search uses that deployment's GIPHY key, and no second origin is needed.
+Each button creates a fresh copy in your account and deploys from `main`. Cloudflare runs the full application and API. Vercel serves only the plain white off page in `vercel-off/`. Netlify and Render serve the static front end and proxy `/api/*` to the primary Cloudflare deployment at `games.mathclass.uk`, so game, account and hub routes work through the same backend, and no second origin is needed.
 
 The `*.workers.dev` aliases only expose the game and version routes; the full API is on `games.mathclass.uk`.
 
@@ -89,7 +90,7 @@ The `*.workers.dev` aliases only expose the game and version routes; the full AP
 | --- | --- | --- |
 | **Vercel** | Off page only: `vercel.json` publishes `vercel-off/index.html` with a noindex header and clears old browser data. | Nothing to configure. Use Cloudflare, Netlify or Render for a live copy. |
 | **Cloudflare Workers** | Full app: `worker.js`, `worker-api.js` and every static file through `wrangler.jsonc`. | Set the Worker secrets listed under [Environment variables](#environment-variables). The button uses Workers Builds. |
-| **Netlify** | Static front end with `netlify.toml`; `/api/*` is proxied to `games.mathclass.uk`. | No build secrets. Chat, games and hub routes work; GIF search uses the primary deployment's GIPHY key or its built-in fallback. |
+| **Netlify** | Static front end with `netlify.toml`; `/api/*` is proxied to `games.mathclass.uk`. | No build secrets. Games, accounts and hub routes work. |
 | **Render** | Static front end with `render.yaml`; `/api/*` is proxied to `games.mathclass.uk`. | Same scope as Netlify. |
 
 The repo is self-contained: every game cover lives in `covers/`, the catalog is committed as `catalog.json`, and no image API or screenshot service is needed at runtime. A fork deploys as-is.
@@ -101,7 +102,7 @@ npm ci
 npm run build
 ```
 
-- **Cloudflare (complete copy):** `npx wrangler deploy`. The Worker serves the repo's static assets, including `games/`, `0.5.0/` and `covers/`; set `GIPHY_API_KEY` as a Worker secret if you want to override the built-in fallback (`npx wrangler secret put GIPHY_API_KEY`). See [what the Cloudflare Worker does](#what-the-cloudflare-worker-does).
+- **Cloudflare (complete copy):** `npx wrangler deploy`. The Worker serves the repo's static assets, including `games/`, `0.5.0/` and `covers/`. See [what the Cloudflare Worker does](#what-the-cloudflare-worker-does).
 - **poly2 mirror (automatic):** `.github/workflows/deploy-poly2.yml` deploys every push to `main` to the `math-class` Worker in the `mathclass:netowrk` account, which serves `poly2.benlaunches.icu`. Add one repository secret, `CLOUDFLARE_API_TOKEN` (Account → Workers Scripts: Edit); the account ID, Worker name and mirror URL are built in. Without the secret the job tests, builds and skips the deploy, so forks need no setup.
 - **Vercel:** the project is deliberately switched off. `vercel.json` publishes only the plain white `vercel-off/` page with a noindex header; the live deployment is the poly2 Worker.
 - **Netlify / Render (static front end):** the committed `netlify.toml` or `render.yaml` sets the build command, publish directory, SPA fallback and `/api/*` proxy. Use a Node 18+ build image; no extra build flags are needed. The proxy points at `https://games.mathclass.uk`; change that host in the config file if you deploy your own backend.
@@ -110,28 +111,22 @@ To add artwork for a new game, drop a 512px `covers/<game-id>.webp` or run `npm 
 
 ## Environment variables
 
-Two runtime key types are used. They are not needed to build or browse the catalogue, and there are no client-side secrets: the hub Worker owns the D1 database for presence, page views, play counts and bug reports; chat messages, claimed names and photos live in Supabase. The Supabase project URL and publishable key are public and committed in `src/lib/hubApi.ts`; the chat Edge Function reads the Supabase secret key from Supabase's own function environment, while the Cloudflare site Worker keeps the Gemini moderation key and forwards it only on message posts, so no browser secret exists.
+No runtime keys are needed to build, browse or deploy the site, and there are no client-side secrets.
 
-| Key | Where it goes | Required? | What it does |
-| --- | --- | --- | --- |
-| `GIPHY_API_KEY` | Vercel project → Settings → Environment Variables, a Cloudflare Worker secret, or `.env` locally | Optional | Overrides the server-side GIPHY key used by `/api/gifs`, `/api/media/gifs` and `/api/media/gif`. The server checks this value first, then the fallback constant in `worker-api.js` (Cloudflare) or `api/media/[type].js` (Vercel); that constant is empty until the site key is added. If neither is set, GIF search returns `503`. |
-| `GEMINI_API_KEY` | Cloudflare site Worker `math-class` secret (`npx wrangler secret put GEMINI_API_KEY --name math-class`) | Required for chat | Google AI Studio Gemini API key (`https://aistudio.google.com/api-keys`). The Cloudflare Worker keeps this key in its environment, not Supabase. On `POST /api/chat/messages` it adds the key to the server-to-server request, and the Edge Function calls Gemini with it before saving anything. Every message, including attached photos and captions, must pass that AI check. A flagged message is not saved and returns "Don't be a naughty boy."; a missing Cloudflare key or a failed Gemini call refuses the message with `503` and "Unable to send messages." instead of sending it unchecked. The key is never sent to the browser. |
-| `GEMINI_MODERATION_MODEL` | Supabase Edge Function `polytrack-chat` secrets | Optional | Overrides the moderation model. Defaults to `gemini-3.5-flash-lite`, a current low-cost model with image input and structured output. |
+- The hub Worker owns the D1 database for presence, page views, play counts and bug reports. Its URL is hardcoded in `src/lib/hubApi.ts`.
+- Player accounts and saved progress live in Supabase (project `lcqqynkfmzkbrzipmxxn`) behind the `polytrack-player` Edge Function. Its URL and publishable key are public and committed in `src/lib/account.ts`; the Edge Function reads the Supabase service role key from Supabase's own function environment, so it never reaches the browser or the Cloudflare Worker.
+- The old `GIPHY_API_KEY`, `GEMINI_API_KEY` and `GEMINI_MODERATION_MODEL` secrets are no longer used: chat, GIF search and moderation were removed.
+
+To deploy the account backend after changing its source:
 
 ```bash
-# Cloudflare site Worker (worker.js)
-npx wrangler secret put GIPHY_API_KEY          # optional override
-npx wrangler secret put GEMINI_API_KEY --name math-class
-
-# Supabase chat Edge Function (project efhwczxmqkhceamczhtx)
-npx supabase functions deploy polytrack-chat --no-verify-jwt --project-ref efhwczxmqkhceamczhtx
+# Supabase Edge Function (project lcqqynkfmzkbrzipmxxn), JWT verification off
+npx supabase functions deploy polytrack-player --no-verify-jwt --project-ref lcqqynkfmzkbrzipmxxn
 ```
 
-You can also set `GEMINI_API_KEY` in the Cloudflare dashboard under the `math-class` Worker's Settings → Variables and Secrets, as a Secret. Do not set it in Supabase: the Worker forwards it to the Edge Function only for message posts. Redeploy `polytrack-chat` after changing the function source or model setting.
+Apply `supabase/migrations/20270102000000_game_accounts.sql` and `supabase/migrations/20270102000001_game_accounts_cron.sql` in the Supabase SQL editor (or with `supabase db push`) on a new project. The second migration turns on `pg_cron` and schedules the hourly `game-hub-purge-inactive` job, which deletes players, sessions and saves 35 days after their last visit.
 
-For Vercel, set `GIPHY_API_KEY` in the project's environment variables if you do not want to use the committed fallback. It is read only by `api/media/[type].js` and the Worker, never by the browser, and is not a `VITE_*` variable.
-
-The site no longer uses `VERCEL_ORIGIN`: GIF search and FreeToGame pages are handled inside `worker-api.js`, so Cloudflare, Vercel and any custom domain use the same code. Vercel's copies live in `api/media/[type].js`.
+FreeToGame pages are handled inside `worker-api.js`, so Cloudflare and any custom domain use the same code. Vercel's copy lives in `api/media/[type].js`.
 
 Build scripts also accept optional, build-only variables such as `COVER_SCREENSHOT_ORIGIN`, `CHECK_BASE`, `GM_START`, `GM_PAGES`, `GM_REFRESH` and `FTG_REFRESH`; none are needed for a normal deploy.
 
@@ -143,18 +138,16 @@ Only the listed routes count against the Workers request limit. A catalog page n
 
 - **Site routes:** answers `/`, `/index.html`, `/games`, `/games/`, `/game/*`, `/genre/*`, `/settings`, `/bug` and the SPA routes behind them. All other files, including the games, covers, fonts and chunks, come from the asset store, and an unknown path gets `404.html` with a real 404.
 - **Hub proxy:** forwards `/api/hub/*` to the D1-backed hub Worker at `https://polytrack-hub-api.sawyerbobk563.workers.dev`. That separate Worker owns presence, page views, play counts, game clicks, bug reports, newsletter signups, game flags and the temporary checkout tables.
-- **Chat backend proxy:** forwards `/api/chat/*` to the Supabase `polytrack-chat` Edge Function, and `/api/chat/images/:id` to the public `chat-photos` Storage bucket. This keeps chat on the site's own origin when a school network blocks `supabase.co`.
-- **Site APIs:** handles `/api/submissions`, `/api/gifs`, `/api/media/gifs`, `/api/media/gif` and `/api/media/ftg`. GIPHY and FreeToGame are served here directly, so the Worker does not depend on another deployment's origin.
+- **Account proxy:** forwards `/api/account/*` to the Supabase `polytrack-player` Edge Function and passes the visitor IP in `x-player-ip` for the sign-up and sign-in rate limits. Only requests from `https://poly2.benlaunches.icu` and `https://games.mathclass.uk` are accepted; any other hostname, `Origin` or `Referer` gets `403`, `code: "origin_not_allowed"`. The function repeats the same host and origin check.
+- **Site APIs:** handles `/api/submissions` and `/api/media/ftg`. FreeToGame is served here directly, so the Worker does not depend on another deployment's origin.
 - **Game proxies:** forwards `/api/mp/*` to `games.mathpapers.org`, `/api/g/*` to the configured external game hosts, `/api/proxy/*` to the listed CDNs, and `/api/cover` to the screenshot service.
 - **Unknown APIs:** returns JSON `404` for an unknown `/api/*` path instead of `index.html`, so API clients never receive HTML.
-- **Bindings:** only `ASSETS`. It does not own a database; the hub Worker's D1 database (`polytrack-hub-db`) is separate. `GIPHY_API_KEY` is the only optional Worker secret.
+- **Bindings:** only `ASSETS`. It does not own a database; the hub Worker's D1 database (`polytrack-hub-db`) is separate. No Worker secrets are required.
 
 | Route | Served by |
 | --- | --- |
+| `/api/account/*` | Supabase `polytrack-player` Edge Function through the Worker proxy |
 | `/api/hub/*` | the D1 hub Worker (`polytrack-hub-api`) |
-| `/api/chat/*`, `/api/chat/images/:id` | Supabase `polytrack-chat` Edge Function and `chat-photos` Storage |
-| `/api/gifs`, `/api/media/gifs` | `worker-api.js` calls GIPHY directly |
-| `/api/media/gif` | `worker-api.js` proxies a GIPHY image so blocked media hosts still load |
 | `/api/media/ftg` | `worker-api.js` returns a sandboxed FreeToGame page |
 | `/api/cover`, `/api/version`, `/api/mp/*`, `/api/proxy/og*` | `worker.js` |
 
@@ -162,14 +155,13 @@ Deploy or update it with:
 
 ```bash
 npx wrangler deploy
-npx wrangler secret put GIPHY_API_KEY   # optional override
 ```
 
-The hub Worker source is `cf/polytrack-hub-worker.js` and its D1 binding manifest is `cf/polytrack-hub.manifest.json`. The browser calls the hardcoded hub URL directly for presence, play counts, game clicks and bug reports, with `/api/hub` as a fallback. The hub source allows every origin for the non-chat routes; redeploy that Worker after changing it so direct calls work on a custom domain. Its `/api/messages`, `/api/chat/username`, `/api/chat/images` and `/api/chat/images/:id` routes proxy to Supabase only for requests from `https://poly2.benlaunches.icu`, and the chat Worker route and Edge Function enforce the same origin. The old D1 chat path is retired, so no chat request reads or writes D1.
+The hub Worker source is `cf/polytrack-hub-worker.js` and its D1 binding manifest is `cf/polytrack-hub.manifest.json`. The browser calls the hardcoded hub URL directly for presence, play counts, game clicks and bug reports, with `/api/hub` as a fallback. The hub source allows every origin for these routes; redeploy that Worker after changing it so direct calls work on a custom domain.
 
-The chat backend source is `supabase/functions/polytrack-chat/index.ts`, with origin checks in `supabase/functions/polytrack-chat/access.ts`, Gemini moderation in `supabase/functions/polytrack-chat/moderation.ts`, its schema in `supabase/migrations/20261215210000_polytrack_chat.sql` and keyset paging function in `supabase/migrations/20261215213000_chat_history_paging.sql`. It runs in Supabase project `efhwczxmqkhceamczhtx` (`polytrack-chat`, JWT verification off) on four RLS-protected tables (`chat_messages`, `chat_usernames`, `chat_images`, `chat_rate_limits`) and the public `chat-photos` Storage bucket. The app has no chat panel or chat links. The Edge Function and Workers accept the chat backend only from `https://poly2.benlaunches.icu` and reject requests whose hostname, `Origin` or `Referer` is not that origin with `403`, `code: "origin_not_allowed"`. Messages and photos have no expiry. `/api/chat/messages` returns the newest page (up to 100 rows) with `hasMore` and a `nextCursor`; pass that cursor as `before` to load older pages, so the client can show the whole saved history. Before a message is saved, `POST /api/chat/messages` checks the display name and caption against `chatblockedwordlist.txt`, which the function loads from `https://poly2.benlaunches.icu/chatblockedwordlist.txt` and caches briefly. A listed word rejects the message with `422`, `code: "message_blocked"`, before Gemini is called or any name is claimed. If the list cannot be loaded and no good copy is cached, the message is refused with `503`, `code: "moderation_unavailable"`, instead of being saved unchecked. Then the function loads any attached photo and sends the display name, caption and photo to Gemini. A fixed server-side screen blocks racism, slurs (including leet and letter-separated forms), fights, violence and gun terms before Gemini is called, and the Gemini prompt blocks the same categories. A flagged message returns `422` with `code: "message_blocked"` and `error: "Don't be a naughty boy."`; no name is claimed and no row is inserted. A missing key, timeout, network error or malformed Gemini answer fails closed with `503`, `code: "moderation_unavailable"` and the message "Unable to send messages.". The browser calls `/api/chat/*` first and falls back to the Edge Function URL on static hosts without a proxy; images fall back to the public Storage URL. The publishable key in `src/lib/hubApi.ts` is public by design and only identifies the project; the Supabase secret key stays in Supabase's Edge Function environment, while `GEMINI_API_KEY` stays in the Cloudflare Worker environment and is forwarded only on message posts. No message can be stored unless the AI check runs and returns allowed; a missing Worker key or failed Gemini check fails closed with `503`. The old chat UI's first-open disclaimer and browser-side send limits are dormant now that the app has no chat panel. The Edge Function still limits each IP to 20 messages per minute, 6 photo uploads per 10 minutes and 12 name claims per 10 minutes. To reconfigure a fork, change the Supabase origin in `src/lib/hubApi.ts`, `worker.js` and `vercel.json`, apply both migrations, create the `chat-photos` bucket, set `GEMINI_API_KEY` on the Cloudflare Worker, and deploy the Edge Function with `--no-verify-jwt`.
+The account backend source is `supabase/functions/polytrack-player/index.ts`, with its schema in `supabase/migrations/20270102000000_game_accounts.sql` and the hourly purge job in `supabase/migrations/20270102000001_game_accounts_cron.sql`. It runs in Supabase project `lcqqynkfmzkbrzipmxxn` (`polytrack-player`, JWT verification off) on four RLS-protected tables (`game_hub_players`, `game_hub_sessions`, `game_hub_saves`, `game_hub_attempts`) that are reachable only through the Edge Function. Passwords are stored as PBKDF2-SHA256 hashes (120k iterations, per-user salt); sessions use random tokens stored as SHA-256 hashes. Sign-up and sign-in are rate limited per IP. The function accepts only the live site hosts (`https://poly2.benlaunches.icu`, `https://games.mathclass.uk`) and saves only for the 50 popular games in `QUALITY_GAME_IDS`, up to 300 KB and 500 keys per game, with hub keys (`polytrack_*`, `math_class_*`) stripped on both sides. `game_hub_purge_inactive()` deletes players (with their sessions and saves) whose `last_seen_at` is older than 35 days; `pg_cron` runs it hourly, and sign-up and sign-in also call it. The client reads a cloud save once when a popular game opens, writes only when the game's stored keys changed, and sends at most every 45 seconds, on exit and when the tab is hidden or unloaded, so free-tier limits last.
 
-The site no longer has a bot challenge. Turnstile is gone from the browser, the Vercel functions and the Worker; chat sends are limited per IP by the chat Edge Function, bug posts still use the Worker's per-IP limit, and no Turnstile env vars are needed on either host.
+The site no longer has a bot challenge. Turnstile is gone from the browser, the Worker and Vercel; bug reports use the hub Worker's per-IP limit, account sign-up and sign-in are limited in the Edge Function, and no Turnstile env vars are needed on either host.
 
 ## Improvement plan: retention, quality, satisfaction, ad revenue
 
