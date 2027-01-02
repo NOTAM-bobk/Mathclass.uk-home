@@ -2,15 +2,20 @@ import * as React from "react";
 import {
   Bug,
   ChevronDown,
+  Cloud,
   ExternalLink,
   Globe2,
   Heart,
   History,
+  Loader2,
+  LogIn,
+  LogOut,
   Search,
   Settings,
   Share2,
   Shuffle,
   Sparkles,
+  Trash2,
   UserRound,
   X,
 } from "lucide-react";
@@ -22,11 +27,14 @@ import { DISCORD_URL, OTHER_SITE_LINKS } from "@/lib/siteMeta";
 // button row, like Duck Math's pill box. On the home page it is a 2x2 tile in
 // the popular mosaic and the game cards fill the space to its right and below;
 // while search results or a category are shown it folds into a compact bar so
-// the results stay near the search box. The account box opens a local guest
-// menu (favorites, recently played, settings). There is no sign-in.
+// the results stay near the search box. The account box opens the player menu
+// (sign in, favorites, recently played, settings). Signing in is optional: a
+// signed-in player's progress in the popular games follows them to any device.
 
 const MENU_ROW =
   "flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-bold text-[#173d26] transition-colors hover:bg-[#e8f6e9] hover:text-[#0d2a18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1f6b3a]";
+const DANGER_MENU_ROW =
+  "flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-bold text-red-700 transition-colors hover:bg-red-50 hover:text-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500";
 
 // The Discord mark is a brand icon; lucide-react does not ship brand marks, so
 // this small inline SVG keeps the button recognizable with no extra package.
@@ -105,6 +113,10 @@ export function HubHeader({
   onReportBug,
   onRandom,
   onQuickFilter,
+  accountName = null,
+  onOpenSignIn,
+  onSignOut,
+  onDeleteAccount,
   compact = false,
 }: {
   searchQuery: string;
@@ -117,11 +129,25 @@ export function HubHeader({
   onReportBug: () => void;
   onRandom: () => void;
   onQuickFilter?: (category: QuickFilter) => void;
+  /** The signed-in player's name, or null for a guest. */
+  accountName?: string | null;
+  onOpenSignIn?: () => void;
+  onSignOut?: () => void;
+  onDeleteAccount?: () => Promise<void>;
   compact?: boolean;
 }) {
   const [openMenu, setOpenMenu] = React.useState<OpenMenu>(null);
+  const [confirmingDelete, setConfirmingDelete] = React.useState(false);
+  const [deletingAccount, setDeletingAccount] = React.useState(false);
+  const [accountError, setAccountError] = React.useState("");
   const rootRef = React.useRef<HTMLElement>(null);
   const hostname = React.useMemo(currentHostname, []);
+
+  React.useEffect(() => {
+    setConfirmingDelete(false);
+    setDeletingAccount(false);
+    setAccountError("");
+  }, [openMenu]);
 
   React.useEffect(() => {
     if (!openMenu) return;
@@ -145,6 +171,29 @@ export function HubHeader({
   const runMenuAction = (action: () => void) => {
     setOpenMenu(null);
     action();
+  };
+
+  const handleSignOut = () => {
+    setOpenMenu(null);
+    onSignOut?.();
+  };
+
+  const handleDeleteAccount = async () => {
+    if (deletingAccount) return;
+    setDeletingAccount(true);
+    setAccountError("");
+    try {
+      await onDeleteAccount?.();
+      setOpenMenu(null);
+    } catch (caught) {
+      setAccountError(
+        caught instanceof Error && caught.message
+          ? caught.message
+          : "Your account could not be deleted. Try again."
+      );
+    } finally {
+      setDeletingAccount(false);
+    }
   };
 
   return (
@@ -328,16 +377,22 @@ export function HubHeader({
           onClick={() => toggleMenu("account")}
           aria-haspopup="menu"
           aria-expanded={openMenu === "account"}
-          aria-label="Account menu"
-          title="Account"
+          aria-label={accountName ? `Account menu for ${accountName}` : "Account menu"}
+          title={accountName ? `Signed in as ${accountName}` : "Account"}
           className={
             compact
               ? `${PILL_BUTTON} px-2 ${BAR_ACCOUNT}`
               : `${BAR_BUTTON} ${BAR_ACCOUNT}`
           }
         >
-          <UserRound aria-hidden="true" className="hub-bar-icon h-4 w-4 shrink-0" strokeWidth={2.4} />
-          <span className={compact ? "hidden sm:inline" : ""}>Guest</span>
+          {accountName ? (
+            <Cloud aria-hidden="true" className="hub-bar-icon h-4 w-4 shrink-0" strokeWidth={2.4} />
+          ) : (
+            <UserRound aria-hidden="true" className="hub-bar-icon h-4 w-4 shrink-0" strokeWidth={2.4} />
+          )}
+          <span className={compact ? "hidden max-w-[6.5rem] truncate sm:inline" : "max-w-full truncate px-1"}>
+            {accountName || "Guest"}
+          </span>
           {compact && (
             <ChevronDown
               aria-hidden="true"
@@ -399,20 +454,42 @@ export function HubHeader({
       {openMenu === "account" && (
         <div
           role="menu"
-          aria-label="Account"
+          aria-label={accountName ? `Account for ${accountName}` : "Account"}
           className={`${PANEL} right-0 top-[calc(100%+0.5rem)] w-64 max-w-[calc(100vw-2rem)] p-1.5`}
         >
           <div className="mb-1 flex items-center gap-2.5 rounded-xl bg-[#eef8ee] px-2.5 py-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#ffd43b] text-[#1a1404]">
-              <UserRound aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />
+              {accountName ? (
+                <Cloud aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />
+              ) : (
+                <UserRound aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />
+              )}
             </span>
             <span className="min-w-0">
-              <span className="block text-sm font-extrabold text-[#12351f]">Guest player</span>
+              <span className="block truncate text-sm font-extrabold text-[#12351f]">
+                {accountName || "Guest player"}
+              </span>
               <span className="block text-[11px] font-medium leading-snug text-[#4a7357]">
-                No sign-in needed. Favorites stay in this browser.
+                {accountName
+                  ? "Signed in. Progress saves in popular games."
+                  : "Sign in to save progress in popular games."}
               </span>
             </span>
           </div>
+          {!accountName && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => runMenuAction(() => onOpenSignIn?.())}
+              className={`${MENU_ROW} mb-1 bg-[#e8f6e9] hover:bg-[#d9f0dc]`}
+            >
+              <LogIn aria-hidden="true" className="h-4 w-4 shrink-0 text-[#1f6b3a]" />
+              <span className="flex-1">Sign in</span>
+              <span className="rounded-full bg-[#ffd43b] px-1.5 py-0.5 text-[10px] font-extrabold text-[#1a1404]">
+                Save progress
+              </span>
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"
@@ -477,6 +554,74 @@ export function HubHeader({
             <Bug aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-600" />
             <span>Report a bug</span>
           </button>
+          {accountName && (
+            <>
+              <div aria-hidden="true" className="my-1.5 h-px bg-[#12351f]/10" />
+              {confirmingDelete ? (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-2.5 py-2 text-[11px] font-medium leading-snug text-red-800">
+                  <p className="m-0 font-extrabold">
+                    Delete {accountName} and all cloud saves?
+                  </p>
+                  <p className="m-0 mt-1">This cannot be undone.</p>
+                  {accountError && (
+                    <p role="alert" className="m-0 mt-1 font-semibold">
+                      {accountError}
+                    </p>
+                  )}
+                  <div className="mt-2 flex gap-1.5">
+                    <button
+                      type="button"
+                      disabled={deletingAccount}
+                      onClick={() => void handleDeleteAccount()}
+                      className="inline-flex h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-red-600 px-2 text-[11px] font-extrabold text-white transition-colors hover:bg-red-700 disabled:cursor-wait disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500"
+                    >
+                      {deletingAccount ? (
+                        <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                      )}
+                      {deletingAccount ? "Deleting…" : "Delete account"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deletingAccount}
+                      onClick={() => {
+                        setConfirmingDelete(false);
+                        setAccountError("");
+                      }}
+                      className="h-8 flex-1 cursor-pointer rounded-lg border border-[#2f6b3c]/20 bg-white px-2 text-[11px] font-bold text-[#12351f] transition-colors hover:bg-[#eef8ee] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6b3a]"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleSignOut}
+                    className={MENU_ROW}
+                  >
+                    <LogOut aria-hidden="true" className="h-4 w-4 shrink-0 text-[#3f6b4d]" />
+                    <span>Sign out</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setAccountError("");
+                      setConfirmingDelete(true);
+                    }}
+                    className={DANGER_MENU_ROW}
+                  >
+                    <Trash2 aria-hidden="true" className="h-4 w-4 shrink-0 text-red-500" />
+                    <span>Delete account</span>
+                  </button>
+                </>
+              )}
+            </>
+          )}
         </div>
       )}
     </header>

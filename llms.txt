@@ -10,7 +10,7 @@ Canonical site: https://mathclass.uk/
 - [Sitemap](https://mathclass.uk/sitemap.xml): the home page, every genre page and every indexable game page.
 - [Catalog JSON](https://mathclass.uk/catalog.json): machine-readable list of every game (id, name, description, tags, url).
 - [About](https://mathclass.uk/about): Who runs mathclass.uk, how the games are chosen, how the site is paid for and how to reach us. A free browser puzzle hub for school breaks.
-- [Privacy and ads](https://mathclass.uk/privacy): What mathclass.uk stores on your device, what the ads and analytics see, and how to clear it. No account is needed and favourites stay in your browser.
+- [Privacy and ads](https://mathclass.uk/privacy): What mathclass.uk stores on your device, what the ads and analytics see, and how to clear it. Playing needs no account; an account is optional.
 - [Terms](https://mathclass.uk/terms): The rules for using mathclass.uk: the content disclaimer, copyright and takedown, ads, and the limits of what this site promises.
 - [Device guide](https://mathclass.uk/compatibility): Which devices play mathclass.uk games: Chromebook, Windows and Mac laptop, iPad, Android and iPhone. Plus school filter, keyboard and offline tips.
 - [Compare sites](https://mathclass.uk/alternatives): How mathclass.uk compares with Poki, CrazyGames, Coolmath Games and classic game lists on accounts, installs, ads and school fit.

@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.56";
+export const SITE_VERSION = "1.9.57";
 
 export interface ChangelogEntry {
   version: string;
@@ -12,7 +12,7 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "1.9.56",
+    version: "1.9.57",
     date: "January 2027",
     title: "Seventeen new games: twelve classic copies and five new originals",
     changes: [
@@ -20,6 +20,18 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Added five new single-page games built for mathclass.uk: Snake, Sky Hop, 2048, Tetris and Brick Break, with keyboard, swipe and touch controls and best scores saved in the browser.",
       "All 17 new games have their own cover art and sit at the top of Released this week.",
       "The Hollow Knight fan demo is clearly marked as a fan demo, not the official game.",
+    ],
+  },
+  {
+    version: "1.9.56",
+    date: "January 2027",
+    title: "Optional accounts with saved progress in popular games",
+    changes: [
+      "Added a Sign in row under the account menu on the home page. It opens a popup where you enter a username and password, or create a free account.",
+      "When you are signed in, your progress in the popular games above Jump back in is saved to the backend and put back when you open the game on any device. Guests can still play without an account.",
+      "Accounts with no play for 35 days are deleted automatically together with their saved progress. You can also sign out or delete your account from the account menu.",
+      "Saving is kept light: progress is read once when a game opens and written only when it changed, which keeps free usage limits low.",
+      "Removed the leftover chat backend, chat routes, GIF search and moderation functions that the site no longer uses.",
     ],
   },
   {

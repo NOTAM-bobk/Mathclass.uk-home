@@ -409,13 +409,13 @@ export const INFO_PAGES = [
     title: "About mathclass.uk – Fun Math Puzzle Games",
     description:
       "Who runs mathclass.uk, how the games are chosen, how the site is paid for and how to reach us. A free browser puzzle hub for school breaks.",
-    eyebrow: "Independent · free · no accounts",
+    eyebrow: "Independent · free · optional account",
     h1: "About mathclass.uk",
     lede: "mathclass.uk is a free browser game hub. This page says who makes it, how the catalog is built, and how the site pays for itself.",
-    updated: "15 December 2026",
-    updatedIso: "2026-12-15",
+    updated: "2 January 2027",
+    updatedIso: "2027-01-02",
     intro: [
-      "Every game opens in the page you are already on. You do not make an account, and you do not install anything on a Chromebook or a shared laptop.",
+      "Every game opens in the page you are already on. You can play as a guest without an account, and you do not install anything on a Chromebook or a shared laptop.",
       "The site is built for the short break between lessons: search a name, open a genre, or hit shuffle and play for a few minutes.",
     ],
     sections: [
@@ -446,7 +446,7 @@ export const INFO_PAGES = [
         heading: "How the site is paid for",
         paragraphs: [
           "The site is free and ad-funded. Ads pay for the servers, the game hosting and the domain.",
-          "There are no accounts, no purchases and no paywalls. Some game builds include ad code and can fail to start when a blocker hides it, so turn the blocker off for this site if a game stays on its loading screen.",
+          "There are no purchases and no paywalls. A free, optional account can save your progress in the popular games. Some game builds include ad code and can fail to start when a blocker hides it, so turn the blocker off for this site if a game stays on its loading screen.",
           "The <a href=\"/privacy\">privacy and ads policy</a> lists what the ad networks and the analytics can see.",
         ],
       },
@@ -472,21 +472,22 @@ export const INFO_PAGES = [
     schemaType: "WebPage",
     title: "Privacy and Ads Policy | mathclass.uk",
     description:
-      "What mathclass.uk stores on your device, what the ads and analytics see, and how to clear it. No account is needed and favourites stay in your browser.",
+      "What mathclass.uk stores on your device, what the ads and analytics see, and how to clear it. Playing needs no account; an account is optional.",
     eyebrow: "Privacy · advertising · your choices",
     h1: "Privacy and ads policy",
     lede: "This page explains what the site keeps on your device, what reaches our servers, and what you can do about it.",
-    updated: "15 December 2026",
-    updatedIso: "2026-12-15",
+    updated: "2 January 2027",
+    updatedIso: "2027-01-02",
     intro: [
-      "The site needs no account. It does not ask for a name, an email address or a school login.",
+      "You can play without an account. The site does not ask for an email address or a school login. An optional username and password let you keep your progress in the popular games on more than one device.",
       "Some data still exists: your browser stores your settings, and the site counts page views and game launches. This page lists all of it.",
     ],
     sections: [
       {
         heading: "The short version",
         list: [
-          "You do not need an account, an email address or a phone number to play.",
+          "You do not need an account, an email address or a phone number to play. A username and password are optional.",
+          "If you sign in, the site stores your username, a one-way hash of your password, your progress in the popular games and when you last played. Accounts with no play for 35 days are deleted automatically, with their saved progress.",
           "Favourites, settings and your play stats stay on your own device.",
           "We count page views and game launches in aggregate. A game's launch count is shown on the site.",
           "Ads come from third-party ad networks, which can use cookies and device identifiers.",
@@ -496,13 +497,13 @@ export const INFO_PAGES = [
       {
         heading: "What stays on your device",
         paragraphs: [
-          "The hub saves your favourites, recently played list, settings, play stats and chat name in your browser's local storage. Small <code>polytrack_</code> values are also copied into first-party cookies, so they survive when local storage is cleared. Those cookies last up to one year and are not sent to other sites.",
+          "The hub saves your favourites, recently played list, settings and play stats in your browser's local storage. Small <code>polytrack_</code> values are also copied into first-party cookies, so they survive when local storage is cleared. Those cookies last up to one year and are not sent to other sites.",
         ],
         list: [
           "Favourites and recently played games.",
           "Settings: card layout, tab title, Site Lock password and the panic address.",
           "Play stats: time on the hub, game launches and your most played games.",
-          "Your chat name and the chat rate limit.",
+          "If you are signed in: your account name, a sign-in token and the latest progress copy for the popular games.",
           "The last copy of the catalog, used when you are offline.",
         ],
         after: [
@@ -513,8 +514,8 @@ export const INFO_PAGES = [
       {
         heading: "What our servers see",
         paragraphs: [
-          "When your browser loads a page or a game, the host and the proxy routes see the request: the page, the time, your IP address and your browser's user agent. The IP address is used to answer the request and to limit abuse, such as repeated chat posts.",
-          "The chat service stores the messages you post and the name you used. Messages in the community chat are public.",
+          "When your browser loads a page or a game, the host and the proxy routes see the request: the page, the time, your IP address and your browser's user agent. The IP address is used to answer the request and to limit abuse, such as repeated sign-in attempts.",
+          "If you create an account, our database (hosted by Supabase) stores your username, a one-way hash of your password, your saved progress for the popular games and the last time you played. It never stores your password itself. Your account and saved progress are deleted automatically 35 days after you last play.",
           "The play counter adds one to a game's total when the game is opened. It stores a count, not who opened it.",
           "A bug report stores what you write, the game name and a short device description such as Chrome on ChromeOS.",
           "Page views are counted as a number. The visitor counter shows that number, not a list of visitors.",
@@ -549,15 +550,16 @@ export const INFO_PAGES = [
       {
         heading: "Children, students and school use",
         paragraphs: [
-          "The site is made for short breaks at school. It has no sign-up and asks for no personal details.",
-          "Do not post your full name, school, address, phone number or photos in the chat. Do not share a password.",
+          "The site is made for short breaks at school. Playing needs no sign-up and asks for no personal details. If you make an account, use a username that does not show your real name.",
+          "Do not use your full name, school, address or phone number as a username. Do not reuse a password from another site.",
           "If you are not sure whether you may use the site, ask a teacher or a parent. School rules and filters still apply.",
         ],
       },
       {
         heading: "Your choices",
         list: [
-          "Clear data with Settings → Reset. This removes favourites, settings, the chat name and the offline copy from this device.",
+          "Clear data with Settings → Reset. This removes favourites, settings, the sign-in token and the offline copy from this device. Your account, if you have one, stays until you delete it or it is removed after 35 days without play.",
+          "Signed in? Open the account menu and choose Delete account to remove the account and its saved progress at once.",
           "Clear cookies and site data in your browser settings.",
           "Use a private window to start with no stored data.",
           "Block third-party cookies. Some games and ads may not work.",
@@ -568,7 +570,7 @@ export const INFO_PAGES = [
         heading: "Who is responsible",
         paragraphs: [
           "The operator of mathclass.uk is responsible for the data described on this page.",
-          "There is no account to delete. To ask for a chat message or a bug report to be removed, or to ask a privacy question, use the report form and write privacy in the message.",
+          "To delete your account and saved progress, open the account menu and choose Delete account. To ask for a bug report to be removed, or to ask a privacy question, use the report form and write privacy in the message.",
         ],
       },
       {
@@ -659,7 +661,7 @@ export const INFO_PAGES = [
       {
         heading: "Children and school use",
         paragraphs: [
-          "The site asks for no personal details and has no sign-up.",
+          "Playing the site asks for no personal details and needs no sign-up. An optional account needs only a username and password.",
           "If you are younger than the age your country treats as a child, use the site with the permission of a parent, a guardian or a teacher.",
         ],
       },
@@ -774,7 +776,7 @@ export const INFO_PAGES = [
         paragraphs: [
           "The hub can install as an app on a Chromebook, a laptop and Android. Look for the install button in the page or in the browser's address bar.",
           "Settings can keep a set of games on the device for offline play. A downloaded game opens with no connection.",
-          "Play counts and the chat need a connection. A game that is already downloaded does not.",
+          "Play counts and account saves need a connection. A game that is already downloaded does not.",
           "On an iPhone or iPad, use the share menu and Add to Home Screen.",
         ],
       },
