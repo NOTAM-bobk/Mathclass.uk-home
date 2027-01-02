@@ -43,6 +43,7 @@ import {
   beginGameSaveSession,
   canSaveGame,
   captureGameSave,
+  readGameSave,
   restoreGameSave,
 } from "@/lib/gameSave";
 import {
@@ -981,9 +982,26 @@ export function GameCatalog({
     const cloud = await Promise.race([loadCloudSave(gameId).catch(() => null), fallback]);
     if (openSeqRef.current !== seq) return;
     if (!timedOut && cloud && accountRef.current?.token === token) {
-      applyGameSave(gameId, cloud.data, { replace: true });
-      rememberCloudSave(gameId, cloud.data);
+      try {
+        const local = readGameSave(gameId);
+        const cloudTime = Date.parse(cloud.updatedAt) || 0;
+        if (local && local.savedAt > cloudTime) {
+          // This browser holds newer progress than the server (for example a
+          // save made before a dropped connection): keep it and upload it.
+          rememberCloudSave(gameId, cloud.data);
+          await storeCloudSave(gameId, local.items).catch(() => {});
+        } else {
+          applyGameSave(gameId, cloud.data, {
+            replace: true,
+            savedAt: cloudTime > 0 ? cloudTime : undefined,
+          });
+          rememberCloudSave(gameId, cloud.data);
+        }
+      } catch {
+        // The game still opens with the browser's own copy.
+      }
     }
+    if (openSeqRef.current !== seq) return;
     setLauncherFrameReady(true);
   }, []);
 
@@ -1068,6 +1086,9 @@ export function GameCatalog({
   );
 
   const dismissLauncher = React.useCallback(() => {
+    // Cancel any cloud save that is still loading for the game being closed,
+    // so a late answer cannot write progress after the page is gone.
+    openSeqRef.current += 1;
     // Capture the game's progress while its frame is still on screen.
     flushLauncherSave(launcherGameRef.current);
     setLauncherClosing(true);

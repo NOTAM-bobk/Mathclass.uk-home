@@ -4,15 +4,18 @@ import fs from "node:fs";
 import path from "node:path";
 
 import {
+  HUB_STORAGE_KEYS as SERVER_HUB_KEYS,
   POPULAR_GAME_IDS,
   createAccountHandler,
   hashPassword,
+  isHubStorageKey as isServerHubKey,
   saveHash,
   sanitizeSaveData,
   validatePassword,
   validateUsername,
   verifyPassword,
 } from "../supabase/functions/polytrack-player/index.ts";
+import { HUB_STORAGE_KEYS as CLIENT_HUB_KEYS } from "../src/lib/gameSave.ts";
 
 // The deployed account backend is tested against an in-memory store that
 // follows the same rules as the Postgres tables (game_hub_*), through the real
@@ -352,8 +355,9 @@ test("malformed, huge and hub-only saves are refused", async () => {
     assert.ok(res.status === 400 || res.status === 413, `expected refusal, got ${res.status}`);
   }
   assert.equal(store.stats.upserts, 0);
-  assert.equal(sanitizeSaveData({ polytrack_x: "1" }), null);
-  assert.deepEqual(sanitizeSaveData({ a: "1", polytrack_x: "2" })?.data, { a: "1" });
+  assert.equal(sanitizeSaveData({ polytrack_play_stats: "1" }), null);
+  assert.deepEqual(sanitizeSaveData({ a: "1", polytrack_play_stats: "2" })?.data, { a: "1" });
+  assert.deepEqual(sanitizeSaveData({ "polytrack_v4_prod_user_0": "{}" })?.data, { "polytrack_v4_prod_user_0": "{}" });
 
   const noToken = await call("/save/game-chess", { method: "PUT", body: { data: { a: "1" } } });
   assert.equal(noToken.status, 401);
@@ -495,6 +499,69 @@ test("password hashing is salted and verifies only the right password", async ()
   assert.match(hash, /^[0-9a-f]{64}$/);
 });
 
+test("PolyTrack and other game keys that start with polytrack_ are saved; real hub keys are not", async () => {
+  const { call } = setup();
+  const { data } = await call("/signup", { body: { username: "track_player", password: PASSWORD } });
+  const put = await call("/save/polytrack-050", {
+    method: "PUT",
+    token: data.token,
+    body: {
+      data: {
+        polytrack_v4_prod_migrated: "true",
+        polytrack_v4_prod_user_0: "{}",
+        polytrack_v3_settings: "{}",
+        polytrack_bloons_td4_progress_backup: "{}",
+        polytrack_theme: "dark",
+        polytrack_player_touch: "x",
+        math_class_lock: "x",
+      },
+    },
+  });
+  assert.equal(put.status, 200);
+  assert.equal(put.data.unchanged, false);
+  const got = await call("/save/polytrack-050", { token: data.token });
+  assert.deepEqual(got.data.save.data, {
+    polytrack_v4_prod_migrated: "true",
+    polytrack_v4_prod_user_0: "{}",
+    polytrack_v3_settings: "{}",
+    polytrack_bloons_td4_progress_backup: "{}",
+  });
+
+  // The client and the Edge Function must agree on which keys belong to the hub.
+  assert.deepEqual([...SERVER_HUB_KEYS].sort(), [...CLIENT_HUB_KEYS].sort());
+  for (const key of ["polytrack_theme", "polytrack_play_stats", "polytrack_player_account", "polytrack_game_save:polytrack-050", "math_class_lock"]) {
+    assert.equal(isServerHubKey(key), true, key);
+  }
+  for (const key of ["polytrack_v3_settings", "polytrack_v4_prod_user_0", "polytrack_bloons_td4_progress_backup", "minecraft_perf_v3"]) {
+    assert.equal(isServerHubKey(key), false, key);
+  }
+});
+
+test("the daily activity check keeps an account alive and slides its session", async () => {
+  const { call, clock, store } = setup();
+  const signup = await call("/signup", { body: { username: "visitor", password: PASSWORD } });
+  const token = signup.data.token;
+  const seenAtSignup = [...store.players.values()][0].lastSeenAt;
+
+  clock.ms = START_MS + 25 * 60 * 60 * 1000;
+  const touched = await call("/touch", { method: "POST", token, body: {} });
+  assert.equal(touched.status, 200);
+  assert.equal(touched.data.ok, true);
+  assert.equal(touched.data.username, "visitor");
+  assert.ok(
+    [...store.players.values()][0].lastSeenAt > seenAtSignup,
+    "the activity check moves the inactivity clock",
+  );
+  const again = await call("/touch", { method: "POST", token, body: {} });
+  assert.equal(again.status, 200);
+
+  const noToken = await call("/touch", { method: "POST", body: {} });
+  assert.equal(noToken.status, 401);
+  assert.equal(noToken.data.code, "not_signed_in");
+  const wrongMethod = await call("/touch", { token });
+  assert.equal(wrongMethod.status, 404);
+});
+
 test("the backend allowlist matches the popular games on the home page", () => {
   const source = fs.readFileSync(path.join(process.cwd(), "src/components/GameCatalog.tsx"), "utf8");
   const start = source.indexOf("const QUALITY_GAME_IDS = [");
@@ -511,4 +578,12 @@ test("the backend allowlist matches the popular games on the home page", () => {
   assert.match(migration, /interval '35 days'/);
   assert.match(migration, /game_hub_purge_inactive/);
   assert.match(migration, /revoke all on table public\.game_hub_saves from public, anon, authenticated;/);
+
+  // The cleanup migration keeps the same 35-day cutoff and also removes dead sessions.
+  const cleanup = fs.readFileSync(
+    path.join(process.cwd(), "supabase/migrations/20270102000002_game_hub_session_cleanup.sql"),
+    "utf8",
+  );
+  assert.match(cleanup, /delete from public\.game_hub_sessions\s+where expires_at < p_now;/);
+  assert.match(cleanup, /interval '35 days'/);
 });

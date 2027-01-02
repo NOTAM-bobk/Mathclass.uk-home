@@ -16,8 +16,43 @@
 
 const SAVE_PREFIX = "polytrack_game_save:";
 const OWNED_PREFIX = "polytrack_game_keys:";
-// The hub keeps its own settings under these prefixes.
-const HUB_PREFIXES = ["polytrack_", "math_class_"];
+// The hub's own keys are listed one by one, not by prefix: PolyTrack itself
+// saves under polytrack_v3_* and polytrack_v4_*, and some self-hosted games
+// keep progress under polytrack_<game>_*. Those keys belong to the game. Keep
+// this list identical to HUB_STORAGE_KEYS in the polytrack-player Edge Function.
+export const HUB_STORAGE_KEYS: ReadonlySet<string> = new Set([
+  "math_class_lock",
+  "polytrack_ad_free_until",
+  "polytrack_ad_free_usage",
+  "polytrack_block_banner_dismissed",
+  "polytrack_blocked_games",
+  "polytrack_buggy_games",
+  "polytrack_catalog_cache",
+  "polytrack_catalog_scroll_top",
+  "polytrack_favorite_games",
+  "polytrack_game_packs",
+  "polytrack_known_game_ids",
+  "polytrack_last_blocked_emoji",
+  "polytrack_notifications",
+  "polytrack_notified_version",
+  "polytrack_offline_packs_cache",
+  "polytrack_panic_url",
+  "polytrack_play_session",
+  "polytrack_play_stats",
+  "polytrack_play_stats_enabled",
+  "polytrack_player_account",
+  "polytrack_player_touch",
+  "polytrack_recent_games",
+  "polytrack_restored_games",
+  "polytrack_runtime_hidden_games",
+  "polytrack_site_lock_enabled",
+  "polytrack_site_lock_password",
+  "polytrack_site_meta",
+  "polytrack_survey_done",
+  "polytrack_tab_cloak",
+  "polytrack_theme",
+]);
+const HUB_STORAGE_PREFIXES = [SAVE_PREFIX, OWNED_PREFIX];
 // Keep a slot well under the usual 5 MB storage quota.
 const MAX_SLOT_CHARS = 900_000;
 
@@ -39,8 +74,9 @@ let sessionGameId = "";
 let baseline: Record<string, string> | null = null;
 let owned = new Set<string>();
 
-function isHubKey(key: string): boolean {
-  return HUB_PREFIXES.some((prefix) => key.startsWith(prefix));
+/** True when the key belongs to the hub, not to a game. */
+export function isHubStorageKey(key: string): boolean {
+  return HUB_STORAGE_KEYS.has(key) || HUB_STORAGE_PREFIXES.some((prefix) => key.startsWith(prefix));
 }
 
 function readAll(store: Storage): Record<string, string> {
@@ -80,7 +116,7 @@ function readSnapshot(gameId: string): GameSaveSnapshot | null {
     if (!parsed || typeof parsed.savedAt !== "number" || typeof parsed.items !== "object") return null;
     const items: Record<string, string> = {};
     Object.entries(parsed.items as Record<string, unknown>).forEach(([key, value]) => {
-      if (typeof value === "string" && !isHubKey(key)) items[key] = value;
+      if (typeof value === "string" && !isHubStorageKey(key)) items[key] = value;
     });
     return { version: 1, savedAt: parsed.savedAt, items };
   } catch {
@@ -117,6 +153,11 @@ export function hasGameSave(gameId: string): boolean {
   return readSnapshot(gameId) !== null;
 }
 
+/** The browser's own saved slot for a game, used to spot newer local progress. */
+export function readGameSave(gameId: string): GameSaveSnapshot | null {
+  return readSnapshot(gameId);
+}
+
 /**
  * Starts a fresh save session for a game, before it opens. The baseline is what
  * the storage holds right now, so a save later copies only what the game wrote.
@@ -130,7 +171,7 @@ export function beginGameSaveSession(gameId: string): void {
   const all = readAll(store);
   const gameKeys: Record<string, string> = {};
   Object.entries(all).forEach(([key, value]) => {
-    if (!isHubKey(key)) gameKeys[key] = value;
+    if (!isHubStorageKey(key)) gameKeys[key] = value;
   });
   baseline = gameKeys;
 }
@@ -147,7 +188,7 @@ export function captureGameSave(gameId: string, frame?: HTMLIFrameElement | null
   let size = 0;
 
   Object.entries(all).forEach(([key, value]) => {
-    if (isHubKey(key)) return;
+    if (isHubStorageKey(key)) return;
     const changed = !base || !(key in base) || base[key] !== value;
     if (!nextOwned.has(key) && !changed) return;
     size += key.length + value.length;
@@ -186,7 +227,7 @@ export function applyGameSave(
   if (!store) return false;
   const clean: Record<string, string> = {};
   Object.entries(items).forEach(([key, value]) => {
-    if (typeof value === "string" && key && !isHubKey(key)) clean[key] = value;
+    if (typeof value === "string" && key && !isHubStorageKey(key)) clean[key] = value;
   });
   const keys = Object.keys(clean);
   if (keys.length === 0) return false;

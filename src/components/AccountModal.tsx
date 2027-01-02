@@ -276,7 +276,7 @@ export function AccountModal({ isOpen, onClose, initialMode = "signin" }: Accoun
             <ShieldCheck aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2f8b53]" />
             <span>
               Signing in is optional. Use a username and password you do not use anywhere else.
-              Accounts with no play for 35 days are deleted with their saved progress.{" "}
+              Accounts that are inactive for 35 days are deleted with their saved progress.{" "}
               <a
                 href="/privacy"
                 className="font-bold text-[#1f6b3a] underline decoration-[#1f6b3a]/30 underline-offset-2 hover:decoration-[#1f6b3a]"

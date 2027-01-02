@@ -5,6 +5,7 @@ import {
   ACCOUNT_FUNCTION_ORIGIN,
   ACCOUNT_PUBLISHABLE_KEY,
   ACCOUNT_STORAGE_KEY,
+  ACCOUNT_TOUCH_STORAGE_KEY,
   AccountError,
   deleteAccount,
   loadAccount,
@@ -17,6 +18,7 @@ import {
   signUpAccount,
   storeCloudSave,
   subscribeAccount,
+  touchAccount,
   validatePassword,
   validateUsername,
 } from "./account";
@@ -94,6 +96,10 @@ test("signUpAccount checks the input, posts to /signup, stores the session and f
   assert.deepEqual(session, { username: "Racer_7", token: TOKEN });
   assert.deepEqual(loadAccount(), session);
   assert.equal(events, 1);
+  // Signing up already marked the account active, so the daily check waits.
+  assert.equal(JSON.parse(localStorage.getItem(ACCOUNT_TOUCH_STORAGE_KEY) || "{}").token, TOKEN);
+  assert.equal(await touchAccount(), false);
+  assert.equal(calls.length, 1);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, "/api/account/signup");
   assert.equal(calls[0].init.method, "POST");
@@ -189,7 +195,7 @@ test("loadCloudSave returns the clean save and a 401 session end clears the acco
     json({
       ok: true,
       save: {
-        data: { score: "120", polytrack_theme: "dark", math_class_name: "x" },
+        data: { score: "120", polytrack_theme: "dark", math_class_lock: "x" },
         updatedAt: "2027-01-02T00:00:00.000Z",
       },
     })
@@ -238,11 +244,14 @@ test("deleteAccount deletes on the server and forgets the device session", async
   assert.equal(calls[0].init.method, "DELETE");
   assert.equal((calls[0].init.headers as Headers).get("authorization"), `Bearer ${TOKEN}`);
 
-  // An expired session on delete is already gone on the server.
+  // An expired session has not deleted the account: say so and clear the dead session.
   seedAccount();
   resetAccountSaveCache();
   mockFetch(() => json({ ok: false, error: "Your sign-in has ended. Sign in again.", code: "session_expired" }, 401));
-  await deleteAccount();
+  await assert.rejects(
+    () => deleteAccount(),
+    (error: unknown) => error instanceof AccountError && error.code === "session_expired" && error.status === 401
+  );
   assert.equal(loadAccount(), null);
 
   // A real failure keeps the session so the player can try again.
@@ -270,6 +279,36 @@ test("the client uses the direct function URL when the site proxy is missing", a
   assert.equal(calls[0].url, "/api/account/login");
   assert.equal(calls[1].url, `${ACCOUNT_FUNCTION_ORIGIN}/login`);
   assert.equal((calls[1].init.headers as Headers).get("apikey"), ACCOUNT_PUBLISHABLE_KEY);
+});
+
+test("touchAccount sends at most one activity check a day and clears an ended session", async () => {
+  installStorage();
+  seedAccount();
+  resetAccountSaveCache();
+  const calls = mockFetch(() => json({ ok: true, username: "Racer_7" }));
+  assert.equal(await touchAccount(), true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "/api/account/touch");
+  assert.equal(calls[0].init.method, "POST");
+  assert.equal((calls[0].init.headers as Headers).get("authorization"), `Bearer ${TOKEN}`);
+  assert.equal(await touchAccount(), false);
+  assert.equal(calls.length, 1, "a second visit on the same day sends nothing");
+  assert.equal(await touchAccount(true), true);
+  assert.equal(calls.length, 2);
+
+  mockFetch(() => json({ ok: false, error: "Your sign-in has ended. Sign in again.", code: "session_expired" }, 401));
+  assert.equal(await touchAccount(true), false);
+  assert.equal(loadAccount(), null);
+
+  // A guest sends nothing.
+  installStorage();
+  let called = false;
+  globalThis.fetch = (async () => {
+    called = true;
+    return json({ ok: true });
+  }) as typeof fetch;
+  assert.equal(await touchAccount(true), false);
+  assert.equal(called, false);
 });
 
 test("account change events use the documented event name", () => {

@@ -9,9 +9,10 @@
 // the project's publishable key; this function reaches the locked-down
 // game_hub_* tables with the service key from its own environment.
 //
-// Requests must come from the site's own origins. Accounts with no sign-in or
-// saved progress for 35 days are deleted by game_hub_purge_inactive(), which
-// runs on a daily database schedule and also on sign-in and sign-up.
+// Requests must come from the site's own origins. Accounts with no activity
+// (no sign-in, site visit or saved progress) for 35 days are deleted by
+// game_hub_purge_inactive(), which runs on an hourly database schedule and
+// also on sign-in and sign-up.
 
 export const POPULAR_GAME_IDS: ReadonlySet<string> = new Set([
   "game-minecraft-1-8-wasm",
@@ -83,7 +84,48 @@ const MAX_SAVE_KEYS = 500;
 const MAX_KEY_LENGTH = 200;
 const MAX_AUTH_BODY = 16_000;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
-const HUB_KEY_PREFIXES = ["polytrack_", "math_class_"];
+
+// The hub's own storage keys, listed one by one: PolyTrack itself saves under
+// polytrack_v3_* and polytrack_v4_*, and some games keep progress under
+// polytrack_<game>_*, so a polytrack_ prefix cannot mark a hub key. Keep this
+// list identical to HUB_STORAGE_KEYS in src/lib/gameSave.ts (a test checks it).
+export const HUB_STORAGE_KEYS: ReadonlySet<string> = new Set([
+  "math_class_lock",
+  "polytrack_ad_free_until",
+  "polytrack_ad_free_usage",
+  "polytrack_block_banner_dismissed",
+  "polytrack_blocked_games",
+  "polytrack_buggy_games",
+  "polytrack_catalog_cache",
+  "polytrack_catalog_scroll_top",
+  "polytrack_favorite_games",
+  "polytrack_game_packs",
+  "polytrack_known_game_ids",
+  "polytrack_last_blocked_emoji",
+  "polytrack_notifications",
+  "polytrack_notified_version",
+  "polytrack_offline_packs_cache",
+  "polytrack_panic_url",
+  "polytrack_play_session",
+  "polytrack_play_stats",
+  "polytrack_play_stats_enabled",
+  "polytrack_player_account",
+  "polytrack_player_touch",
+  "polytrack_recent_games",
+  "polytrack_restored_games",
+  "polytrack_runtime_hidden_games",
+  "polytrack_site_lock_enabled",
+  "polytrack_site_lock_password",
+  "polytrack_site_meta",
+  "polytrack_survey_done",
+  "polytrack_tab_cloak",
+  "polytrack_theme",
+]);
+const HUB_STORAGE_PREFIXES = ["polytrack_game_save:", "polytrack_game_keys:"];
+
+export function isHubStorageKey(key: string): boolean {
+  return HUB_STORAGE_KEYS.has(key) || HUB_STORAGE_PREFIXES.some((prefix) => key.startsWith(prefix));
+}
 
 const SIGNUP_LIMIT = 12;
 const SIGNUP_WINDOW_SECONDS = 3600;
@@ -279,7 +321,7 @@ export function sanitizeSaveData(
     if (typeof raw !== "string") return null;
     if (!key || key.length > MAX_KEY_LENGTH) return null;
     // The hub's own keys never belong to a game.
-    if (HUB_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))) continue;
+    if (isHubStorageKey(key)) continue;
     count += 1;
     if (count > MAX_SAVE_KEYS) return null;
     chars += key.length + raw.length;
@@ -774,6 +816,16 @@ export function createAccountHandler(store: PlayerStore, options: AccountHandler
         if (!auth.ok) return auth.response;
         await store.deletePlayer(auth.player.id);
         return json({ ok: true });
+      }
+
+      // Daily activity check from the browser: authenticate() slides the
+      // 35-day session and marks the account active at most once a day, and
+      // keeps a signed-in player alive while the site is visited even if no
+      // popular game is opened.
+      if (route === "/touch" && request.method === "POST") {
+        const auth = await authenticate();
+        if (!auth.ok) return auth.response;
+        return json({ ok: true, username: auth.player.username });
       }
 
       const saveMatch = /^\/save\/([^/]+)$/.exec(route);

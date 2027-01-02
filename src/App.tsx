@@ -52,6 +52,7 @@ import {
   loadAccount,
   signOutAccount,
   subscribeAccount,
+  touchAccount,
   type AccountSession,
 } from "./lib/account";
 
@@ -131,6 +132,12 @@ export function App() {
   }, []);
 
   React.useEffect(() => subscribeAccount(() => setAccount(loadAccount())), []);
+  // Keep a signed-in account active while the site is visited: one small
+  // request a day at most, skipped right after sign-in.
+  React.useEffect(() => {
+    if (!account) return;
+    void touchAccount();
+  }, [account]);
   const openSignIn = React.useCallback(() => setAccountModalOpen(true), []);
   const closeAccountModal = React.useCallback(() => setAccountModalOpen(false), []);
   const handleSignOut = React.useCallback(() => {
