@@ -1107,7 +1107,7 @@ export const ONLINE_GAMES: GameItem[] = [
   },
   {
     id: "og-2048",
-    name: "2048",
+    name: "2048 (Online)",
     url: "/api/proxy/ogc/games/2025/html/2048/index.html",
     description: "Some games are fun, some are clever, and then there's 2048, a perfect blend of both.",
     tags: ["Puzzle", "Strategy"],
@@ -1366,7 +1366,7 @@ export const ONLINE_GAMES: GameItem[] = [
   },
   {
     id: "og-snake",
-    name: "Snake",
+    name: "Snake (Online)",
     url: "/api/proxy/ogc/games/2024/phaser/snake/index-og.html",
     description: "Slither your way through a maze with Snake Online. Your mission is to eat all the apples you can find without biting your own tail.",
     tags: ["Action", "2 Player"],

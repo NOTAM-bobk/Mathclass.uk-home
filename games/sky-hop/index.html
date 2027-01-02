@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sky Hop – Fun Puzzle Game to Boost Knowledge | mathclass.uk</title>
+    <!-- seo:game-meta:start -->
+<meta name="description" content="Play Sky Hop in your browser. A free casual game that boosts your knowledge. Hop from platform to platform, collect stars and bounce higher into the sky…">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <link rel="canonical" href="https://mathclass.uk/game/sky-hop">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="mathclass.uk">
+    <meta property="og:title" content="Sky Hop – Fun Puzzle Game to Boost Knowledge | mathclass.uk">
+    <meta property="og:description" content="Play Sky Hop in your browser. A free casual game that boosts your knowledge. Hop from platform to platform, collect stars and bounce higher into the sky…">
+    <meta property="og:url" content="https://mathclass.uk/game/sky-hop">
+    <meta property="og:image" content="https://mathclass.uk/covers/sky-hop.webp">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Sky Hop – Fun Puzzle Game to Boost Knowledge | mathclass.uk">
+    <meta name="twitter:description" content="Play Sky Hop in your browser. A free casual game that boosts your knowledge. Hop from platform to platform, collect stars and bounce higher into the sky…">
+    <meta name="twitter:image" content="https://mathclass.uk/covers/sky-hop.webp">
+<!-- seo:game-meta:end -->
+<style>
+  :root { --bg:#081423; --text:#eaf4ff; --muted:#9db6d4; --yellow:#ffd43b; --sky:#38bdf8; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:linear-gradient(180deg,#0b2340 0%, #081423 100%); color:var(--text); font-family:ui-rounded,"Segoe UI",system-ui,-apple-system,sans-serif; touch-action:none; user-select:none; }
+  .wrap { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:8px; }
+  .hud { width:min(94vw, 440px); display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .pill { background:rgba(13,30,52,.85); border:1px solid #1d3a5c; border-radius:999px; padding:6px 14px; font-size:13px; font-weight:700; display:flex; gap:6px; align-items:center; }
+  .pill b { color:var(--yellow); font-variant-numeric:tabular-nums; }
+  .stage { position:relative; width:min(94vw, 440px, calc((100vh - 190px) * 0.625)); aspect-ratio:5/8; border-radius:20px; overflow:hidden; border:2px solid #1d3a5c; box-shadow:0 24px 60px -24px rgba(0,0,0,.9); background:#0d2440; }
+  canvas { width:100%; height:100%; display:block; }
+  .overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; background:rgba(5,14,26,.86); backdrop-filter:blur(4px); text-align:center; padding:18px; transition:opacity .2s; }
+  .overlay.hide { opacity:0; pointer-events:none; }
+  .overlay h1 { margin:0; font-size:clamp(30px, 9vw, 50px); letter-spacing:-.03em; color:var(--sky); text-shadow:0 0 34px rgba(56,189,248,.4); }
+  .overlay p { margin:0; color:var(--muted); font-size:14px; line-height:1.5; max-width:290px; }
+  .btn { cursor:pointer; border:0; border-radius:999px; padding:12px 28px; font-weight:800; font-size:16px; color:#0c2a3d; background:linear-gradient(180deg,#7dd3fc,#38bdf8); box-shadow:0 6px 0 #0369a1, 0 14px 24px -8px rgba(56,189,248,.5); transition:transform .08s, box-shadow .08s; }
+  .btn:active { transform:translateY(4px); box-shadow:0 2px 0 #0369a1; }
+  .touch { width:min(94vw, 440px); display:flex; justify-content:space-between; gap:10px; }
+  .touch button { flex:1; height:52px; border-radius:16px; border:1px solid #1d3a5c; background:rgba(13,30,52,.9); color:var(--sky); font-size:20px; font-weight:800; cursor:pointer; touch-action:none; }
+  .touch button:active { background:rgba(56,189,248,.2); }
+  @media (pointer:fine) { .touch { display:none; } .stage { width:min(94vw, 400px, calc((100vh - 130px) * 0.625)); } }
+  .hint { font-size:11px; color:var(--muted); text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hud">
+    <div class="pill">Height <b id="score">0</b>m</div>
+    <div class="pill">Best <b id="best">0</b></div>
+  </div>
+  <div class="stage">
+    <canvas id="cv"></canvas>
+    <div class="overlay" id="overlay">
+      <h1>Sky Hop</h1>
+      <p id="ovtext">Hop from platform to platform as high as you can. Steer with the arrow keys, A and D, or the buttons.</p>
+      <button class="btn" id="playBtn">Play</button>
+    </div>
+  </div>
+  <div class="touch">
+    <button id="leftBtn" aria-label="Move left">◀ Left</button>
+    <button id="rightBtn" aria-label="Move right">Right ▶</button>
+  </div>
+  <div class="hint">Arrows / A D to steer · collect stars · springs give a big bounce</div>
+</div>
+<script>
+(function () {
+  "use strict";
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+  const scoreEl = document.getElementById("score");
+  const bestEl = document.getElementById("best");
+  const overlay = document.getElementById("overlay");
+  const ovtext = document.getElementById("ovtext");
+  const playBtn = document.getElementById("playBtn");
+  const BEST_KEY = "mc_best_skyhop";
+  const W = 400, H = 640;
+  let scale = 1;
+  let best = parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0;
+  bestEl.textContent = best;
+  let state = "ready";
+  let player, platforms, stars, camY, startY, score, keys = {left:false,right:false};
+  let lastT = 0, bounces = 0, particles = [], starsCount = 0, bonus = 0;
+
+  function resize() {
+    const r = cv.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(r.width * dpr);
+    cv.height = Math.round(r.height * dpr);
+    scale = cv.width / W;
+  }
+  window.addEventListener("resize", resize);
+
+  function makePlatform(y, forcedX) {
+    const w = 74 + Math.random() * 34 - Math.min(20, bounces * 1.2);
+    const x = forcedX !== undefined ? forcedX : 14 + Math.random() * (W - w - 28);
+    const r = Math.random();
+    let type = "normal";
+    if (y < startY - 300) {
+      if (r < 0.12) type = "spring";
+      else if (r < 0.26) type = "moving";
+      else if (r < 0.34) type = "break";
+    }
+    return { x, y, w, h: 14, type, vx: type === "moving" ? (Math.random() < .5 ? -1 : 1) * (0.6 + Math.random() * .5) : 0, dead: false, flash: 0 };
+  }
+  function makeStar(p) {
+    if (Math.random() < 0.55) stars.push({ x: p.x + p.w * (0.25 + Math.random() * 0.5), y: p.y - 26, r: 9, taken: false, spin: Math.random() * 6 });
+  }
+
+  function reset() {
+    player = { x: W/2, y: 420, vx: 0, vy: -12, r: 16, face: 1 };
+    platforms = [];
+    stars = [];
+    particles = [];
+    camY = 0; startY = 420; score = 0; bounces = 0; starsCount = 0; bonus = 0;
+    platforms.push({ x: W/2 - 55, y: 470, w: 110, h: 14, type: "normal", vx: 0, dead: false, flash: 0 });
+    for (let y = 390; y > -800; y -= 78) {
+      const p = makePlatform(y);
+      platforms.push(p);
+      makeStar(p);
+    }
+    // ground platform
+    platforms.push({ x: 70, y: 610, w: W - 140, h: 14, type: "normal", vx: 0, dead: false, flash: 0 });
+  }
+
+  function start() {
+    reset(); state = "play";
+    overlay.classList.add("hide");
+    lastT = performance.now();
+    requestAnimationFrame(loop);
+  }
+  function gameOver() {
+    state = "over";
+    const finalScore = Math.max(0, Math.floor(score));
+    if (finalScore > best) { best = finalScore; localStorage.setItem(BEST_KEY, String(best)); bestEl.textContent = best; }
+    overlay.querySelector("h1").textContent = "Nice hop!";
+    ovtext.textContent = "You reached " + finalScore + " m and collected " + starsCount + " stars. Best: " + best + " m.";
+    playBtn.textContent = "Play again";
+    overlay.classList.remove("hide");
+  }
+  playBtn.addEventListener("click", start);
+
+  function burst(x, y, color, n) {
+    for (let i = 0; i < n; i++) particles.push({ x, y, vx:(Math.random()-.5)*5, vy:(Math.random()-.7)*5, life:1, c: color });
+  }
+
+  function update(dt) {
+    const t = dt / 16.6667;
+    // steer
+    const accel = (keys.left ? -1 : 0) + (keys.right ? 1 : 0);
+    if (accel !== 0) { player.vx += accel * 0.85 * t; player.face = accel; }
+    player.vx *= Math.pow(0.86, t);
+    player.vx = Math.max(-7.5, Math.min(7.5, player.vx));
+    player.x += player.vx * t;
+    if (player.x < -player.r) player.x = W + player.r;
+    if (player.x > W + player.r) player.x = -player.r;
+
+    // platforms move
+    for (const p of platforms) {
+      if (p.type === "moving") {
+        p.x += p.vx * t;
+        if (p.x < 8) { p.x = 8; p.vx = Math.abs(p.vx); }
+        if (p.x + p.w > W - 8) { p.x = W - 8 - p.w; p.vx = -Math.abs(p.vx); }
+      }
+      if (p.flash > 0) p.flash = Math.max(0, p.flash - dt);
+    }
+
+    // gravity
+    player.vy += 0.55 * t;
+    player.vy = Math.min(15, player.vy);
+    const prevBottom = player.y + player.r;
+    player.y += player.vy * t;
+    const bottom = player.y + player.r;
+
+    // collide with platforms only when falling
+    if (player.vy > 0) {
+      for (const p of platforms) {
+        if (p.dead) continue;
+        if (player.x + player.r * 0.75 > p.x && player.x - player.r * 0.75 < p.x + p.w &&
+            prevBottom <= p.y + 4 && bottom >= p.y) {
+          if (p.type === "break" && p.flash > 0) {
+            p.dead = true; burst(p.x + p.w/2, p.y, "#fca5a5", 8);
+            continue;
+          }
+          player.y = p.y - player.r;
+          if (p.type === "spring") { player.vy = -19; burst(player.x, p.y, "#ffd43b", 12); p.flash = 180; }
+          else { player.vy = -13.2 - Math.min(2.5, bounces * 0.04); p.flash = 120; }
+          if (p.type === "break") p.flash = 1;
+          bounces++;
+          break;
+        }
+      }
+    }
+
+    // camera follows upward
+    const targetCam = Math.min(0, player.y - 300);
+    if (targetCam < camY) camY += (targetCam - camY) * Math.min(1, 0.12 * t);
+    score = Math.max(score, (Math.max(0, 420 - player.y)) / 4) + 0;
+    score = Math.floor((Math.max(0, 420 - player.y)) / 4) + bonus;
+
+    // world moves: dead platforms and passed items
+    platforms = platforms.filter(p => !p.dead && p.y < camY + H + 80);
+    // add new platforms above
+    let minY = Math.min(...platforms.map(p => p.y));
+    while (minY > camY - 120) {
+      minY -= 72 + Math.random() * 22;
+      const p = makePlatform(minY);
+      platforms.push(p);
+      makeStar(p);
+    }
+    // stars
+    for (const s of stars) {
+      s.spin += 0.05 * t;
+      if (!s.taken && Math.hypot(player.x - s.x, player.y - s.y) < s.r + player.r) {
+        s.taken = true; starsCount++; bonus += 5;
+        burst(s.x, s.y, "#ffd43b", 10);
+      }
+    }
+    stars = stars.filter(s => !s.taken && s.y < camY + H + 60);
+
+    for (const p of particles) { p.x += p.vx * t; p.y += p.vy * t; p.vy += 0.15 * t; p.life -= dt / 520; }
+    particles = particles.filter(p => p.life > 0);
+
+    if (player.y - camY > H + 60) gameOver();
+  }
+
+  function draw() {
+    if (!cv.width) return;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    // sky gradient
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#123c63");
+    g.addColorStop(0.6, "#0b2745");
+    g.addColorStop(1, "#081423");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // stars / parallax dots
+    for (let i = 0; i < 28; i++) {
+      const px = (i * 137.5) % W;
+      const py = ((i * 219.7 + camY * 0.25) % (H + 40)) - 20;
+      ctx.fillStyle = `rgba(255,255,255,${0.10 + (i % 5) * 0.045})`;
+      ctx.beginPath(); ctx.arc(px, py, 1 + (i % 3) * 0.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.save();
+    ctx.translate(0, -camY);
+
+    // platforms
+    for (const p of platforms) {
+      if (p.y < camY - 40 || p.y > camY + H + 40) continue;
+      const y = p.y;
+      let base = "#38bdf8", top = "#7dd3fc";
+      if (p.type === "spring") { base = "#f59e0b"; top = "#fde68a"; }
+      if (p.type === "moving") { base = "#a78bfa"; top = "#ddd6fe"; }
+      if (p.type === "break") { base = p.flash > 0 ? "#ef4444" : "#64748b"; top = p.flash > 0 ? "#fca5a5" : "#cbd5e1"; }
+      if (p.flash > 0 && p.type === "normal") { base = "#22c55e"; top = "#86efac"; }
+      ctx.fillStyle = base;
+      roundRect(ctx, p.x, y, p.w, p.h, 7); ctx.fill();
+      ctx.fillStyle = top;
+      roundRect(ctx, p.x + 3, y + 2, p.w - 6, 4, 2); ctx.fill();
+      if (p.type === "spring") {
+        ctx.strokeStyle = "#fff7d6"; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) { const sx = p.x + 12 + i * (p.w - 24) / 3; ctx.moveTo(sx, y - 4); ctx.lineTo(sx, y - 12); }
+        ctx.stroke();
+      }
+    }
+
+    // stars
+    for (const s of stars) {
+      if (s.y < camY - 30 || s.y > camY + H + 30) continue;
+      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.sin(s.spin) * 0.4);
+      ctx.scale(1, Math.cos(s.spin * 0.7) * 0.25 + 0.8);
+      ctx.fillStyle = "#ffd43b"; ctx.shadowColor = "#ffd43b"; ctx.shadowBlur = 12;
+      star(ctx, 0, 0, 5, s.r, s.r * 0.45); ctx.fill();
+      ctx.restore();
+    }
+
+    // player
+    const px = player.x, py = player.y, pr = player.r;
+    // shadow
+    ctx.fillStyle = "rgba(0,0,0,.25)";
+    ctx.beginPath(); ctx.ellipse(px, py + pr + 4, pr * .8, pr * .25, 0, 0, Math.PI * 2); ctx.fill();
+    // body
+    const pg = ctx.createRadialGradient(px - 5, py - 6, 2, px, py, pr);
+    pg.addColorStop(0, "#fff2b0"); pg.addColorStop(0.5, "#ffd43b"); pg.addColorStop(1, "#f59e0b");
+    ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(120,53,15,.4)"; ctx.lineWidth = 2; ctx.stroke();
+    // face
+    ctx.fillStyle = "#3b2406";
+    const fx = player.face >= 0 ? 1 : -1;
+    ctx.beginPath(); ctx.arc(px + 5 * fx, py - 4, 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(px + 11 * fx, py - 4, 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#3b2406"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px + 7 * fx, py + 2, 4, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.5 + p.life * 2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    scoreEl.textContent = Math.floor(score);
+  }
+  function roundRect(c, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+  function star(c, cx, cy, spikes, outer, inner) {
+    let rot = -Math.PI / 2; const step = Math.PI / spikes;
+    c.beginPath(); c.moveTo(cx, cy - outer);
+    for (let i = 0; i < spikes; i++) {
+      c.lineTo(cx + Math.cos(rot) * outer, cy + Math.sin(rot) * outer); rot += step;
+      c.lineTo(cx + Math.cos(rot) * inner, cy + Math.sin(rot) * inner); rot += step;
+    }
+    c.closePath();
+  }
+
+  function loop(now) {
+    if (state !== "play") return;
+    const dt = Math.min(40, now - lastT); lastT = now;
+    update(dt); draw();
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (["ArrowLeft","a","A"].includes(e.key)) { e.preventDefault(); keys.left = true; }
+    if (["ArrowRight","d","D"].includes(e.key)) { e.preventDefault(); keys.right = true; }
+    if ((e.key === " " || e.key === "Enter") && state !== "play") { e.preventDefault(); start(); }
+  });
+  window.addEventListener("keyup", (e) => {
+    if (["ArrowLeft","a","A"].includes(e.key)) keys.left = false;
+    if (["ArrowRight","d","D"].includes(e.key)) keys.right = false;
+  });
+  function hold(btn, dir) {
+    const on = (e) => { e.preventDefault(); keys[dir] = true; };
+    const off = (e) => { e.preventDefault(); keys[dir] = false; };
+    btn.addEventListener("pointerdown", on);
+    btn.addEventListener("pointerup", off);
+    btn.addEventListener("pointercancel", off);
+    btn.addEventListener("pointerleave", off);
+  }
+  hold(document.getElementById("leftBtn"), "left");
+  hold(document.getElementById("rightBtn"), "right");
+  // touch halves on the stage
+  const stage = cv.parentElement;
+  stage.addEventListener("touchstart", (e) => {
+    if (state !== "play") return;
+    const r = cv.getBoundingClientRect();
+    for (const t of e.changedTouches) {
+      if (t.clientX < r.left + r.width/2) keys.left = true; else keys.right = true;
+    }
+  }, {passive:true});
+  stage.addEventListener("touchend", () => { keys.left = false; keys.right = false; }, {passive:true});
+  stage.addEventListener("touchcancel", () => { keys.left = false; keys.right = false; }, {passive:true});
+
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { keys.left = keys.right = false; } });
+  reset(); state = "ready"; resize(); draw();
+})();
+</script>
+</body>
+</html>

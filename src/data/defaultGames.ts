@@ -642,4 +642,134 @@ export const DEFAULT_GAMES: GameItem[] = [
     description: "Claim land, build cities, ports and missile silos, and fight or ally with AI nations to conquer the world map in terrio.io, a free online strategy game.",
     tags: ["Strategy", "Conquest", "io", "Singleplayer", "Map"]
   },
+  {
+    id: "game-pac-man",
+    name: "Pac-Man",
+    url: "/games/pac-man/index.html",
+    description: "Chomp pellets, dodge the ghosts and clear the maze in Pac-Man, the arcade classic played here as a hosted Flash copy through the Ruffle player. Pac-Man belongs to Bandai Namco. Click once inside the game to give it focus and start.",
+    tags: ["Flash", "Arcade", "Classic", "Maze"]
+  },
+  {
+    id: "game-jacksmith",
+    name: "Jacksmith",
+    url: "/games/jacksmith/index.html",
+    description: "Forge swords, axes and armour for the king's army, then send your warriors into battle in Jacksmith, the Flash action crafting game by Flipline Studios. This is a hosted copy of the original Flash game. Click Continue and then Play, and click once inside the game to start.",
+    tags: ["Flash", "Action", "Crafting", "Adventure"]
+  },
+  {
+    id: "game-escape-the-prison",
+    name: "Escape the Prison",
+    url: "/games/escape-the-prison/index.html",
+    description: "Pick your own path and break out of jail in Escaping the Prison, the Flash choose-your-path adventure by PuffballsUnited. This is a hosted copy of the original Newgrounds Flash game. Click once inside the game to give it focus and start.",
+    tags: ["Flash", "Adventure", "Choice", "Classic"]
+  },
+  {
+    id: "game-uno",
+    name: "UNO",
+    url: "/games/uno/index.html",
+    description: "Match colours and numbers, play action cards and shout UNO in this browser card game for 2 to 4 players. UNO is a trademark of its owner; this is a fan copy of the card game.",
+    tags: ["Cards", "Multiplayer", "Classic", "Strategy"],
+    mobile: true
+  },
+  {
+    id: "game-clash-of-vikings",
+    name: "Clash of Vikings",
+    url: "/games/clash-of-vikings/index.html",
+    description: "Play troop cards, defend your towers and send Vikings across the bridge in Clash of Vikings, a fast strategy card battle by MarketJS. It is a fan copy of the original game.",
+    tags: ["Strategy", "Cards", "Battle", "Vikings"],
+    mobile: true
+  },
+  {
+    id: "game-helix-jump",
+    name: "Helix Jump",
+    url: "/games/helix-jump/index.html",
+    description: "Drag to spin the helix tower and drop the ball through the gaps without touching the red blocks in Helix Jump, a fast arcade game by Lagged. This copy runs from this site without outside ad scripts.",
+    tags: ["Arcade", "Skill", "One Button", "3D"],
+    mobile: true
+  },
+  {
+    id: "game-orb-farm",
+    name: "Orb Farm",
+    url: "/games/orb-farm/index.html",
+    description: "Build a sealed aquarium ecosystem: drop sand, add plants, fish and microbes and watch a tiny world grow in Orb.Farm, the relaxing sandbox by Max Bittker.",
+    tags: ["Sandbox", "Idle", "Relaxing", "Simulation"],
+    mobile: true
+  },
+  {
+    id: "game-pocket-champions",
+    name: "Pocket Champions",
+    url: "/games/pocket-champions/index.html",
+    description: "Flick the puck, defend your goal and score in Pocket Champions, a fast table soccer game for one or two players with unlockable pucks and stadiums. This is a hosted copy of the original browser game.",
+    tags: ["Sports", "Soccer", "Multiplayer", "Arcade"],
+    mobile: true
+  },
+  {
+    id: "game-blumgi-racers",
+    name: "Blumgi Racers",
+    url: "/games/blumgi-racers/index.html",
+    description: "Drive cars up and down wild tracks, jump ramps and beat the clock in Blumgi Racers, a physics racing game by Blumgi.",
+    tags: ["Driving", "Racing", "Physics", "Stunts"],
+    mobile: true
+  },
+  {
+    id: "game-hollow-knight",
+    name: "Hollow Knight Fan Demo",
+    url: "/games/hollow-knight/index.html",
+    description: "Explore a hand-drawn cavern and fight bugs in this Hollow Knight fan demo recreation. It is a fan demo, not the official Hollow Knight game; Hollow Knight belongs to Team Cherry.",
+    tags: ["Action", "Platformer", "Fan Demo", "Adventure"]
+  },
+  {
+    id: "game-jewelanche",
+    name: "Jewelanche",
+    url: "/games/jewelanche/index.html",
+    description: "Match colourful gems to set off chain reactions and clear the board in Jewelanche, a classic Flash puzzle game. This is a hosted copy of the original game. Click once inside the game to give it focus and start.",
+    tags: ["Flash", "Puzzle", "Match 3", "Classic"]
+  },
+  {
+    id: "game-tinycastle",
+    name: "Tiny Castle",
+    url: "/games/tinycastle/index.html",
+    description: "Defend your tiny castle against waves of enemies in Tiny Castle, a classic Flash tower defence game. This is a hosted copy of the original game. Click once inside the game to give it focus and start.",
+    tags: ["Flash", "Strategy", "Tower Defence", "Classic"]
+  },
+  {
+    id: "snake",
+    name: "Snake",
+    url: "/games/snake/index.html",
+    description: "Steer the snake, eat the fruit and grow longer without hitting the wall or yourself in Snake, a clean version built for mathclass.uk. Use arrow keys, WASD or swipe; your best score is saved in this browser.",
+    tags: ["Snake", "Arcade", "Classic", "Quick Play"],
+    mobile: true
+  },
+  {
+    id: "sky-hop",
+    name: "Sky Hop",
+    url: "/games/sky-hop/index.html",
+    description: "Hop from platform to platform, collect stars and bounce higher into the sky in Sky Hop, an endless jumper built for mathclass.uk. Steer with arrow keys, A and D, or the touch buttons; your best height is saved in this browser.",
+    tags: ["Casual", "Arcade", "Platformer", "Endless"],
+    mobile: true
+  },
+  {
+    id: "2048",
+    name: "2048",
+    url: "/games/2048/index.html",
+    description: "Slide tiles and combine matching numbers to reach the 2048 tile in 2048, a clean version built for mathclass.uk. Use arrow keys, WASD or swipe; your best score is saved in this browser.",
+    tags: ["Puzzle", "Math", "Logic", "Quick Play"],
+    mobile: true
+  },
+  {
+    id: "tetris",
+    name: "Tetris",
+    url: "/games/tetris/index.html",
+    description: "Stack falling blocks, clear full rows and level up in Tetris, a clean version built for mathclass.uk. Use arrow keys, WASD, the touch pad or swipe; your best score is saved in this browser.",
+    tags: ["Puzzle", "Blocks", "Classic", "Arcade"],
+    mobile: true
+  },
+  {
+    id: "breakout",
+    name: "Brick Break",
+    url: "/games/breakout/index.html",
+    description: "Bounce the ball, break every brick and clear each level in Brick Break, a clean arcade game built for mathclass.uk. Move the paddle with the mouse, touch drag or arrow keys; your best score is saved in this browser.",
+    tags: ["Arcade", "Bricks", "Classic", "Skill"],
+    mobile: true
+  },
 ];
