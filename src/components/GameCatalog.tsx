@@ -209,6 +209,23 @@ const NATIVE_AD_AFTER_CARD = 6;
 // live on the hub, and the list keeps this order instead of sorting by plays so
 // a brand-new game is never buried at the end.
 const FRESH_RELEASES = [
+  { id: "game-pac-man", date: "2027-01-02" },
+  { id: "game-jacksmith", date: "2027-01-02" },
+  { id: "game-escape-the-prison", date: "2027-01-02" },
+  { id: "game-uno", date: "2027-01-02" },
+  { id: "game-clash-of-vikings", date: "2027-01-02" },
+  { id: "game-helix-jump", date: "2027-01-02" },
+  { id: "game-orb-farm", date: "2027-01-02" },
+  { id: "game-pocket-champions", date: "2027-01-02" },
+  { id: "game-blumgi-racers", date: "2027-01-02" },
+  { id: "game-hollow-knight", date: "2027-01-02" },
+  { id: "game-jewelanche", date: "2027-01-02" },
+  { id: "game-tinycastle", date: "2027-01-02" },
+  { id: "snake", date: "2027-01-02" },
+  { id: "sky-hop", date: "2027-01-02" },
+  { id: "2048", date: "2027-01-02" },
+  { id: "tetris", date: "2027-01-02" },
+  { id: "breakout", date: "2027-01-02" },
   { id: "hf-monkey-mart", date: "2026-12-13" },
   { id: "game-impossible-quiz-2", date: "2026-12-12" },
   { id: "game-ovo-2", date: "2026-12-12" },

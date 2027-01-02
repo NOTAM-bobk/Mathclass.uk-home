@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta http-equiv="pragma" content="no-cache" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, minimal-ui"
+    />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta charset="utf-8" />
+
+    <meta name="MobileOptimized" content="width" />
+    <meta name="HandheldFriendly" content="true" />
+
+    <title>Helix Jump – Fun Puzzle Game | mathclass.uk</title>
+    <!-- seo:game-meta:start -->
+<meta name="description" content="Play Helix Jump in your browser. A free arcade game that boosts your knowledge. Drag to spin the helix tower and drop the ball through the gaps without…">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <link rel="canonical" href="https://mathclass.uk/game/game-helix-jump">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="mathclass.uk">
+    <meta property="og:title" content="Helix Jump – Fun Puzzle Game | mathclass.uk">
+    <meta property="og:description" content="Play Helix Jump in your browser. A free arcade game that boosts your knowledge. Drag to spin the helix tower and drop the ball through the gaps without…">
+    <meta property="og:url" content="https://mathclass.uk/game/game-helix-jump">
+    <meta property="og:image" content="https://mathclass.uk/covers/game-helix-jump.webp">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Helix Jump – Fun Puzzle Game | mathclass.uk">
+    <meta name="twitter:description" content="Play Helix Jump in your browser. A free arcade game that boosts your knowledge. Drag to spin the helix tower and drop the ball through the gaps without…">
+    <meta name="twitter:image" content="https://mathclass.uk/covers/game-helix-jump.webp">
+<!-- seo:game-meta:end -->
+        <link rel="stylesheet" href="files/game.css" type="text/css" />
+    <link rel="shortcut icon" href="files/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="files/favicon.png" type="image/png" />
+    <link
+      rel="apple-touch-icon-precomposed"
+      href="files/favicon.png"
+      type="image/png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      href="files/favicon.png"
+      type="image/png"
+    />
+  </head>
+
+  <body>
+    <div id="sg-orient-screen"></div>
+    <div id="sg-loading-screen"></div>
+    <div id="sg-loading-bar-back"><div id="sg-loading-bar"></div></div>
+    <div class="gm4html5_div_class" id="gm4html5_div_id">
+      <canvas id="canvas" width="960" height="1280">
+        <p>Your browser doesn't support HTML5 canvas.</p>
+      </canvas>
+    </div>
+    <script type="text/javascript">
+      splash_w = 960;
+      splash_h = 1280;
+      bar_img_w = 400;
+      bar_img_h = 44;
+      bar_img_x = (splash_w - bar_img_w) / 2;
+      bar_img_y = 1160;
+      canvasobj = document.getElementById("canvas");
+      loadbarobj = document.getElementById("sg-loading-bar");
+      loadbarbackobj = document.getElementById("sg-loading-bar-back");
+      orientobj = document.getElementById("sg-orient-screen");
+      loadingobj = document.getElementById("sg-loading-screen");
+      document.addEventListener(
+        "touchmove",
+        function (e) {
+          e.preventDefault();
+        },
+        false
+      );
+    </script>
+    <script
+      type="text/javascript"
+      src="files/Helix.js"
+    ></script>
+    <script>
+      window.onload = GameMaker_Init;
+    </script>
+  </body>
+</html>

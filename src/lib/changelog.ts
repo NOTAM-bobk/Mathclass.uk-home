@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.57";
+export const SITE_VERSION = "1.9.58";
 
 export interface ChangelogEntry {
   version: string;
@@ -12,7 +12,7 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "1.9.57",
+    version: "1.9.58",
     date: "January 2027",
     title: "Account saves that work better across devices",
     changes: [
@@ -20,6 +20,17 @@ export const CHANGELOG: ChangelogEntry[] = [
       "If this browser has newer progress than the account, for example after a dropped connection, the game keeps the newer copy and uploads it instead of replacing it with the older one.",
       "Signing in or out now updates the account box in other open tabs at once.",
       "A signed-in account now stays active with a small daily check when you visit the site, so it is deleted only after 35 days without a visit.",
+    ],
+  },
+  {
+    version: "1.9.57",
+    date: "January 2027",
+    title: "Seventeen new games: twelve classic copies and five new originals",
+    changes: [
+      "Added Pac-Man, Jacksmith, Escape the Prison, UNO, Clash of Vikings, Helix Jump, Orb Farm, Pocket Champions, Blumgi Racers, a Hollow Knight fan demo, Jewelanche and Tiny Castle, each hosted in this site's files.",
+      "Added five new single-page games built for mathclass.uk: Snake, Sky Hop, 2048, Tetris and Brick Break, with keyboard, swipe and touch controls and best scores saved in the browser.",
+      "All 17 new games have their own cover art and sit at the top of Released this week.",
+      "The Hollow Knight fan demo is clearly marked as a fan demo, not the official game.",
     ],
   },
   {

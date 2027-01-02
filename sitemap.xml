@@ -916,6 +916,176 @@
     </image:image>
   </url>
   <url>
+    <loc>https://mathclass.uk/game/game-pac-man</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-pac-man.webp</image:loc>
+      <image:title>Pac-Man</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/game-jacksmith</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-jacksmith.webp</image:loc>
+      <image:title>Jacksmith</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/game-escape-the-prison</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-escape-the-prison.webp</image:loc>
+      <image:title>Escape the Prison</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/game-uno</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-uno.webp</image:loc>
+      <image:title>UNO</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/game-clash-of-vikings</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-clash-of-vikings.webp</image:loc>
+      <image:title>Clash of Vikings</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/game-helix-jump</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-helix-jump.webp</image:loc>
+      <image:title>Helix Jump</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/game-orb-farm</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-orb-farm.webp</image:loc>
+      <image:title>Orb Farm</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/game-pocket-champions</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-pocket-champions.webp</image:loc>
+      <image:title>Pocket Champions</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/game-blumgi-racers</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-blumgi-racers.webp</image:loc>
+      <image:title>Blumgi Racers</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/game-hollow-knight</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-hollow-knight.webp</image:loc>
+      <image:title>Hollow Knight Fan Demo</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/game-jewelanche</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-jewelanche.webp</image:loc>
+      <image:title>Jewelanche</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/game-tinycastle</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-tinycastle.webp</image:loc>
+      <image:title>Tiny Castle</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/snake</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/snake.webp</image:loc>
+      <image:title>Snake</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/sky-hop</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/sky-hop.webp</image:loc>
+      <image:title>Sky Hop</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/2048</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/2048.webp</image:loc>
+      <image:title>2048</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/tetris</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/tetris.webp</image:loc>
+      <image:title>Tetris</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/breakout</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/breakout.webp</image:loc>
+      <image:title>Brick Break</image:title>
+    </image:image>
+  </url>
+  <url>
     <loc>https://mathclass.uk/game/og-geometry-dart-3d</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
@@ -2492,7 +2662,7 @@
     <priority>0.6</priority>
     <image:image>
       <image:loc>https://mathclass.uk/covers/og-2048.webp</image:loc>
-      <image:title>2048</image:title>
+      <image:title>2048 (Online)</image:title>
     </image:image>
   </url>
   <url>
@@ -2862,7 +3032,7 @@
     <priority>0.6</priority>
     <image:image>
       <image:loc>https://mathclass.uk/covers/og-snake.webp</image:loc>
-      <image:title>Snake</image:title>
+      <image:title>Snake (Online)</image:title>
     </image:image>
   </url>
   <url>

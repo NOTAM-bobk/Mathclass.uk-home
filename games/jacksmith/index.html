@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Jacksmith – Fun Puzzle Game | mathclass.uk</title>
+    <!-- seo:game-meta:start -->
+<meta name="description" content="Play Jacksmith in your browser. A free action game that boosts your knowledge. Forge swords, axes and armour for the king&#39;s army, then send your warriors…">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <link rel="canonical" href="https://mathclass.uk/game/game-jacksmith">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="mathclass.uk">
+    <meta property="og:title" content="Jacksmith – Fun Puzzle Game | mathclass.uk">
+    <meta property="og:description" content="Play Jacksmith in your browser. A free action game that boosts your knowledge. Forge swords, axes and armour for the king&#39;s army, then send your warriors…">
+    <meta property="og:url" content="https://mathclass.uk/game/game-jacksmith">
+    <meta property="og:image" content="https://mathclass.uk/covers/game-jacksmith.webp">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Jacksmith – Fun Puzzle Game | mathclass.uk">
+    <meta name="twitter:description" content="Play Jacksmith in your browser. A free action game that boosts your knowledge. Forge swords, axes and armour for the king&#39;s army, then send your warriors…">
+    <meta name="twitter:image" content="https://mathclass.uk/covers/game-jacksmith.webp">
+<!-- seo:game-meta:end -->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#0b0f16; font-family:system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #root { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+  #root ruffle-player, #root ruffle-object { width:100%; height:100%; }
+  #loading { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; color:#cbd5e1; background:#0b0f16; text-align:center; padding:20px; }
+  .spinner { width:34px; height:34px; border-radius:50%; border:3px solid rgba(255,255,255,.15); border-top-color:#ffd43b; animation:spin .8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #hint { position:absolute; left:50%; bottom:14px; transform:translateX(-50%); background:rgba(10,15,24,.88); color:#fff; border:1px solid rgba(255,255,255,.18); padding:8px 16px; border-radius:999px; font-size:13px; font-weight:600; pointer-events:none; transition:opacity .4s; z-index:5; white-space:nowrap; }
+  #hint.hide { opacity:0; }
+</style>
+</head>
+<body>
+<div id="root"><div id="loading"><div class="spinner"></div><div id="status">Loading Flash game…</div></div></div>
+<div id="hint">Click once inside the game to give it focus and start</div>
+<script src="/games/ruffle/ruffle.js"></script>
+<script>
+(function () {
+  "use strict";
+  var status = document.getElementById("status");
+  var hint = document.getElementById("hint");
+  window.RufflePlayer = window.RufflePlayer || {};
+  window.RufflePlayer.config = { autoplay: "on", autobuffer: true, unmuteOverlay: "visible", letterbox: "on", splashScreen: false };
+  function go() {
+    try {
+      var ruffle = window.RufflePlayer.newest();
+      var player = ruffle.createPlayer();
+      player.style.width = "100%";
+      player.style.height = "100%";
+      var root = document.getElementById("root");
+      root.innerHTML = "";
+      root.appendChild(player);
+      player.addEventListener("loadedmetadata", function () {
+        var loading = document.getElementById("loading");
+        if (loading) loading.remove();
+      });
+      player.load({ url: "game.swf", autoplay: "on", unmuteOverlay: "visible", letterbox: "on", splashScreen: false }).then(function () {
+        var loading = document.getElementById("loading");
+        if (loading) loading.remove();
+      }).catch(function (err) {
+        status.textContent = "Could not load the game file.";
+        console.error(err);
+      });
+    } catch (e) {
+      status.textContent = "Could not start the Flash player.";
+      console.error(e);
+    }
+  }
+  function hideHint() { hint.classList.add("hide"); }
+  window.addEventListener("pointerdown", hideHint, { once: true });
+  window.addEventListener("keydown", hideHint, { once: true });
+  if (window.RufflePlayer && typeof window.RufflePlayer.newest === "function") go();
+  else { status.textContent = "Waiting for the Flash player…"; window.addEventListener("load", go); }
+})();
+</script>
+</body>
+</html>
