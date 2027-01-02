@@ -73,7 +73,9 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ env.MIRROR_ACCOUNT_ID }}
           PLAYER_PROXY_SECRET: ${{ secrets.PLAYER_PROXY_SECRET }}
-        run: printf '%s' "$PLAYER_PROXY_SECRET" | npx --yes wrangler@4 secret put PLAYER_PROXY_SECRET --name polytrack
+        run: |
+          printf '%s' "$PLAYER_PROXY_SECRET" | npx --yes wrangler@4 secret put PLAYER_PROXY_SECRET --name polytrack
+          npx --yes wrangler@4 deploy --name polytrack
 
       - name: Deploy the build
         if: env.HAS_CLOUDFLARE_TOKEN == 'true'
