@@ -5,6 +5,7 @@ import {
   beginGameSaveSession,
   canSaveGame,
   captureGameSave,
+  readGameSave,
   restoreGameSave,
 } from "./gameSave";
 
@@ -41,16 +42,70 @@ test("captureGameSave copies only the keys the game changed and never hub keys",
   beginGameSaveSession("save-test-1");
   store.set("level", "4");
   store.set("best", "1200");
+  store.set("polytrack_v4_prod_user_0", '{"track":1}');
   store.set("polytrack_player_account", '{"username":"x","token":"y"}');
+  store.set("polytrack_play_stats", "{}");
 
   const result = captureGameSave("save-test-1");
   assert.equal(result.ok, true);
   if (!result.ok) return;
-  assert.deepEqual(result.items, { level: "4", best: "1200" });
-  assert.equal(result.keys, 2);
+  assert.deepEqual(result.items, {
+    level: "4",
+    best: "1200",
+    polytrack_v4_prod_user_0: '{"track":1}',
+  });
+  assert.equal(result.keys, 3);
 
   const slot = JSON.parse(store.get("polytrack_game_save:save-test-1") || "{}");
-  assert.deepEqual(slot.items, { level: "4", best: "1200" });
+  assert.deepEqual(slot.items, {
+    level: "4",
+    best: "1200",
+    polytrack_v4_prod_user_0: '{"track":1}',
+  });
+});
+
+test("game keys that start with polytrack_ are saved while real hub keys are dropped", () => {
+  const store = installBrowser();
+  beginGameSaveSession("save-polytrack");
+  store.set("polytrack_v4_prod_migrated", "true");
+  store.set("polytrack_v4_prod_user_0", '{"track":"x"}');
+  store.set("polytrack_v3_settings", "{}");
+  store.set("polytrack_bloons_td4_progress_backup", "{}");
+  store.set("polytrack_play_stats", "{}");
+  store.set("polytrack_theme", "light");
+  store.set("polytrack_player_account", "{}");
+  store.set("math_class_lock", "x");
+
+  const result = captureGameSave("save-polytrack");
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.deepEqual(Object.keys(result.items).sort(), [
+    "polytrack_bloons_td4_progress_backup",
+    "polytrack_v3_settings",
+    "polytrack_v4_prod_migrated",
+    "polytrack_v4_prod_user_0",
+  ]);
+
+  const applied = applyGameSave(
+    "save-polytrack",
+    {
+      ...result.items,
+      polytrack_v4_prod_user_0: "new",
+      polytrack_play_stats: "x",
+      polytrack_player_account: "x",
+      "polytrack_game_save:save-polytrack": "x",
+    },
+    { replace: true }
+  );
+  assert.equal(applied, true);
+  assert.equal(store.get("polytrack_v4_prod_user_0"), "new");
+  assert.equal(store.get("polytrack_v3_settings"), "{}");
+  // Hub keys already on the device stay untouched and never enter the save.
+  assert.equal(store.get("polytrack_play_stats"), "{}");
+  const slot = JSON.parse(store.get("polytrack_game_save:save-polytrack") || "{}");
+  assert.equal(slot.items.polytrack_play_stats, undefined);
+  assert.equal(slot.items.polytrack_player_account, undefined);
+  assert.equal(slot.items["polytrack_game_save:save-polytrack"], undefined);
 });
 
 test("captureGameSave reports an empty save when the game wrote nothing", () => {
@@ -111,6 +166,8 @@ test("restoreGameSave puts the cloud copy back for the game to read", () => {
     "polytrack_game_save:save-test-5",
     JSON.stringify({ version: 1, savedAt: 99, items: { level: "7" } })
   );
+  assert.deepEqual(readGameSave("save-test-5")?.items, { level: "7" });
+  assert.equal(readGameSave("save-test-5")?.savedAt, 99);
   const restored = restoreGameSave("save-test-5");
   assert.deepEqual(restored, { ok: true, keys: 1, savedAt: 99 });
   assert.equal(store.get("level"), "7");
@@ -119,7 +176,7 @@ test("restoreGameSave puts the cloud copy back for the game to read", () => {
 test("applyGameSave does nothing for an empty or hub-only save", () => {
   const store = installBrowser();
   assert.equal(applyGameSave("save-test-6", {}), false);
-  assert.equal(applyGameSave("save-test-6", { polytrack_theme: "dark", math_class_x: "1" }), false);
+  assert.equal(applyGameSave("save-test-6", { polytrack_theme: "dark", math_class_lock: "1" }), false);
   assert.equal(store.size, 0);
 });
 

@@ -487,7 +487,7 @@ export const INFO_PAGES = [
         heading: "The short version",
         list: [
           "You do not need an account, an email address or a phone number to play. A username and password are optional.",
-          "If you sign in, the site stores your username, a one-way hash of your password, your progress in the popular games and when you last played. Accounts with no play for 35 days are deleted automatically, with their saved progress.",
+          "If you sign in, the site stores your username, a one-way hash of your password, your progress in the popular games and when you last visited. Accounts that are inactive for 35 days are deleted automatically, with their saved progress.",
           "Favourites, settings and your play stats stay on your own device.",
           "We count page views and game launches in aggregate. A game's launch count is shown on the site.",
           "Ads come from third-party ad networks, which can use cookies and device identifiers.",
@@ -515,7 +515,7 @@ export const INFO_PAGES = [
         heading: "What our servers see",
         paragraphs: [
           "When your browser loads a page or a game, the host and the proxy routes see the request: the page, the time, your IP address and your browser's user agent. The IP address is used to answer the request and to limit abuse, such as repeated sign-in attempts.",
-          "If you create an account, our database (hosted by Supabase) stores your username, a one-way hash of your password, your saved progress for the popular games and the last time you played. It never stores your password itself. Your account and saved progress are deleted automatically 35 days after you last play.",
+          "If you create an account, our database (hosted by Supabase) stores your username, a one-way hash of your password, your saved progress for the popular games and the last time you visited. It never stores your password itself. Your account and saved progress are deleted automatically after 35 days without a visit.",
           "The play counter adds one to a game's total when the game is opened. It stores a count, not who opened it.",
           "A bug report stores what you write, the game name and a short device description such as Chrome on ChromeOS.",
           "Page views are counted as a number. The visitor counter shows that number, not a list of visitors.",
@@ -558,7 +558,7 @@ export const INFO_PAGES = [
       {
         heading: "Your choices",
         list: [
-          "Clear data with Settings → Reset. This removes favourites, settings, the sign-in token and the offline copy from this device. Your account, if you have one, stays until you delete it or it is removed after 35 days without play.",
+          "Clear data with Settings → Reset. This removes favourites, settings, the sign-in token and the offline copy from this device. Your account, if you have one, stays until you delete it or it is removed after 35 days of inactivity.",
           "Signed in? Open the account menu and choose Delete account to remove the account and its saved progress at once.",
           "Clear cookies and site data in your browser settings.",
           "Use a private window to start with no stored data.",

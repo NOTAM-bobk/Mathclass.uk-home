@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.58";
+export const SITE_VERSION = "1.9.59";
 
 export interface ChangelogEntry {
   version: string;
@@ -12,13 +12,24 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "1.9.58",
+    version: "1.9.59",
     date: "January 2027",
     title: "Slope and Temple Run 2 join the hub",
     changes: [
       "Added Slope, the endless neon tunnel runner by RobKaySF and Y8, as a hosted copy in this site's files. Press Play, then use the left and right arrow keys or A and D to steer.",
       "Added Temple Run 2, the endless runner by Imangi Studios, as a hosted copy in this site's files. Press Space or tap to start the run, then steer with the arrow keys or swipe.",
       "Both games have real screenshots as covers and sit at the top of Released this week.",
+    ],
+  },
+  {
+    version: "1.9.58",
+    date: "January 2027",
+    title: "Account saves that work better across devices",
+    changes: [
+      "Fixed saved progress for PolyTrack and other games whose own save keys start with polytrack_. Their progress now saves to the account like the other popular games.",
+      "If this browser has newer progress than the account, for example after a dropped connection, the game keeps the newer copy and uploads it instead of replacing it with the older one.",
+      "Signing in or out now updates the account box in other open tabs at once.",
+      "A signed-in account now stays active with a small daily check when you visit the site, so it is deleted only after 35 days without a visit.",
     ],
   },
   {
@@ -39,7 +50,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     changes: [
       "Added a Sign in row under the account menu on the home page. It opens a popup where you enter a username and password, or create a free account.",
       "When you are signed in, your progress in the popular games above Jump back in is saved to the backend and put back when you open the game on any device. Guests can still play without an account.",
-      "Accounts with no play for 35 days are deleted automatically together with their saved progress. You can also sign out or delete your account from the account menu.",
+      "Accounts that are inactive for 35 days are deleted automatically together with their saved progress. You can also sign out or delete your account from the account menu.",
       "Saving is kept light: progress is read once when a game opens and written only when it changed, which keeps free usage limits low.",
       "Removed the leftover chat backend, chat routes, GIF search and moderation functions that the site no longer uses.",
     ],

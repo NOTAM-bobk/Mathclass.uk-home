@@ -11,7 +11,7 @@
 -- game_hub_players.last_seen_at is touched on sign-in and at most once a day
 -- while the player uses the site. game_hub_purge_inactive() deletes every
 -- account (and, by cascade, its sessions and saved progress) that has been
--- inactive for 35 days. A daily database schedule calls it, and the Edge
+-- inactive for 35 days. An hourly database schedule calls it, and the Edge
 -- Function calls it quietly on sign-in and sign-up as a second guarantee.
 
 create table if not exists public.game_hub_players (
@@ -132,7 +132,7 @@ revoke all on function public.game_hub_check_rate_limit(text, integer, integer)
 grant execute on function public.game_hub_check_rate_limit(text, integer, integer)
   to service_role;
 
--- Deletes every account with no sign-in or saved progress in the last 35 days.
+-- Deletes every account with no session activity or saved progress in the last 35 days.
 -- Sessions and saves follow through the foreign key cascades. Old rate-limit
 -- counters are cleared at the same time. Returns the number of accounts
 -- removed. The optional p_now argument lets an operator test the cut-off.

@@ -8,11 +8,16 @@
 //
 // Requests are kept low on purpose: a save is read once when a popular game
 // opens, and written only when the game's stored keys changed since the last
-// read or write. The edge function answers 401 when a session ends, and this
-// module then forgets the session so the menu goes back to Guest.
+// read or write. A signed-in player's activity is reported at most once a day,
+// so accounts stay alive while the site is used. The edge function answers 401
+// when a session ends, and this module then forgets the session so the menu
+// goes back to Guest.
+
+import { isHubStorageKey } from "./gameSave";
 
 export const ACCOUNT_CHANGE_EVENT = "polytrack-account-change";
 export const ACCOUNT_STORAGE_KEY = "polytrack_player_account";
+export const ACCOUNT_TOUCH_STORAGE_KEY = "polytrack_player_touch";
 export const ACCOUNT_API_PREFIX = "/api/account";
 export const ACCOUNT_SUPABASE_ORIGIN = "https://lcqqynkfmzkbrzipmxxn.supabase.co";
 export const ACCOUNT_FUNCTION_ORIGIN = `${ACCOUNT_SUPABASE_ORIGIN}/functions/v1/polytrack-player`;
@@ -24,7 +29,9 @@ const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,20}$/;
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 128;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
-const HUB_KEY_PREFIXES = ["polytrack_", "math_class_"];
+const TOUCH_INTERVAL_MS = 24 * 60 * 60 * 1000;
+// Browsers cap keepalive request bodies at 64 KiB.
+const MAX_KEEPALIVE_BODY = 60_000;
 
 export interface AccountSession {
   username: string;
@@ -114,8 +121,36 @@ function writeAccount(account: AccountSession | null): void {
   } catch {
     // Private mode can refuse storage; the menu still changes for this page.
   }
-  if (account) clearSyncedFingerprints();
+  if (account) {
+    clearSyncedFingerprints();
+    // Sign-in just marked the account active on the server, so the daily
+    // activity check can wait a day before its first call.
+    rememberTouch(account.token);
+  }
   notifyAccountChange();
+}
+
+function rememberTouch(token: string): void {
+  try {
+    localStorage.setItem(ACCOUNT_TOUCH_STORAGE_KEY, JSON.stringify({ token, at: Date.now() }));
+  } catch {
+    // Without storage the activity check simply runs again next visit.
+  }
+}
+
+function touchedRecently(token: string): boolean {
+  try {
+    const raw = localStorage.getItem(ACCOUNT_TOUCH_STORAGE_KEY);
+    if (!raw) return false;
+    const saved = JSON.parse(raw);
+    return (
+      saved?.token === token &&
+      typeof saved.at === "number" &&
+      Date.now() - saved.at < TOUCH_INTERVAL_MS
+    );
+  } catch {
+    return false;
+  }
 }
 
 /** Drops the stored session only when it is still the one that failed. */
@@ -124,11 +159,21 @@ function forgetAccount(token: string): void {
   if (current?.token === token) writeAccount(null);
 }
 
-/** Listens for sign-in, sign-out and expired sessions. Returns an unsubscribe. */
+/**
+ * Listens for sign-in, sign-out and expired sessions in this tab and, through
+ * the browser's storage event, in other open tabs too. Returns an unsubscribe.
+ */
 export function subscribeAccount(listener: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   window.addEventListener(ACCOUNT_CHANGE_EVENT, listener);
-  return () => window.removeEventListener(ACCOUNT_CHANGE_EVENT, listener);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === ACCOUNT_STORAGE_KEY) listener();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(ACCOUNT_CHANGE_EVENT, listener);
+    window.removeEventListener("storage", onStorage);
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -266,11 +311,45 @@ export async function deleteAccount(): Promise<void> {
   if (!response.ok) {
     if (response.status === 401) {
       forgetAccount(current.token);
-      return;
+      // The sign-in had already ended elsewhere, so the account was not
+      // deleted. Say so instead of closing the menu as if it had worked.
+      throw new AccountError("Your sign-in has ended. Sign in again to delete your account.", {
+        code: "session_expired",
+        status: 401,
+      });
     }
     throw await errorFrom(response, "Your account could not be deleted. Try again.");
   }
   forgetAccount(current.token);
+}
+
+/**
+ * Reports that the signed-in player is still using the site, so an account is
+ * kept while the site is visited even without opening a popular game. At most
+ * one small request per player per day; the server writes last_seen_at only
+ * when a day has passed. Returns true when a request was sent and accepted.
+ */
+export async function touchAccount(force = false): Promise<boolean> {
+  const current = loadAccount();
+  if (!current) return false;
+  if (!force && touchedRecently(current.token)) return false;
+  try {
+    const response = await safeRequest("/touch", {
+      method: "POST",
+      headers: authHeaders(current.token, { "Content-Type": "application/json" }),
+      body: "{}",
+    });
+    if (response.status === 401) {
+      forgetAccount(current.token);
+      return false;
+    }
+    if (!response.ok) return false;
+    rememberTouch(current.token);
+    return true;
+  } catch {
+    // The next visit tries again; a failed check never interrupts play.
+    return false;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -295,7 +374,7 @@ function filterGameKeys(data: Record<string, unknown>): Record<string, string> {
   const clean: Record<string, string> = {};
   Object.entries(data).forEach(([key, value]) => {
     if (typeof value !== "string" || !key) return;
-    if (HUB_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))) return;
+    if (isHubStorageKey(key)) return;
     clean[key] = value;
   });
   return clean;
@@ -357,11 +436,14 @@ export async function storeCloudSave(
   const fingerprint = saveFingerprint(clean);
   if (syncedFingerprints.get(cacheKey) === fingerprint) return "unchanged";
 
+  const body = JSON.stringify({ data: clean });
   const response = await safeRequest(`/save/${encodeURIComponent(gameId)}`, {
     method: "PUT",
-    keepalive: options.keepalive === true,
+    // Larger bodies are sent as a normal request: a browser drops a keepalive
+    // request over 64 KiB when the page unloads.
+    keepalive: options.keepalive === true && body.length < MAX_KEEPALIVE_BODY,
     headers: authHeaders(current.token, { "Content-Type": "application/json" }),
-    body: JSON.stringify({ data: clean }),
+    body,
   });
   if (response.status === 401) {
     forgetAccount(current.token);
