@@ -229,18 +229,40 @@ function playerOriginDenied() {
   );
 }
 
-// Same-origin front door for the Supabase account backend. School networks
-// that block supabase.co still sign in and save progress through the site that
-// served the page. Only sign-up and sign-in are rate limited by visitor IP, so
-// the address travels in its own header and is hashed inside the function.
-async function proxyPlayer(request, pathname, url) {
+// Same-origin front door for the Supabase account backend, and the only caller
+// the function accepts. School networks that block supabase.co still sign in
+// and save progress through the site that served the page. The shared secret
+// in PLAYER_PROXY_SECRET proves the call came through this Worker; the function
+// refuses direct calls, so a forged Origin or x-player-ip gets nowhere. Only
+// sign-up and sign-in are rate limited by visitor IP, so the real visitor
+// address travels in its own header (overwriting anything the client sent) and
+// is hashed inside the function.
+async function proxyPlayer(request, pathname, url, env) {
   const origin = url.origin;
+  const proxySecret = typeof env?.PLAYER_PROXY_SECRET === "string" ? env.PLAYER_PROXY_SECRET.trim() : "";
+  if (!proxySecret) {
+    return new Response(
+      JSON.stringify({
+        ok: false,
+        error: "The account service is unavailable right now. Try again.",
+        code: "player_proxy_unconfigured",
+      }),
+      {
+        status: 503,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          ...playerCorsHeaders(origin),
+        },
+      }
+    );
+  }
   const suffix = pathname.slice("/api/account".length) || "/";
   const target = `${SUPABASE_PLAYER_ORIGIN}${PLAYER_FUNCTION_PATH}${suffix}${url.search}`;
   const ip =
     request.headers.get("cf-connecting-ip") ||
     (request.headers.get("x-forwarded-for") || "").split(",")[0].trim();
-  const extraHeaders = ip ? { "x-player-ip": ip } : {};
+  const extraHeaders = { "x-player-proxy": proxySecret, ...(ip ? { "x-player-ip": ip } : {}) };
   try {
     const response = await fetch(forwardedRequest(request, target, extraHeaders));
     const headers = new Headers(response.headers);
@@ -577,7 +599,7 @@ async function handleRequest(request, env) {
       if (request.method === "OPTIONS") {
         return new Response(null, { status: 204, headers: playerCorsHeaders(url.origin) });
       }
-      return proxyPlayer(request, pathname, url);
+      return proxyPlayer(request, pathname, url, env);
     }
     if (pathname.startsWith("/api/hub/")) {
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, HEAD, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" } });

@@ -5,7 +5,7 @@ import path from "node:path";
 
 import {
   HUB_STORAGE_KEYS as SERVER_HUB_KEYS,
-  POPULAR_GAME_IDS,
+  ACCOUNT_SAVE_GAME_IDS,
   createAccountHandler,
   hashPassword,
   isHubStorageKey as isServerHubKey,
@@ -22,6 +22,7 @@ import { HUB_STORAGE_KEYS as CLIENT_HUB_KEYS } from "../src/lib/gameSave.ts";
 // request handler. Passwords use the real PBKDF2 code.
 
 const ORIGIN = "https://poly2.benlaunches.icu";
+const PROXY_SECRET = "worker-proxy-secret-for-tests";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const START_MS = Date.parse("2027-01-02T00:00:00.000Z");
 
@@ -154,9 +155,12 @@ function setup() {
   const handle = createAccountHandler(store, {
     now: () => new Date(clock.ms),
     allowedOrigins: [ORIGIN],
+    proxySecret: PROXY_SECRET,
   });
   async function call(route, options = {}) {
     const headers = { origin: options.origin ?? ORIGIN, "x-player-ip": options.ip ?? "203.0.113.9" };
+    const proxy = "proxy" in options ? options.proxy : PROXY_SECRET;
+    if (proxy !== null) headers["x-player-proxy"] = proxy;
     if (options.token) headers.authorization = `Bearer ${options.token}`;
     if (options.body !== undefined) headers["content-type"] = "application/json";
     const request = new Request(
@@ -181,7 +185,8 @@ test("only the site origins may call the account service", async () => {
   const ok = await call("/", { method: "GET" });
   assert.equal(ok.status, 200);
   assert.equal(ok.data.service, "polytrack-player");
-  assert.equal(ok.data.games, 50);
+  assert.equal(ok.data.games, ACCOUNT_SAVE_GAME_IDS.size);
+  assert.equal(ok.data.games, 13);
   assert.equal(ok.headers.get("access-control-allow-origin"), ORIGIN);
 
   const evil = await call("/", { method: "GET", origin: "https://evil.example" });
@@ -199,6 +204,50 @@ test("only the site origins may call the account service", async () => {
     origin: "",
   });
   assert.equal(bare.status, 403);
+});
+
+test("only the Worker with the shared proxy secret may call the account service", async () => {
+  const { call, store } = setup();
+  const attempts = [
+    { proxy: null },
+    { proxy: "" },
+    { proxy: "wrong-secret" },
+    { proxy: "guess", origin: ORIGIN, ip: "1.2.3.4" },
+  ];
+  for (const extra of attempts) {
+    const res = await call("/signup", {
+      method: "POST",
+      body: { username: "Forged_One", password: PASSWORD },
+      ...extra,
+    });
+    assert.equal(res.status, 403);
+    assert.equal(res.data.ok, false);
+    assert.equal(res.data.code, "proxy_required");
+  }
+  const directHealth = await call("/", { method: "GET", proxy: null });
+  assert.equal(directHealth.status, 403);
+  assert.equal(directHealth.data.code, "proxy_required");
+  assert.equal(store.players.size, 0, "a refused call must not create a player");
+});
+
+test("the account service refuses to run without a configured proxy secret", async () => {
+  const clock = { ms: START_MS, now: () => new Date(clock.ms) };
+  const store = createFakeStore(clock);
+  const handle = createAccountHandler(store, {
+    now: () => new Date(clock.ms),
+    allowedOrigins: [ORIGIN],
+  });
+  const response = await handle(
+    new Request("https://lcqqynkfmzkbrzipmxxn.supabase.co/functions/v1/polytrack-player/login", {
+      method: "POST",
+      headers: { origin: ORIGIN, "x-player-proxy": "anything", "content-type": "application/json" },
+      body: JSON.stringify({ username: "Player_One", password: PASSWORD }),
+    }),
+  );
+  assert.equal(response.status, 503);
+  const data = await response.json();
+  assert.equal(data.ok, false);
+  assert.equal(data.code, "proxy_not_configured");
 });
 
 test("sign up creates an account and returns a session token", async () => {
@@ -253,7 +302,7 @@ test("saved progress follows the account to another device", async () => {
     polytrack_favorite_games: "[]",
     math_class_lock: "secret",
   };
-  const put = await call("/save/game-bitlife", { method: "PUT", token, body: { data } });
+  const put = await call("/save/polytrack-050", { method: "PUT", token, body: { data } });
   assert.equal(put.status, 200);
   assert.equal(put.data.ok, true);
   assert.equal(put.data.unchanged, false);
@@ -267,7 +316,7 @@ test("saved progress follows the account to another device", async () => {
   assert.notEqual(login.data.token, token);
   assert.equal(login.data.username, "saver");
 
-  const got = await call("/save/game-bitlife", { method: "GET", token: login.data.token });
+  const got = await call("/save/polytrack-050", { method: "GET", token: login.data.token });
   assert.equal(got.status, 200);
   assert.deepEqual(got.data.save.data, {
     bitlife_save: "eyJwcm9ncmVzcyI6MX0=",
@@ -277,12 +326,12 @@ test("saved progress follows the account to another device", async () => {
 
   // A different player cannot read it.
   const other = await call("/signup", { body: { username: "other_player", password: PASSWORD } });
-  const otherGot = await call("/save/game-bitlife", { method: "GET", token: other.data.token });
+  const otherGot = await call("/save/polytrack-050", { method: "GET", token: other.data.token });
   assert.equal(otherGot.status, 200);
   assert.equal(otherGot.data.save, null);
 
   // A game without a save yet returns null, not an error.
-  const empty = await call("/save/game-chess", { method: "GET", token });
+  const empty = await call("/save/game-ovo", { method: "GET", token });
   assert.equal(empty.status, 200);
   assert.equal(empty.data.save, null);
 });
@@ -299,18 +348,22 @@ test("wrong passwords and unknown names get the same answer", async () => {
   assert.equal(wrong.data.error, missing.data.error);
 });
 
-test("only the 50 popular games keep cloud saves", async () => {
+test("only games that save progress in the browser keep cloud saves", async () => {
   const { call } = setup();
   const { data } = await call("/signup", { body: { username: "picker", password: PASSWORD } });
-  const notPopular = await call("/save/game-2048", {
-    method: "PUT",
-    token: data.token,
-    body: { data: { score: "10" } },
-  });
-  assert.equal(notPopular.status, 404);
-  assert.equal(notPopular.data.code, "game_not_supported");
-  const getNotPopular = await call("/save/game-2048", { method: "GET", token: data.token });
-  assert.equal(getNotPopular.status, 404);
+  // game-2048 is not popular; the others are popular but keep progress in
+  // IndexedDB or on another site, so the server refuses them too.
+  for (const gameId of ["game-2048", "game-chess", "game-minecraft-1-8-wasm", "hf-1v1lol"]) {
+    const refused = await call(`/save/${gameId}`, {
+      method: "PUT",
+      token: data.token,
+      body: { data: { score: "10" } },
+    });
+    assert.equal(refused.status, 404, gameId);
+    assert.equal(refused.data.code, "game_not_supported");
+    const getRefused = await call(`/save/${gameId}`, { method: "GET", token: data.token });
+    assert.equal(getRefused.status, 404, gameId);
+  }
 });
 
 test("an unchanged save is not written again", async () => {
@@ -318,9 +371,9 @@ test("an unchanged save is not written again", async () => {
   const { data } = await call("/signup", { body: { username: "idle_saver", password: PASSWORD } });
   const token = data.token;
   const body = { data: { B: "2", A: "1" } };
-  const first = await call("/save/game-chess", { method: "PUT", token, body });
+  const first = await call("/save/game-ovo", { method: "PUT", token, body });
   assert.equal(first.data.unchanged, false);
-  const second = await call("/save/game-chess", {
+  const second = await call("/save/game-ovo", {
     method: "PUT",
     token,
     body: { data: { A: "1", B: "2" } },
@@ -328,7 +381,7 @@ test("an unchanged save is not written again", async () => {
   assert.equal(second.status, 200);
   assert.equal(second.data.unchanged, true);
   assert.equal(store.stats.upserts, 1, "the second identical save must not write");
-  const changed = await call("/save/game-chess", {
+  const changed = await call("/save/game-ovo", {
     method: "PUT",
     token,
     body: { data: { A: "1", B: "3" } },
@@ -351,7 +404,7 @@ test("malformed, huge and hub-only saves are refused", async () => {
     "not-an-object",
   ];
   for (const body of cases) {
-    const res = await call("/save/game-chess", { method: "PUT", token, body });
+    const res = await call("/save/game-ovo", { method: "PUT", token, body });
     assert.ok(res.status === 400 || res.status === 413, `expected refusal, got ${res.status}`);
   }
   assert.equal(store.stats.upserts, 0);
@@ -359,10 +412,10 @@ test("malformed, huge and hub-only saves are refused", async () => {
   assert.deepEqual(sanitizeSaveData({ a: "1", polytrack_play_stats: "2" })?.data, { a: "1" });
   assert.deepEqual(sanitizeSaveData({ "polytrack_v4_prod_user_0": "{}" })?.data, { "polytrack_v4_prod_user_0": "{}" });
 
-  const noToken = await call("/save/game-chess", { method: "PUT", body: { data: { a: "1" } } });
+  const noToken = await call("/save/game-ovo", { method: "PUT", body: { data: { a: "1" } } });
   assert.equal(noToken.status, 401);
   assert.equal(noToken.data.code, "not_signed_in");
-  const badToken = await call("/save/game-chess", { method: "GET", token: "x".repeat(43) });
+  const badToken = await call("/save/game-ovo", { method: "GET", token: "x".repeat(43) });
   assert.equal(badToken.status, 401);
   assert.equal(badToken.data.code, "session_expired");
 });
@@ -374,9 +427,9 @@ test("signing out ends only that session", async () => {
   const second = await call("/login", { body: { username: "two_devices", password: PASSWORD } });
   const out = await call("/logout", { method: "POST", token: first.data.token, body: {} });
   assert.equal(out.status, 200);
-  const firstUse = await call("/save/game-chess", { method: "GET", token: first.data.token });
+  const firstUse = await call("/save/game-ovo", { method: "GET", token: first.data.token });
   assert.equal(firstUse.status, 401);
-  const secondUse = await call("/save/game-chess", { method: "GET", token: second.data.token });
+  const secondUse = await call("/save/game-ovo", { method: "GET", token: second.data.token });
   assert.equal(secondUse.status, 200);
   // Signing out again, or without a real token, still answers OK.
   const again = await call("/logout", { method: "POST", token: "x".repeat(43), body: {} });
@@ -389,19 +442,19 @@ test("a session lasts 35 days, and use slides it forward", async () => {
   const token = signup.data.token;
 
   clock.ms += 2 * DAY_MS;
-  const used = await call("/save/game-chess", { method: "GET", token });
+  const used = await call("/save/game-ovo", { method: "GET", token });
   assert.equal(used.status, 200);
 
   // 34 days after that use: still signed in, and the inactivity clock moved.
   clock.ms = START_MS + 36 * DAY_MS;
-  const stillValid = await call("/save/game-chess", { method: "GET", token });
+  const stillValid = await call("/save/game-ovo", { method: "GET", token });
   assert.equal(stillValid.status, 200);
   const login = await call("/login", { body: { username: "slider", password: PASSWORD } });
   assert.equal(login.status, 200, "a player active 34 days ago must not be purged");
 
   // Stop using it: after 35 more days the session is over and the account is purged.
   clock.ms += 36 * DAY_MS;
-  const expired = await call("/save/game-chess", { method: "GET", token });
+  const expired = await call("/save/game-ovo", { method: "GET", token });
   assert.equal(expired.status, 401);
   assert.equal(expired.data.code, "session_expired");
   const relogin = await call("/login", { body: { username: "slider", password: PASSWORD } });
@@ -413,7 +466,7 @@ test("inactive accounts and their saves are deleted; active ones stay", async ()
   const { call, clock, store } = setup();
   const oldAccount = await call("/signup", { body: { username: "old_timer", password: PASSWORD } });
   const keeper = await call("/signup", { body: { username: "daily_player", password: PASSWORD } });
-  await call("/save/game-bitlife", {
+  await call("/save/polytrack-050", {
     method: "PUT",
     token: oldAccount.data.token,
     body: { data: { progress: "lots" } },
@@ -421,9 +474,9 @@ test("inactive accounts and their saves are deleted; active ones stay", async ()
 
   // The keeper comes back at day 20 and at day 34.
   clock.ms = START_MS + 20 * DAY_MS;
-  assert.equal((await call("/save/game-bitlife", { method: "GET", token: keeper.data.token })).status, 200);
+  assert.equal((await call("/save/polytrack-050", { method: "GET", token: keeper.data.token })).status, 200);
   clock.ms = START_MS + 34 * DAY_MS;
-  assert.equal((await call("/save/game-bitlife", { method: "GET", token: keeper.data.token })).status, 200);
+  assert.equal((await call("/save/polytrack-050", { method: "GET", token: keeper.data.token })).status, 200);
 
   // Day 36: the old account has been idle for 36 days; the keeper has not.
   clock.ms = START_MS + 36 * DAY_MS;
@@ -439,7 +492,7 @@ test("inactive accounts and their saves are deleted; active ones stay", async ()
 test("deleting an account removes the player, sessions and saves at once", async () => {
   const { call, store } = setup();
   const { data } = await call("/signup", { body: { username: "leaver", password: PASSWORD } });
-  await call("/save/game-bitlife", {
+  await call("/save/polytrack-050", {
     method: "PUT",
     token: data.token,
     body: { data: { progress: "1" } },
@@ -449,7 +502,7 @@ test("deleting an account removes the player, sessions and saves at once", async
   assert.equal(store.players.size, 0);
   assert.equal(store.sessions.size, 0);
   assert.equal(store.saves.size, 0);
-  const after = await call("/save/game-bitlife", { method: "GET", token: data.token });
+  const after = await call("/save/polytrack-050", { method: "GET", token: data.token });
   assert.equal(after.status, 401);
   const noAuth = await call("/account", { method: "DELETE" });
   assert.equal(noAuth.status, 401);
@@ -562,13 +615,41 @@ test("the daily activity check keeps an account alive and slides its session", a
   assert.equal(wrongMethod.status, 404);
 });
 
-test("the backend allowlist matches the popular games on the home page", () => {
-  const source = fs.readFileSync(path.join(process.cwd(), "src/components/GameCatalog.tsx"), "utf8");
-  const start = source.indexOf("const QUALITY_GAME_IDS = [");
-  const block = source.slice(start, source.indexOf("] as const;", start));
-  const ids = [...block.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(ids.length, 50);
-  assert.deepEqual([...POPULAR_GAME_IDS].sort(), [...ids].sort());
+test("the save allowlist matches the client list and the popular games", () => {
+  const read = (file) => fs.readFileSync(path.join(process.cwd(), file), "utf8");
+  const catalog = JSON.parse(read("catalog.json"));
+  const catalogGames = catalog.games || catalog;
+  const byId = new Map(catalogGames.map((game) => [game.id, game]));
+
+  const catalogSource = read("src/components/GameCatalog.tsx");
+  const start = catalogSource.indexOf("const QUALITY_GAME_IDS = [");
+  const block = catalogSource.slice(start, catalogSource.indexOf("] as const;", start));
+  const popularIds = [...block.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(popularIds.length, 50);
+
+  const clientSource = read("src/lib/cloudSaves.ts");
+  const entryStart = clientSource.indexOf("export const ACCOUNT_SAVE_GAMES");
+  const entryBlock = clientSource.slice(entryStart, clientSource.indexOf("];", entryStart));
+  const clientGames = [...entryBlock.matchAll(/\{\s*id:\s*"([^"]+)",\s*name:\s*"([^"]+)"\s*\}/g)].map(
+    (match) => ({ id: match[1], name: match[2] }),
+  );
+  assert.equal(clientGames.length, 13);
+  assert.deepEqual(
+    clientGames.map((game) => game.id),
+    [...ACCOUNT_SAVE_GAME_IDS],
+    "the server allowlist must match src/lib/cloudSaves.ts in the same order",
+  );
+  for (const game of clientGames) {
+    assert.ok(popularIds.includes(game.id), `${game.id} must be one of the 50 popular games`);
+    const entry = byId.get(game.id);
+    assert.ok(entry, `${game.id} must be in the catalog`);
+    assert.equal(game.name, entry.name, `${game.id} name must match the catalog`);
+    assert.ok(entry.url.startsWith("/"), `${game.id} must run on this site for its storage to be read`);
+  }
+
+  // The home page no longer carries the folded guide dropdown; the long text
+  // stays on each game page.
+  assert.doesNotMatch(catalogSource, /Popular game guides|hub-guides/);
 
   // Inactivity cleanup: the migration and schedule both say 35 days.
   const migration = fs.readFileSync(

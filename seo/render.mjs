@@ -446,7 +446,7 @@ export const INFO_PAGES = [
         heading: "How the site is paid for",
         paragraphs: [
           "The site is free and ad-funded. Ads pay for the servers, the game hosting and the domain.",
-          "There are no purchases and no paywalls. A free, optional account can save your progress in the popular games. Some game builds include ad code and can fail to start when a blocker hides it, so turn the blocker off for this site if a game stays on its loading screen.",
+          "There are no purchases and no paywalls. A free, optional account can save your progress in supported popular games. Some game builds include ad code and can fail to start when a blocker hides it, so turn the blocker off for this site if a game stays on its loading screen.",
           "The <a href=\"/privacy\">privacy and ads policy</a> lists what the ad networks and the analytics can see.",
         ],
       },
@@ -479,7 +479,7 @@ export const INFO_PAGES = [
     updated: "2 January 2027",
     updatedIso: "2027-01-02",
     intro: [
-      "You can play without an account. The site does not ask for an email address or a school login. An optional username and password let you keep your progress in the popular games on more than one device.",
+      "You can play without an account. The site does not ask for an email address or a school login. An optional username and password let you keep your progress in supported popular games on more than one device.",
       "Some data still exists: your browser stores your settings, and the site counts page views and game launches. This page lists all of it.",
     ],
     sections: [
@@ -487,7 +487,7 @@ export const INFO_PAGES = [
         heading: "The short version",
         list: [
           "You do not need an account, an email address or a phone number to play. A username and password are optional.",
-          "If you sign in, the site stores your username, a one-way hash of your password, your progress in the popular games and when you last visited. Accounts that are inactive for 35 days are deleted automatically, with their saved progress.",
+          "If you sign in, the site stores your username, a one-way hash of your password, your progress in supported popular games and when you last visited. Accounts that are inactive for 35 days are deleted automatically, with their saved progress.",
           "Favourites, settings and your play stats stay on your own device.",
           "We count page views and game launches in aggregate. A game's launch count is shown on the site.",
           "Ads come from third-party ad networks, which can use cookies and device identifiers.",
@@ -503,7 +503,7 @@ export const INFO_PAGES = [
           "Favourites and recently played games.",
           "Settings: card layout, tab title, Site Lock password and the panic address.",
           "Play stats: time on the hub, game launches and your most played games.",
-          "If you are signed in: your account name, a sign-in token and the latest progress copy for the popular games.",
+          "If you are signed in: your account name, a sign-in token and the latest progress copy for supported popular games.",
           "The last copy of the catalog, used when you are offline.",
         ],
         after: [
@@ -515,7 +515,7 @@ export const INFO_PAGES = [
         heading: "What our servers see",
         paragraphs: [
           "When your browser loads a page or a game, the host and the proxy routes see the request: the page, the time, your IP address and your browser's user agent. The IP address is used to answer the request and to limit abuse, such as repeated sign-in attempts.",
-          "If you create an account, our database (hosted by Supabase) stores your username, a one-way hash of your password, your saved progress for the popular games and the last time you visited. It never stores your password itself. Your account and saved progress are deleted automatically after 35 days without a visit.",
+          "If you create an account, our database (hosted by Supabase) stores your username, a one-way hash of your password, your saved progress for supported popular games and the last time you visited. It never stores your password itself. Your account and saved progress are deleted automatically after 35 days without a visit.",
           "The play counter adds one to a game's total when the game is opened. It stores a count, not who opened it.",
           "A bug report stores what you write, the game name and a short device description such as Chrome on ChromeOS.",
           "Page views are counted as a number. The visitor counter shows that number, not a list of visitors.",
@@ -1396,9 +1396,6 @@ function prerenderStyle() {
       #seo-prerender .seo-eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#a1a1aa;margin:0}
       #seo-prerender .seo-crumb{font-size:.8rem;color:#a1a1aa;margin:.2rem 0 .6rem}
       #seo-prerender ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.35rem 1rem;margin:.25rem 0 0}
-      #seo-prerender .seo-guides{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:.9rem 1.25rem;margin-top:.75rem}
-      #seo-prerender .seo-guides li{padding-top:.7rem;border-top:1px solid rgba(255,255,255,.08);margin:0}
-      #seo-prerender .seo-guides p{margin:.25rem 0 0;font-size:.88rem}
       #seo-prerender details{border-top:1px solid rgba(255,255,255,.08);padding:.7rem 0}
       #seo-prerender summary{cursor:pointer;color:#f4f4f5;font-weight:600;font-size:.95rem}
       #seo-prerender .seo-play{display:inline-block;margin:.5rem 0;padding:.55rem 1.1rem;border-radius:999px;background:#fff;color:#09090b;font-weight:600;text-decoration:none}
@@ -1425,17 +1422,6 @@ function gameLinkList(games) {
     .join("\n        ");
 }
 
-// Long-form guides for the popular games, so the home page and each game's
-// landing page carry unique text about the game rather than only its name.
-function popularGameGuideList(games) {
-  return games
-    .map(
-      (game) =>
-        `<li><a href="${escapeHtml(gamePath(game.id))}">${escapeHtml(cleanText(game.name))}</a><p>${escapeHtml(trimText(gameSeoDescription(game), 360))}</p></li>`,
-    )
-    .join("\n        ");
-}
-
 /** The crawlable version of the home page, served in the initial HTML. */
 export function renderHomePrerender({ content, popular = [], total = 0 }) {
   const intro = Array.isArray(content?.intro) ? content.intro : [];
@@ -1456,8 +1442,8 @@ ${GENRES.map(
         </nav>
         <section aria-labelledby="seo-popular-heading">
           <h2 id="seo-popular-heading">Popular math puzzle games</h2>
-          <ul class="seo-guides">
-        ${popularGameGuideList(popular)}
+          <ul>
+        ${gameLinkList(popular)}
           </ul>
         </section>
         <section aria-labelledby="seo-faq-heading">

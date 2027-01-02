@@ -2,6 +2,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { Cloud, Eye, EyeOff, Loader2, LogIn, ShieldCheck, UserPlus, X } from "lucide-react";
 import { useDialogFocus } from "@/lib/dialogFocus";
+import { ACCOUNT_SAVE_GAME_NAMES } from "@/lib/cloudSaves";
 import {
   AccountError,
   signInAccount,
@@ -12,8 +13,8 @@ import {
 
 // The sign-in popup opened from the account menu. One form handles both
 // signing in and creating an account, in the same white and green look as the
-// Sites and Settings dialogs. A signed-in player's progress in the popular
-// games follows them to any device.
+// Sites and Settings dialogs. A signed-in player's progress follows them to
+// any device in the popular games that save to an account, listed in the note.
 
 type AccountMode = "signin" | "signup";
 
@@ -109,7 +110,7 @@ export function AccountModal({ isOpen, onClose, initialMode = "signin" }: Accoun
         aria-labelledby="account-dialog-title"
         aria-describedby="account-dialog-note"
         tabIndex={-1}
-        className="relative w-full max-w-sm overflow-hidden rounded-3xl border-2 border-[#2f6b3c]/30 bg-white text-[#12351f] shadow-[0_28px_70px_-20px_rgba(9,46,22,0.65)] outline-none"
+        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-x-hidden overflow-y-auto rounded-3xl border-2 border-[#2f6b3c]/30 bg-white text-[#12351f] shadow-[0_28px_70px_-20px_rgba(9,46,22,0.65)] outline-none"
       >
         <span
           aria-hidden="true"
@@ -139,7 +140,7 @@ export function AccountModal({ isOpen, onClose, initialMode = "signin" }: Accoun
               {signingUp ? "Create account" : "Sign in"}
             </h2>
             <p className="m-0 mt-0.5 text-xs font-medium leading-snug text-[#4a7357]">
-              Save your progress in popular games on any device.
+              Save your progress in supported popular games on any device.
             </p>
           </div>
         </div>
@@ -275,14 +276,23 @@ export function AccountModal({ isOpen, onClose, initialMode = "signin" }: Accoun
           >
             <ShieldCheck aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2f8b53]" />
             <span>
-              Signing in is optional. Use a username and password you do not use anywhere else.
-              Accounts that are inactive for 35 days are deleted with their saved progress.{" "}
-              <a
-                href="/privacy"
-                className="font-bold text-[#1f6b3a] underline decoration-[#1f6b3a]/30 underline-offset-2 hover:decoration-[#1f6b3a]"
-              >
-                Privacy
-              </a>
+              <span className="block text-[11px] font-extrabold text-[#12351f]">
+                Games that save to your account
+              </span>
+              <span className="mt-0.5 block">{ACCOUNT_SAVE_GAME_NAMES}.</span>
+              <span className="mt-1 block">
+                Other games do not save to your account. Their progress stays in this browser.
+              </span>
+              <span className="mt-1 block">
+                Signing in is optional. Use a username and password you do not use anywhere else.
+                Accounts that are inactive for 35 days are deleted with their saved progress.{" "}
+                <a
+                  href="/privacy"
+                  className="font-bold text-[#1f6b3a] underline decoration-[#1f6b3a]/30 underline-offset-2 hover:decoration-[#1f6b3a]"
+                >
+                  Privacy
+                </a>
+              </span>
             </span>
           </div>
         </div>

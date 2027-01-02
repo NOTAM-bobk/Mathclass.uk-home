@@ -24,6 +24,7 @@ concurrency:
 env:
   # Lets the steps branch on the secret without printing it.
   HAS_CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+  HAS_PROXY_SECRET: ${{ secrets.PLAYER_PROXY_SECRET != '' }}
   # Defaults target the poly2 mirror; the secret overrides them for a fork.
   MIRROR_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || '9334fca57f4ca12c616772818aea20d3' }}
   MIRROR_WORKER: math-class
@@ -50,6 +51,16 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # The account Edge Function only accepts calls that carry this shared
+      # secret in x-player-proxy, so the Worker must hold the same value.
+      - name: Sync account proxy secret
+        if: env.HAS_CLOUDFLARE_TOKEN == 'true' && env.HAS_PROXY_SECRET == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ env.MIRROR_ACCOUNT_ID }}
+          PLAYER_PROXY_SECRET: ${{ secrets.PLAYER_PROXY_SECRET }}
+        run: printf '%s' "$PLAYER_PROXY_SECRET" | npx --yes wrangler@4 secret put PLAYER_PROXY_SECRET --name "$MIRROR_WORKER"
 
       - name: Deploy the build
         if: env.HAS_CLOUDFLARE_TOKEN == 'true'

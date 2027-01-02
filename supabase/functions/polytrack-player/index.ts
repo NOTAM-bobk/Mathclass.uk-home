@@ -1,7 +1,8 @@
 // Supabase Edge Function: polytrack-player
 //
 // Username and password accounts for Math Class. A signed-in player's progress
-// in the 50 popular games is copied to Postgres and put back on any device.
+// in the supported popular games (src/lib/cloudSaves.ts) is copied to Postgres
+// and put back on any device.
 //
 // The function uses its own session tokens (not Supabase Auth): a random token
 // goes to the browser and only its SHA-256 hash is stored here. Passwords are
@@ -9,58 +10,25 @@
 // the project's publishable key; this function reaches the locked-down
 // game_hub_* tables with the service key from its own environment.
 //
-// Requests must come from the site's own origins. Accounts with no activity
+// Only the site's Cloudflare Worker may call this function: every request must
+// carry the shared PLAYER_PROXY_SECRET in x-player-proxy, so a direct call with
+// a forged Origin or x-player-ip is refused before it can spend rate limits.
+// The function still repeats the site host and origin check as a second layer.
+// Accounts with no activity
 // (no sign-in, site visit or saved progress) for 35 days are deleted by
 // game_hub_purge_inactive(), which runs on an hourly database schedule and
 // also on sign-in and sign-up.
 
-export const POPULAR_GAME_IDS: ReadonlySet<string> = new Set([
-  "game-minecraft-1-8-wasm",
-  "game-minecraft-1-12-2",
-  "game-minecraft-beta",
-  "game-retro-bowl",
+export const ACCOUNT_SAVE_GAME_IDS: ReadonlySet<string> = new Set([
   "polytrack-050",
-  "game-bitlife",
-  "game-openfront",
-  "hf-krunker",
-  "game-geometry-dash",
-  "cdn-smash-karts",
-  "hf-1v1lol",
-  "game-paper-io-2",
-  "game-snow-rider-3d",
-  "game-drift-boss",
   "game-moto-x3m",
   "game-cookie-clicker",
-  "game-tiny-fishing",
-  "game-basketball-legends",
-  "game-football-bros",
-  "game-baseball-bros",
-  "game-yohoho",
-  "game-gunspin",
-  "game-real-pool-3d",
-  "game-only-up",
-  "game-dune-dash",
   "game-drive-mad",
   "hf-monkey-mart",
   "hf-idle-breakout",
-  "hf-baldis-basics",
-  "game-bloons-td4",
-  "hf-bloons-tower-defense",
   "game-krillion",
-  "game-super-liquid-soccer",
-  "og-dublix",
   "game-ovo",
-  "game-ovo-2",
-  "game-chess",
-  "game-run3",
-  "game-survival-race",
-  "game-bottle-flip",
-  "hf-moto-x3m-winter",
-  "game-monster-track",
   "game-duck-life-5",
-  "game-impossible-quiz",
-  "game-impossible-quiz-2",
-  "game-age-of-war",
   "game-awsome-tanks",
   "hf-awesometanks2",
   "game-five-nights-at-epstein",
@@ -185,9 +153,29 @@ export interface PlayerStore {
   purgeInactive(nowIso: string): Promise<number>;
 }
 
+export const PROXY_SECRET_HEADER = "x-player-proxy";
+
 export interface AccountHandlerOptions {
   allowedOrigins?: Iterable<string>;
   now?: () => Date;
+  /** Shared secret the Cloudflare Worker sends in x-player-proxy. */
+  proxySecret?: string;
+}
+
+// Compares SHA-256 digests in constant time, so a wrong secret never leaks how
+// many leading characters it got right.
+async function secretsMatch(given: string, expected: string): Promise<boolean> {
+  if (!given || !expected) return false;
+  const encoder = new TextEncoder();
+  const [leftDigest, rightDigest] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(given)),
+    crypto.subtle.digest("SHA-256", encoder.encode(expected)),
+  ]);
+  const left = new Uint8Array(leftDigest);
+  const right = new Uint8Array(rightDigest);
+  let diff = 0;
+  for (let index = 0; index < left.length; index += 1) diff |= left[index] ^ right[index];
+  return diff === 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -577,6 +565,7 @@ function routeOf(pathname: string): string {
 export function createAccountHandler(store: PlayerStore, options: AccountHandlerOptions = {}) {
   const allowedOrigins = new Set(options.allowedOrigins || DEFAULT_ALLOWED_ORIGINS);
   const now = options.now || (() => new Date());
+  const proxySecret = (options.proxySecret || "").trim();
 
   return async function handle(request: Request): Promise<Response> {
     const corsOrigin = allowedCorsOrigin(request, allowedOrigins);
@@ -606,6 +595,19 @@ export function createAccountHandler(store: PlayerStore, options: AccountHandler
     const fail = (error: string, status = 400, extra: Record<string, unknown> = {}) =>
       json({ ok: false, error, ...extra }, status);
 
+    // The Cloudflare Worker is the only allowed caller. Without the shared
+    // secret, even a request with a valid Origin is refused before any route,
+    // rate limit or database work runs.
+    if (!proxySecret) {
+      return fail("The account service is not set up yet. Try again later.", 503, {
+        code: "proxy_not_configured",
+      });
+    }
+    if (!(await secretsMatch((request.headers.get(PROXY_SECRET_HEADER) || "").trim(), proxySecret))) {
+      return fail("Accounts are only available through the website.", 403, {
+        code: "proxy_required",
+      });
+    }
     if (!corsOrigin) {
       return fail("Accounts are only available on mathclass.uk.", 403, {
         code: "origin_not_allowed",
@@ -634,8 +636,9 @@ export function createAccountHandler(store: PlayerStore, options: AccountHandler
     }
 
     async function clientKey(): Promise<string> {
-      // The Cloudflare Worker copies the visitor's address into x-player-ip
-      // before it forwards a request. Direct gateways use x-forwarded-for.
+      // The Cloudflare Worker copies the real visitor address into x-player-ip
+      // and overwrites anything the client sent. Only the Worker can reach this
+      // function, so the header cannot be forged.
       const direct = (request.headers.get("x-player-ip") || "").trim();
       const forwarded = (request.headers.get("x-forwarded-for") || "").split(",")[0].trim();
       const ip = direct || forwarded || request.headers.get("cf-connecting-ip") || "unknown";
@@ -709,7 +712,7 @@ export function createAccountHandler(store: PlayerStore, options: AccountHandler
 
     try {
       if (route === "/" && request.method === "GET") {
-        return json({ ok: true, service: "polytrack-player", games: POPULAR_GAME_IDS.size });
+        return json({ ok: true, service: "polytrack-player", games: ACCOUNT_SAVE_GAME_IDS.size });
       }
 
       if (route === "/signup" && request.method === "POST") {
@@ -836,7 +839,7 @@ export function createAccountHandler(store: PlayerStore, options: AccountHandler
         } catch {
           return fail("No such game.", 400);
         }
-        if (!POPULAR_GAME_IDS.has(gameId)) {
+        if (!ACCOUNT_SAVE_GAME_IDS.has(gameId)) {
           return fail("That game does not keep cloud saves.", 404, { code: "game_not_supported" });
         }
         const auth = await authenticate();
@@ -928,6 +931,10 @@ if (denoRuntime?.serve) {
   if (!serviceKey) {
     console.error("polytrack-player: no service key in the function environment");
   }
+  const proxySecret = runtimeEnv("PLAYER_PROXY_SECRET").trim();
+  if (!proxySecret) {
+    console.error("polytrack-player: no PLAYER_PROXY_SECRET in the function environment; every request will be refused");
+  }
   const store = createRestStore({ baseUrl, serviceKey });
-  denoRuntime.serve(createAccountHandler(store));
+  denoRuntime.serve(createAccountHandler(store, { proxySecret }));
 }

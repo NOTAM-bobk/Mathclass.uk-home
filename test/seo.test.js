@@ -521,7 +521,7 @@ test("the prerendered popular list matches the rendered one", () => {
   assert.doesNotMatch(component, /const POPULAR_LIMIT =/, "the app must not redefine the limit");
 });
 
-test("popular games have long, unique guides in the home prerender", () => {
+test("popular games keep their guides on game pages, not in a home page dropdown", () => {
   const entries = Object.entries(POPULAR_DESCRIPTIONS);
   assert.equal(entries.length, 50, "expected a guide for all 50 popular games");
   const source = read("src/components/GameCatalog.tsx");
@@ -539,20 +539,33 @@ test("popular games have long, unique guides in the home prerender", () => {
     assert.ok(text.length >= 200 && text.length <= 320, `${id} guide is ${text.length} characters`);
     assert.ok(!/[\u0000-\u001f]/.test(text), `${id} guide has control characters`);
   }
+
+  // The home page lists the popular games as plain links; no folded guide
+  // dropdown and no long guide paragraphs in its prerendered HTML.
+  assert.doesNotMatch(source, /Popular game guides|hub-guides/);
   const popular = pickPopular(games, seoContent.popularIds);
   const output = renderHomeDocument(FIXTURE, {
     content: seoContent,
     popular,
     total: games.length,
   });
-  assert.match(output, /class="seo-guides"/);
+  assert.doesNotMatch(output, /class="seo-guides"/);
   for (const game of popular) {
-    const guide = POPULAR_DESCRIPTIONS[game.id];
-    assert.ok(guide, `${game.id} is missing a guide`);
-    assert.ok(output.includes(escapeHtml(guide)), `home prerender is missing the ${game.id} guide`);
+    assert.ok(output.includes(`href="/game/${game.id}"`), `home prerender should link ${game.id}`);
+    assert.ok(
+      !output.includes(escapeHtml(POPULAR_DESCRIPTIONS[game.id])),
+      `home prerender should not repeat the ${game.id} guide`,
+    );
   }
+
+  // The guide text still lives on each game page.
   const first = games.find((game) => game.id === "game-minecraft-1-8-wasm");
   assert.ok(first, "expected Minecraft 1.8.8");
+  const gamePage = renderGamePrerender(first, []);
+  assert.ok(
+    gamePage.includes(escapeHtml(POPULAR_DESCRIPTIONS[first.id])),
+    "the game page prerender should carry its own guide text",
+  );
   assert.ok(
     gameDescription(first).startsWith("Minecraft 1.8.8 (WASM)"),
     "a popular game meta description should use its guide copy",

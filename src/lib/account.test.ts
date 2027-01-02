@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   ACCOUNT_CHANGE_EVENT,
-  ACCOUNT_FUNCTION_ORIGIN,
   ACCOUNT_PUBLISHABLE_KEY,
   ACCOUNT_STORAGE_KEY,
   ACCOUNT_TOUCH_STORAGE_KEY,
@@ -262,23 +261,28 @@ test("deleteAccount deletes on the server and forgets the device session", async
   assert.deepEqual(loadAccount(), { username: "Racer_7", token: TOKEN });
 });
 
-test("the client uses the direct function URL when the site proxy is missing", async () => {
+test("the client only calls the site proxy and treats an HTML answer as unreachable", async () => {
   installStorage();
   resetAccountSaveCache();
-  const calls = mockFetch((url) => {
-    if (url.startsWith("/api/account/")) {
-      return new Response("<!doctype html><html></html>", {
+  const calls = mockFetch(
+    () =>
+      new Response("<!doctype html><html></html>", {
         status: 200,
         headers: { "content-type": "text/html" },
-      });
-    }
-    return json({ ok: true, username: "Racer_7", token: TOKEN });
-  });
-  await signInAccount("Racer_7", "supersecret1");
-  assert.equal(calls.length, 2);
+      })
+  );
+  await assert.rejects(() => signInAccount("Racer_7", "supersecret1"), /Can't reach the account service/);
+  assert.equal(calls.length, 1, "there is no direct fallback to the account function");
   assert.equal(calls[0].url, "/api/account/login");
-  assert.equal(calls[1].url, `${ACCOUNT_FUNCTION_ORIGIN}/login`);
-  assert.equal((calls[1].init.headers as Headers).get("apikey"), ACCOUNT_PUBLISHABLE_KEY);
+  assert.equal((calls[0].init.headers as Headers).get("apikey"), ACCOUNT_PUBLISHABLE_KEY);
+  assert.equal(loadAccount(), null);
+
+  // A JSON refusal from the Worker is shown as usual, not as a network error.
+  mockFetch(() => json({ ok: false, error: "Accounts are only available through the website.", code: "proxy_required" }, 403));
+  await assert.rejects(
+    () => signInAccount("Racer_7", "supersecret1"),
+    (error: unknown) => error instanceof AccountError && error.code === "proxy_required" && error.status === 403
+  );
 });
 
 test("touchAccount sends at most one activity check a day and clears an ended session", async () => {

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Play, Gamepad2, RotateCcw, X, ExternalLink, Boxes, ChevronDown } from "lucide-react";
+import { Play, Gamepad2, RotateCcw, X, ExternalLink, Boxes } from "lucide-react";
 import { loadBuggyGameIds, onBuggyGamesChange } from "@/lib/buggyGames";
 import { loadBlockedGameIds, onBlockedGamesChange } from "@/lib/blockedGames";
 import { recordGameClick } from "@/lib/hubApi";
@@ -22,11 +22,9 @@ import {
   applyHomeSeo,
   gameGenre,
   gameIdFromPath,
-  gameLongDescription,
   gamePath,
   genrePath,
   genreSlugFromPath,
-  plainText,
 } from "@/lib/seo";
 import { SponsoredLink } from "./SponsoredLink";
 import { GameDetail, type DetailGame } from "./GameDetail";
@@ -36,6 +34,7 @@ import { useAdFreeActive } from "@/lib/adFree";
 import { RANDOM_GAME_EVENT } from "./RandomGameButton";
 import { cachedCatalog, loadCatalog } from "@/lib/catalog";
 import { isProxiedFreetogameUrl, proxiedFreetogameUrl } from "@/lib/freetogame";
+import { savesToAccount } from "@/lib/cloudSaves";
 import { loadDownloadedPackIds, onDownloadedPacksChange } from "@/lib/gamePacks";
 import type { GameItem } from "@/data/gameItem";
 import {
@@ -110,10 +109,11 @@ const ALL_GAMES_PAGE_SIZE = 60;
 // How often progress in a running game is checked for cloud saving.
 const CLOUD_AUTOSAVE_MS = 45_000;
 
-// Only the popular games above Jump back in keep cloud saves, and only when
-// the game runs from this site so its browser storage can be read and written.
+// Only popular games whose progress lives in this site's browser storage keep
+// cloud saves (the list in src/lib/cloudSaves.ts), and only when the game runs
+// from this site so its storage can be read and written.
 function canCloudSaveGame(game: GameItem): boolean {
-  return QUALITY_GAME_ID_SET.has(game.id) && canSaveGame(game.url) && !isProxiedFreetogameUrl(game.url);
+  return savesToAccount(game.id) && canSaveGame(game.url) && !isProxiedFreetogameUrl(game.url);
 }
 
 // The hand-picked top list, best first. The home mosaic reads this order:
@@ -1725,38 +1725,6 @@ export function GameCatalog({
                     })}
                   </div>
                 </section>
-              )}
-
-              {/* Longer guides for every popular game above, folded away until
-                  someone wants the details. The text is in the page for search. */}
-              {showingHome && popularGames.length > 0 && (
-                <details className="hub-guides group rounded-2xl border-2 border-[#2f6b3c]/20 bg-white/70 open:bg-white/85">
-                  <summary className="flex cursor-pointer list-none items-center gap-2.5 rounded-2xl px-3.5 py-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12351f] [&::-webkit-details-marker]:hidden">
-                    <span className="text-sm font-extrabold text-[#12351f] sm:text-base">Popular game guides</span>
-                    <span className="rounded-full border border-[#2f6b3c]/20 bg-white/80 px-2 py-0.5 text-[11px] font-bold text-[#2f6b3c]">{popularGames.length}</span>
-                    <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-bold text-[#2f6b3c]">
-                      <span className="group-open:hidden">Show descriptions</span>
-                      <span className="hidden group-open:inline">Hide descriptions</span>
-                      <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform group-open:rotate-180" />
-                    </span>
-                  </summary>
-                  <div className="grid gap-2 border-t border-[#2f6b3c]/15 p-3 sm:grid-cols-2 xl:grid-cols-3">
-                    {popularGames.map((game) => (
-                      <article key={game.id} className="rounded-xl border border-[#2f6b3c]/12 bg-white/75 p-3">
-                        <a
-                          href={gamePath(game.id)}
-                          onClick={(event) => playGame(game, event)}
-                          className="text-sm font-extrabold text-[#12351f] underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12351f]"
-                        >
-                          {game.name}
-                        </a>
-                        <p className="mt-1 text-xs leading-relaxed text-[#3f6049]">
-                          {plainText(gameLongDescription(game))}
-                        </p>
-                      </article>
-                    ))}
-                  </div>
-                </details>
               )}
 
               {/* Jump back in: only when this browser has history. Every cover

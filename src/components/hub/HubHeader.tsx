@@ -471,8 +471,8 @@ export function HubHeader({
               </span>
               <span className="block text-[11px] font-medium leading-snug text-[#4a7357]">
                 {accountName
-                  ? "Signed in. Progress saves in popular games."
-                  : "Sign in to save progress in popular games."}
+                  ? "Signed in. Progress saves in supported games."
+                  : "Sign in to save progress in supported games."}
               </span>
             </span>
           </div>

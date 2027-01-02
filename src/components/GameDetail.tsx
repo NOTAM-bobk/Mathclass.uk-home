@@ -2,6 +2,7 @@ import * as React from "react";
 import {
   ArrowLeft,
   Bug,
+  Cloud,
   ExternalLink,
   Gamepad2,
   Heart,
@@ -17,6 +18,7 @@ import { formatPlays } from "@/lib/playCounts";
 import { gameLongDescription, gamePath, plainText } from "@/lib/seo";
 import { keepGameKeyboardOpen } from "@/lib/gameKeyboard";
 import { DISCORD_URL } from "@/lib/siteMeta";
+import { savesToAccount } from "@/lib/cloudSaves";
 import { INFO_PAGES, infoPagePath } from "../../seo/render.mjs";
 import { GameTile } from "./hub/GameTile";
 import { SponsoredLink } from "./SponsoredLink";
@@ -146,6 +148,7 @@ export function GameDetail({
     plainText(gameLongDescription(game)) || `${game.name} is ready to play in your browser.`;
   const { lead, rest } = splitLead(descriptionText);
   const tags = game.tags.filter(Boolean).slice(0, 8);
+  const accountSave = savesToAccount(game.id);
   const likeCount = likes + (isFavorite ? 1 : 0);
   const year = new Date().getFullYear();
 
@@ -395,11 +398,41 @@ export function GameDetail({
                   {formatPlays(likeCount)} likes
                 </span>
                 <span className={CHIP}>Free in your browser</span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+                    accountSave
+                      ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-300"
+                      : "border-white/[0.08] bg-white/[0.04] text-zinc-300"
+                  }`}
+                >
+                  <Cloud aria-hidden="true" className="h-3 w-3" />
+                  {accountSave ? "Saves to your account" : "Not saved to your account"}
+                </span>
               </div>
 
               <p className="mt-3 flex items-start gap-2 text-[12px] leading-relaxed text-zinc-500">
                 <Gamepad2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
                 <span>{deviceNote(game)}</span>
+              </p>
+
+              <p
+                className={`mt-2 flex items-start gap-2 rounded-xl border px-3 py-2 text-[12px] leading-relaxed ${
+                  accountSave
+                    ? "border-emerald-400/20 bg-emerald-400/[0.06] text-zinc-200"
+                    : "border-white/[0.07] bg-white/[0.03] text-zinc-400"
+                }`}
+              >
+                <Cloud
+                  aria-hidden="true"
+                  className={`mt-0.5 h-4 w-4 shrink-0 ${
+                    accountSave ? "text-emerald-300" : "text-zinc-500"
+                  }`}
+                />
+                <span>
+                  {accountSave
+                    ? "Progress in this game saves to your account. Sign in to keep it on other devices."
+                    : "Progress in this game is not saved to your account."}
+                </span>
               </p>
 
               {tags.length > 0 && (

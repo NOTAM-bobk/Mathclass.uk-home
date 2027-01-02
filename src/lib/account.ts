@@ -1,10 +1,12 @@
 // Optional player accounts: a username and password that save progress in the
-// 50 popular games on the server and put it back on any device.
+// supported popular games on the server and put it back on any device.
 //
 // The account service is the Supabase Edge Function "polytrack-player", called
-// through this site's /api/account proxy first so a school network that blocks
-// supabase.co still signs in. The publishable key is public by design; the
-// service key stays in Supabase's own function environment.
+// only through this site's Cloudflare Worker at /api/account. The Worker is
+// the one caller the function accepts, so there is no direct fallback and a
+// school network that blocks supabase.co still signs in. The publishable key
+// is public by design; the service key stays in Supabase's own function
+// environment.
 //
 // Requests are kept low on purpose: a save is read once when a popular game
 // opens, and written only when the game's stored keys changed since the last
@@ -19,8 +21,6 @@ export const ACCOUNT_CHANGE_EVENT = "polytrack-account-change";
 export const ACCOUNT_STORAGE_KEY = "polytrack_player_account";
 export const ACCOUNT_TOUCH_STORAGE_KEY = "polytrack_player_touch";
 export const ACCOUNT_API_PREFIX = "/api/account";
-export const ACCOUNT_SUPABASE_ORIGIN = "https://lcqqynkfmzkbrzipmxxn.supabase.co";
-export const ACCOUNT_FUNCTION_ORIGIN = `${ACCOUNT_SUPABASE_ORIGIN}/functions/v1/polytrack-player`;
 // Public project key. The account tables deny anon and authenticated roles, so
 // only the Edge Function can read or write them with its server-side secret.
 export const ACCOUNT_PUBLISHABLE_KEY = "sb_publishable_x9RUnGLEDiAKGQ-s94IgNQ_M8EXC58u";
@@ -184,34 +184,17 @@ function isHtmlResponse(response: Response): boolean {
   return (response.headers.get("content-type") || "").toLowerCase().includes("text/html");
 }
 
-let proxyUnavailable = false;
-
-async function proxyMissing(response: Response): Promise<boolean> {
-  if (isHtmlResponse(response)) return true;
-  if (response.status !== 404) return false;
-  try {
-    const data = await response.clone().json();
-    return data?.error === "Not found";
-  } catch {
-    return true;
-  }
-}
-
+// Every call goes through this site's Worker. There is no direct fallback to
+// the account function, because the function refuses any request that does
+// not come from the Worker. An HTML answer means the proxy is missing, as on a
+// plain static preview.
 async function accountRequest(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers || {});
   if (!headers.has("Accept")) headers.set("Accept", "application/json");
   headers.set("apikey", ACCOUNT_PUBLISHABLE_KEY);
-  const requestInit: RequestInit = { cache: "no-store", ...init, headers };
-  if (!proxyUnavailable) {
-    try {
-      const response = await fetch(`${ACCOUNT_API_PREFIX}${path}`, requestInit);
-      if (!(await proxyMissing(response))) return response;
-      proxyUnavailable = true;
-    } catch {
-      proxyUnavailable = true;
-    }
-  }
-  return fetch(`${ACCOUNT_FUNCTION_ORIGIN}${path}`, requestInit);
+  const response = await fetch(`${ACCOUNT_API_PREFIX}${path}`, { cache: "no-store", ...init, headers });
+  if (isHtmlResponse(response)) throw new Error("account_proxy_missing");
+  return response;
 }
 
 async function safeRequest(path: string, init: RequestInit = {}): Promise<Response> {
@@ -353,7 +336,7 @@ export async function touchAccount(force = false): Promise<boolean> {
 }
 
 // ---------------------------------------------------------------------------
-// Cloud saves (popular games only; the server also keeps its own allowlist)
+// Cloud saves (only the games in cloudSaves.ts; the server keeps the same list)
 // ---------------------------------------------------------------------------
 
 // Fingerprints of what the server already holds, per session and game. A game
@@ -367,7 +350,6 @@ function clearSyncedFingerprints(): void {
 /** Test hook: forget which saves this tab believes the server holds. */
 export function resetAccountSaveCache(): void {
   syncedFingerprints.clear();
-  proxyUnavailable = false;
 }
 
 function filterGameKeys(data: Record<string, unknown>): Record<string, string> {
