@@ -772,4 +772,19 @@ export const DEFAULT_GAMES: GameItem[] = [
     tags: ["Arcade", "Bricks", "Classic", "Skill"],
     mobile: true
   },
+  {
+    id: "game-slope",
+    name: "Slope",
+    url: "/games/slope/index.html",
+    description: "Steer a fast ball down a twisting neon track, dodge gaps and red blocks and stay on the road as long as you can in Slope, the endless runner by RobKaySF and Y8. Use the left and right arrow keys or A and D to steer. This is a hosted copy of the original game.",
+    tags: ["Arcade", "Endless", "3D", "Skill"]
+  },
+  {
+    id: "game-temple-run-2",
+    name: "Temple Run 2",
+    url: "/games/temple-run-2/index.html",
+    description: "Take the idol and sprint through ancient ruins, swiping to turn and jump while the demon monkeys chase you in Temple Run 2 by Imangi Studios. Press Space or tap to start, then use the arrow keys or swipe to steer. This is a hosted copy of the original game.",
+    tags: ["Endless", "Runner", "Adventure", "3D"],
+    mobile: true
+  },
 ];

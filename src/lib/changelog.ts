@@ -1,7 +1,7 @@
 // Single source of truth for the site version and its user-facing change log.
 // Bump SITE_VERSION and add a new entry at the top for every major update.
 
-export const SITE_VERSION = "1.9.57";
+export const SITE_VERSION = "1.9.58";
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.58",
+    date: "January 2027",
+    title: "Slope and Temple Run 2 join the hub",
+    changes: [
+      "Added Slope, the endless neon tunnel runner by RobKaySF and Y8, as a hosted copy in this site's files. Press Play, then use the left and right arrow keys or A and D to steer.",
+      "Added Temple Run 2, the endless runner by Imangi Studios, as a hosted copy in this site's files. Press Space or tap to start the run, then steer with the arrow keys or swipe.",
+      "Both games have real screenshots as covers and sit at the top of Released this week.",
+    ],
+  },
   {
     version: "1.9.57",
     date: "January 2027",

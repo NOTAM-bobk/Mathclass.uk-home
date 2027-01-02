@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Slope – Fun Puzzle Game to Boost Knowledge | mathclass.uk</title>
+    <!-- seo:game-meta:start -->
+    <meta name="description" content="Play Slope in your browser. A free arcade game that boosts your knowledge. Steer a fast ball down a twisting neon track, dodge gaps and red blocks and…">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <link rel="canonical" href="https://mathclass.uk/game/game-slope">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="mathclass.uk">
+    <meta property="og:title" content="Slope – Fun Puzzle Game to Boost Knowledge | mathclass.uk">
+    <meta property="og:description" content="Play Slope in your browser. A free arcade game that boosts your knowledge. Steer a fast ball down a twisting neon track, dodge gaps and red blocks and…">
+    <meta property="og:url" content="https://mathclass.uk/game/game-slope">
+    <meta property="og:image" content="https://mathclass.uk/covers/game-slope.webp">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Slope – Fun Puzzle Game to Boost Knowledge | mathclass.uk">
+    <meta name="twitter:description" content="Play Slope in your browser. A free arcade game that boosts your knowledge. Steer a fast ball down a twisting neon track, dodge gaps and red blocks and…">
+    <meta name="twitter:image" content="https://mathclass.uk/covers/game-slope.webp">
+    <!-- seo:game-meta:end -->
+  <!-- Google tag (gtag.js) -->
+
+  <link rel="stylesheet" href="TemplateData/style.css" />
+  <script src="TemplateData/UnityProgress.js"></script>
+  <script src="TemplateData/unityloader41.js"></script>
+  <script>
+    var gameInstance = UnityLoader.instantiate(
+      "gameContainer",
+      "Build/slope.json",
+      {
+        onProgress: UnityProgress,
+        Module: {
+          onRuntimeInitialized: function () {
+            UnityProgress(gameInstance, "complete");
+          },
+        },
+      }
+    );
+  </script>
+
+  <style>
+    .alert {
+      padding: 20px;
+      background-color: #9b34eb;
+      color: white;
+    }
+
+    .closebtn {
+      margin-left: 15px;
+      color: white;
+      p {
+        text-align: center;
+      }
+      font-weight: bold;
+      float: right;
+      font-size: 22px;
+      line-height: 20px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .closebtn:hover {
+      color: black;
+    }
+  </style>
+  <style>
+    html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #231f20; }
+    body { touch-action: none; }
+    .webgl-content, #gameContainer { width: 100vw; height: 100vh; height: 100dvh; }
+    #gameContainer canvas { display: block; width: 100% !important; height: 100% !important; outline: none; }
+    .webgl-content .logo, .webgl-content .progress { z-index: 5; }
+  </style>
+</head>
+
+<!--- 
+Want to run or host yourself? Check out the source? 
+https://github.com/cgolden15/Slope-Game/ 
+
+Drop a star on the repo if you enjoy.
+--->
+
+<body>
+  <div class="webgl-content">
+    <div id="gameContainer" style="width: 100%; height: 100%; margin: 0"></div>
+  </div>
+</body>
+<!-- Slope by RobKaySF / Y8. Hosted copy of the original game. -->
+
+</html>

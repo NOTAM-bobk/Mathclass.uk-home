@@ -208,6 +208,8 @@ const NATIVE_AD_AFTER_CARD = 6;
 // live on the hub, and the list keeps this order instead of sorting by plays so
 // a brand-new game is never buried at the end.
 const FRESH_RELEASES = [
+  { id: "game-slope", date: "2027-01-02" },
+  { id: "game-temple-run-2", date: "2027-01-02" },
   { id: "game-pac-man", date: "2027-01-02" },
   { id: "game-jacksmith", date: "2027-01-02" },
   { id: "game-escape-the-prison", date: "2027-01-02" },
