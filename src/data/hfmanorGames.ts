@@ -1834,7 +1834,7 @@ export const HFMANOR_GAMES: GameItem[] = [
   },
   {
     id: "hf-temple-run-2",
-    name: "Temple Run 2",
+    name: "Temple Run 2 (Online)",
     url: "/api/mp/temple-run-2/index.html",
     description: "A free browser arcade game that loads right here — no download needed.",
     tags: ["Arcade"],

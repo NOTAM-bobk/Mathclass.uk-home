@@ -1086,6 +1086,26 @@
     </image:image>
   </url>
   <url>
+    <loc>https://mathclass.uk/game/game-slope</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-slope.webp</image:loc>
+      <image:title>Slope</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mathclass.uk/game/game-temple-run-2</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://mathclass.uk/covers/game-temple-run-2.webp</image:loc>
+      <image:title>Temple Run 2</image:title>
+    </image:image>
+  </url>
+  <url>
     <loc>https://mathclass.uk/game/og-geometry-dart-3d</loc>
     <lastmod>2027-01-02</lastmod>
     <changefreq>weekly</changefreq>
@@ -5982,7 +6002,7 @@
     <priority>0.6</priority>
     <image:image>
       <image:loc>https://mathclass.uk/covers/hf-temple-run-2.webp</image:loc>
-      <image:title>Temple Run 2</image:title>
+      <image:title>Temple Run 2 (Online)</image:title>
     </image:image>
   </url>
   <url>
