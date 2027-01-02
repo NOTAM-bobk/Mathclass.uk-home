@@ -62,21 +62,6 @@ jobs:
           PLAYER_PROXY_SECRET: ${{ secrets.PLAYER_PROXY_SECRET }}
         run: printf '%s' "$PLAYER_PROXY_SECRET" | npx --yes wrangler@4 secret put PLAYER_PROXY_SECRET --name "$MIRROR_WORKER"
 
-      # games.mathclass.uk is served by the main `polytrack` Worker in the same
-      # account (built by Cloudflare Workers Builds). Give it the same secret so
-      # account calls work there too. Non-fatal so a fork with another account
-      # still deploys its own Worker.
-      - name: Sync account proxy secret to the main Worker
-        continue-on-error: true
-        if: env.HAS_CLOUDFLARE_TOKEN == 'true' && env.HAS_PROXY_SECRET == 'true' && env.MIRROR_ACCOUNT_ID == '9334fca57f4ca12c616772818aea20d3'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ env.MIRROR_ACCOUNT_ID }}
-          PLAYER_PROXY_SECRET: ${{ secrets.PLAYER_PROXY_SECRET }}
-        run: |
-          printf '%s' "$PLAYER_PROXY_SECRET" | npx --yes wrangler@4 secret put PLAYER_PROXY_SECRET --name polytrack
-          npx --yes wrangler@4 deploy --name polytrack
-
       - name: Deploy the build
         if: env.HAS_CLOUDFLARE_TOKEN == 'true'
         env:
